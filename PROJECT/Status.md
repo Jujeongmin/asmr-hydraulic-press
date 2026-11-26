@@ -1,13 +1,13 @@
-# Status — basic-vite-react
+# Status — Hydraulic Press
 
 ## Implemented
+- 12 items in real-world crush order, 4 break styles (squash, juice, shatter, crumple)
+- Lever control (tap or pull down), upgrades, collection count, device-local save
+- Recorded crush/lever/motor/coin sounds
+- English/Korean language setting
+- Portrait and landscape layouts
 
-- React 18 root mount with `StrictMode` (`main.tsx`)
-- Counter demo component with `useState` (`App.tsx`)
-- Tailwind CSS pipeline (directives in `index.css`, PostCSS + autoprefixer)
-- Empty asset manifest (`src/assets.json`)
-
-## Installed but not wired
-
-- `@agent8/gameserver` — no networking / session code
-- `lucide-react` — no icons imported
+## Next
+- Many more items (made-up ones allowed)
+- Server save (Verse8 Global User State)
+- YouTube Playables port

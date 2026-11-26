@@ -1,21 +1,14 @@
-# Structure — basic-vite-react
+# Structure — Hydraulic Press
 
-## `src/main.tsx`
-
-Entry point. Mounts `<App />` into `#root` via `createRoot`, wrapped in `StrictMode`. Imports `index.css`.
-
-## `src/App.tsx`
-
-Root component. Renders a single counter button styled with Tailwind utility classes.
-
-## `src/App.css`
-
-Component-scoped styles for `App` (root layout: max-width, centered, padded).
-
-## `src/index.css`
-
-Global stylesheet — Tailwind `base`, `components`, `utilities` directives only.
-
-## `src/assets.json`
-
-Asset manifest. Empty (`{ "images": {} }`) in the baseline template.
+- `index.html` HUD markup + Verse8 size script
+- `src/main.ts` entry
+- `src/game.ts` loop, press state machine
+- `src/economy.ts` item table and rules (unit-tested)
+- `src/scene.ts` renderer, press model, shared caches
+- `src/items3d.ts` procedural item models
+- `src/effects.ts` shards, juice, crumple
+- `src/audio.ts` sound
+- `src/hud.ts` HUD, lever, settings
+- `src/i18n.ts` English/Korean strings
+- `src/platform.ts` storage and device APIs (swap for other platforms)
+- `public/sfx/` sound clips

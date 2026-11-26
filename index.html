@@ -2,32 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vite + React + TS</title>
+    <title>Hydraulic Press</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700&display=swap" />
     <style>
-      body {
-        margin: 0;
-        padding: 0;
-        font-family: Arial, sans-serif;
-      }
+      body { margin: 0; padding: 0; background: #15171a; }
       .loading-container {
-        position: fixed;
-        inset: 0;
-        z-index: 50;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        background-color: black;
-        color: white;
+        position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; background-color: #15171a; color: #f1ede4;
+        font-family: system-ui, sans-serif;
       }
-      .loading-title {
-        font-size: 1.5rem;
-        font-weight: bold;
-        margin-bottom: 1rem;
-      }
+      .loading-title { font-size: 1.5rem; font-weight: bold; margin-bottom: 1rem; }
     </style>
+    <!-- Verse8: the host iframe asks for the game size. Do not remove. -->
     <script>
       (function () {
         function reportGameSize() {
@@ -58,12 +47,57 @@
     </script>
   </head>
   <body>
-    <div id="root">
-      <div class="loading-container">
-        <h2 class="loading-title">Loading</h2>
-        <p>Preparing...</p>
+    <div id="boot" class="loading-container">
+      <h2 class="loading-title">Loading</h2>
+      <p>Preparing...</p>
+    </div>
+
+    <div id="stage"></div>
+
+    <div class="ui top">
+      <div class="bar">
+        <div class="money"><span id="money">0</span><small id="coinLbl">coins</small></div>
+        <div class="right">
+          <div class="dex"><span id="dexLbl">Collection</span> <b id="dex">0</b> / <span id="dexMax">12</span></div>
+          <button class="gear" id="gear" type="button" aria-label="Settings">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="6.2" stroke-width="2" /><circle cx="12" cy="12" r="2.6" stroke-width="2" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke-width="2.4" stroke-linecap="round" /></svg>
+          </button>
+        </div>
+      </div>
+      <div class="gauge">
+        <div class="obj-name" id="objName"></div>
+        <div class="obj-meta" id="objMeta"></div>
+        <div class="meter"><i id="meter"></i></div>
       </div>
     </div>
-    <script type="module" src="/src/main.tsx"></script>
+
+    <div class="hint" id="hint"></div>
+
+    <div class="lever" id="lever" role="button" tabindex="0" aria-label="Start the press">
+      <div class="slot"></div>
+      <div class="knob" id="knob"></div>
+      <div class="tag" id="leverTag">GO</div>
+    </div>
+
+    <div class="ui bottom">
+      <div class="ups">
+        <button class="up" id="upPow" type="button"><span class="t" id="tPow">Power</span><span class="l" id="lvPow">Lv.1</span><span class="c" id="cPow">12</span></button>
+        <button class="up" id="upSpd" type="button"><span class="t" id="tSpd">Speed</span><span class="l" id="lvSpd">Lv.1</span><span class="c" id="cSpd">10</span></button>
+        <button class="up" id="upInc" type="button"><span class="t" id="tInc">Income</span><span class="l" id="lvInc">Lv.1</span><span class="c" id="cInc">25</span></button>
+      </div>
+    </div>
+
+    <div class="sheet" id="sheet" hidden>
+      <div class="card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+        <div class="card-head"><b id="sheetTitle">Settings</b><button class="x" id="sheetClose" type="button" aria-label="Close">×</button></div>
+        <div class="row-lbl" id="langLbl">Language</div>
+        <div class="langs">
+          <button class="lang" id="langEn" type="button" data-lang="en">English</button>
+          <button class="lang" id="langKo" type="button" data-lang="ko">한국어</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

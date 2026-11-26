@@ -1,19 +1,12 @@
-# Context — basic-vite-react
+# Context — Hydraulic Press
 
-## Project Overview
-
-Minimal React + TypeScript scaffold built with Vite and Tailwind CSS. `App.tsx` renders a single counter button wired to `useState`; `main.tsx` mounts it with `createRoot` under `StrictMode`. No 3D, no game engine, no networking — this is the baseline that every other template in the repo is derived from.
+3D hydraulic press toy game. The player pulls a lever; the press crushes an item (tomato, rubber duck, ... safe, diamond) with realistic recorded sounds, pays coins, and the player upgrades Power / Speed / Income to unlock tougher items. English by default, Korean in Settings.
 
 ## Tech Stack
-
-_Exact versions are in `package.json`._
-
-- **Framework**: React, React DOM
-- **Build / Lang**: Vite, TypeScript
-- **Styling**: Tailwind CSS, PostCSS (autoprefixer)
-- **Icons**: `lucide-react`
-- **Multiplayer (unwired)**: `@agent8/gameserver`
+- Vite + TypeScript (no React), three.js 0.160
+- Web Audio (recorded clips in `public/sfx`, synth fallback)
+- `@agent8/gameserver` installed, not wired yet (progress is device-local)
 
 ## Critical Memory
-
-No template-specific runtime invariants. Standard React + Vite conventions apply.
+- Keep `GAME_SIZE_RESPONSE` script in `index.html`, `base: "./"`, `.agent8.lock`, `.env`.
+- Rename files in `public/` when their content changes (deploy cache).
