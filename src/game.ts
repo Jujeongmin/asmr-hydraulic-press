@@ -40,20 +40,21 @@ export function startGame(stage: HTMLElement) {
   // ---- state ----
   let phase: "ready" | "broken" | "swap" = "ready";
   let phaseT = 0, contact = false, holding = false, slamMul = 1;
-  let shake = 0, hitstop = 0, slowmo = 0, firstBreak = P.found.size > 0;
+  let shake = 0, hitstop = 0, slowmo = 0;
   let headY = REST;
   let cur: Live, old: Live | null = null;
 
   const hud = createHud({
     onFirstGesture: () => sound.init(),
     onBuy(key: UpgradeKey) {
-      if (buy(P, key)) { save(); hud.refresh(P); sound.upgrade(); }
-    },
-    onPull(mul) {
-      if (holding || phase !== "ready") return false;
-      holding = true; slamMul = mul;
-      sound.lever(true);
+      if (!buy(P, key)) return false;
+      save(); hud.refresh(P); sound.upgrade();
       return true;
+    },
+    canPull: () => !holding && phase === "ready",
+    onPull(mul) {
+      holding = true; slamMul = mul;
+      sound.lever(true); // the clack lands as the lever locks at the bottom
     },
     onLangChange() { hud.applyLang(P); },
   });
@@ -114,7 +115,6 @@ export function startGame(stage: HTMLElement) {
     const sp = screenOf(0, Math.max(o.h * 0.5, 0.6) + 0.9);
     setTimeout(() => hud.popup("+" + hud.fmt(gain), sp.x, sp.y, big), 60);
     if (!P.found.has(d.id)) { P.found.add(d.id); hud.toast(t("found") + d.names[getLang()]); }
-    if (!firstBreak) { firstBreak = true; hud.hideHint(); }
     save(); hud.refresh(P);
   }
 
@@ -128,7 +128,6 @@ export function startGame(stage: HTMLElement) {
 
   // ---- boot ----
   cur = spawn(P.found.size ? pickNext(P) : ITEMS[0]);
-  if (firstBreak) hud.hideHint();
   show(cur);
   hud.applyLang(P);
   sound.preload();
@@ -215,5 +214,6 @@ export function startGame(stage: HTMLElement) {
   }
   addEventListener("resize", resize);
   resize();
+  hud.startTutorial(P); // after resize so the spotlight lands on the placed lever
   requestAnimationFrame(frame);
 }
