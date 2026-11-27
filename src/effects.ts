@@ -49,24 +49,30 @@ export function createEffects(scene: THREE.Scene) {
 
   // ---- juice drops ----
   const DROPS = 160;
-  const dropMat = new THREE.MeshStandardMaterial({ color: 0xd8301c, roughness: 0.15 });
+  // one draw call; each drop gets its own colour (e.g. apple = red skin bits + yellow flesh)
+  const dropMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.15 });
   const drops = new THREE.InstancedMesh(SHARED.drop, dropMat, DROPS);
   drops.castShadow = true;
   drops.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const tmpColor = new THREE.Color();
+  for (let i = 0; i < DROPS; i++) drops.setColorAt(i, tmpColor.setHex(0xffffff));
   scene.add(drops);
   const dp = Array.from({ length: DROPS }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, s: 0, stuck: false }));
   const dummy = new THREE.Object3D();
   let head = 0;
 
-  function spray(color: number, n: number, force: number, y: number) {
-    dropMat.color.setHex(color);
+  function spray(colors: number | number[], n: number, force: number, y: number) {
+    const list = Array.isArray(colors) ? colors : [colors];
     for (let i = 0; i < n; i++) {
-      const d = dp[head]; head = (head + 1) % DROPS;
+      const d = dp[head];
+      drops.setColorAt(head, tmpColor.setHex(list[i % list.length]));
+      head = (head + 1) % DROPS;
       const a = rand(0, Math.PI * 2), sp = rand(1.2, 4.2) * force;
       d.p.set(Math.cos(a) * 0.3, y, Math.sin(a) * 0.3);
       d.v.set(Math.cos(a) * sp, rand(0.6, 3.2) * force, Math.sin(a) * sp * 0.6 + 0.5);
       d.life = rand(1.2, 1.9); d.s = rand(0.035, 0.08); d.stuck = false;
     }
+    if (drops.instanceColor) drops.instanceColor.needsUpdate = true;
   }
 
   function updateDrops(dt: number) {

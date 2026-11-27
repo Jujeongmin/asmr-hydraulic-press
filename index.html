@@ -58,16 +58,25 @@
       <div class="bar">
         <div class="money"><span id="money">0</span><small id="coinLbl">gold</small></div>
         <div class="right">
-          <div class="dex"><span id="dexLbl">Collection</span> <b id="dex">0</b> / <span id="dexMax">12</span></div>
+          <button class="dex" id="dexBtn" type="button"><span id="dexLbl">Collection</span> <b id="dex">0</b> / <span id="dexMax">50</span></button>
           <button class="gear" id="gear" type="button" aria-label="Settings">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="6.2" stroke-width="2" /><circle cx="12" cy="12" r="2.6" stroke-width="2" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke-width="2.4" stroke-linecap="round" /></svg>
           </button>
         </div>
       </div>
       <div class="gauge">
-        <div class="obj-name" id="objName"></div>
+        <div class="zone" id="zoneLbl"></div>
+        <div class="name-row"><span class="obj-name" id="objName"></span><span class="badge" id="objBadge" hidden></span></div>
         <div class="obj-meta" id="objMeta"></div>
         <div class="meter"><i id="meter"></i></div>
+      </div>
+    </div>
+
+    <!-- collection book: found items in colour, the rest as silhouettes -->
+    <div class="sheet" id="book" hidden>
+      <div class="card book" role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+        <div class="card-head"><b id="bookTitle">Collection</b><button class="x" id="bookClose" type="button" aria-label="Close">×</button></div>
+        <div class="book-grid" id="bookGrid"></div>
       </div>
     </div>
 

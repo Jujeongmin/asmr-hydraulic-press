@@ -1,31 +1,34 @@
-// DOM HUD: money, collection, item gauge, upgrades, control lever, settings, first-run tutorial.
-// Updated only when values change (never re-rendered every frame).
-import { ITEMS, cost, maxLevel, type ItemDef, type Progress, type UpgradeKey } from "./economy";
-import { forceLabel, getLang, setLang, t, type Lang } from "./i18n";
+// DOM HUD: gold, collection, item gauge, zone, upgrades, control lever, settings, first-run tutorial.
+// Updated only when values change (never re-rendered every frame). Little text: icons and numbers first.
+import { ITEMS, PER_ZONE, ZONES, cost, foundKey, maxLevel, zoneFoundCount, zoneItems, type ItemDef, type Progress, type UpgradeKey } from "./economy";
+import { getLang, setLang, short, t, variantName, zoneName, type Lang } from "./i18n";
 import { storage } from "./platform";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const fmt = (n: number) => Math.floor(n).toLocaleString("en-US");
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 const PULL_MS = 170; // a tap animates the lever down this fast, then the press starts
 const TUT_KEY = "hydraulic-press-tutorial"; // "0" new player, "1" lever learned, "2" upgrade learned
 
+export type Badge = "new" | "boss" | "today" | "crate" | null;
 export type HudHandlers = {
   canPull: () => boolean;
   onPull: (slamMul: number) => void;
   onBuy: (key: UpgradeKey) => boolean;   // true if bought
   onFirstGesture: () => void;            // unlock audio
   onLangChange: () => void;
+  icon: (def: ItemDef, cycle: number) => string; // data URL
 };
 
 export function createHud(h: HudHandlers) {
   const el = {
-    money: $("money"), dex: $("dex"), name: $("objName"), meta: $("objMeta"), meter: $("meter"),
-    lever: $("lever"), knob: $("knob"), sheet: $("sheet"),
+    money: $("money"), dex: $("dex"), dexMax: $("dexMax"), name: $("objName"), meta: $("objMeta"), badge: $("objBadge"),
+    zone: $("zoneLbl"), meter: $("meter"), lever: $("lever"), knob: $("knob"), sheet: $("sheet"),
     tut: $("tut"), tutSpot: $("tutSpot"), tutHand: $("tutHand"), tutText: $("tutText"),
+    book: $("book"), bookGrid: $("bookGrid"), bookTitle: $("bookTitle"),
   };
-  $("dexMax").textContent = String(ITEMS.length);
+  el.dexMax.textContent = String(ITEMS.length);
+  let lastP: Progress | null = null;
 
   // ---- first-run tutorial ----
   let tutDone = Number(storage.get(TUT_KEY) ?? "0") || 0;
@@ -37,31 +40,20 @@ export function createHud(h: HudHandlers) {
     const r = target.getBoundingClientRect(), pad = 8;
     Object.assign(el.tutSpot.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
     el.tutHand.className = "tut-hand " + (tutStep === "lever" ? "pull" : "tap");
-    const handX = r.left + r.width / 2 - 10;
-    const handY = tutStep === "lever" ? r.top + 10 : r.top + r.height * 0.45;
-    Object.assign(el.tutHand.style, { left: handX + "px", top: handY + "px" });
-    // text goes on the side with more room
+    Object.assign(el.tutHand.style, { left: r.left + r.width / 2 - 10 + "px", top: (tutStep === "lever" ? r.top + 10 : r.top + r.height * 0.45) + "px" });
     el.tutText.textContent = tutStep === "lever" ? t("tutLever") : t("tutUpgrade");
-    const vw = innerWidth;
     el.tutText.style.removeProperty("left"); el.tutText.style.removeProperty("right");
-    if (tutStep === "lever" && r.left > vw * 0.5) {
-      el.tutText.style.right = vw - r.left + 18 + "px";
-      el.tutText.style.top = r.top + r.height * 0.3 + "px";
-      el.tutText.style.textAlign = "right";
+    if (tutStep === "lever" && r.left > innerWidth * 0.5) {
+      el.tutText.style.right = innerWidth - r.left + 18 + "px";
+      el.tutText.style.top = r.top + r.height * 0.35 + "px";
     } else {
-      el.tutText.style.left = clamp(r.left, 16, vw - 260) + "px";
-      el.tutText.style.top = Math.max(16, r.top - 70) + "px";
-      el.tutText.style.textAlign = "left";
+      el.tutText.style.left = clamp(r.left, 16, innerWidth - 200) + "px";
+      el.tutText.style.top = Math.max(16, r.top - 52) + "px";
     }
   }
-  function showTutorial(step: "lever" | "upgrade") {
-    tutStep = step; el.tut.hidden = false;
-    el.tut.dataset.step = step;
-    placeTutorial();
-  }
+  function showTutorial(step: "lever" | "upgrade") { tutStep = step; el.tut.hidden = false; placeTutorial(); }
   function finishTutorial(level: number) {
-    tutDone = Math.max(tutDone, level);
-    storage.set(TUT_KEY, String(tutDone));
+    tutDone = Math.max(tutDone, level); storage.set(TUT_KEY, String(tutDone));
     tutStep = null; el.tut.hidden = true;
   }
 
@@ -70,10 +62,7 @@ export function createHud(h: HudHandlers) {
   for (const [k, key] of rows) {
     const b = $("up" + k);
     b.addEventListener("pointerdown", (e) => { e.stopPropagation(); h.onFirstGesture(); });
-    b.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (h.onBuy(key) && tutStep === "upgrade") finishTutorial(2);
-    });
+    b.addEventListener("click", (e) => { e.stopPropagation(); if (h.onBuy(key) && tutStep === "upgrade") finishTutorial(2); });
   }
 
   // ---- lever: tap it, or pull the knob down ----
@@ -90,14 +79,9 @@ export function createHud(h: HudHandlers) {
     if (!h.canPull()) { setKnob(0, "spring"); return; }
     locked = true; el.lever.classList.add("locked");
     if (tutStep === "lever") finishTutorial(1);
-    if (fromTap) {
-      // show the lever travelling down first, then start the press when it locks at the bottom
-      setKnob(travel(), "pull");
-      setTimeout(() => h.onPull(mul), PULL_MS);
-    } else {
-      setKnob(travel(), "pull");
-      h.onPull(mul);
-    }
+    setKnob(travel(), "pull");
+    if (fromTap) setTimeout(() => h.onPull(mul), PULL_MS); // lever reaches the stop, then the press moves
+    else h.onPull(mul);
   };
   el.lever.addEventListener("pointerdown", (e) => {
     h.onFirstGesture();
@@ -111,7 +95,7 @@ export function createHud(h: HudHandlers) {
     drag.moved = Math.max(drag.moved, Math.abs(e.clientY - drag.y));
     setKnob(dy, "none");
     if (dy >= travel() * 0.7) {
-      const v = dy / Math.max(16, performance.now() - drag.t); // px per ms
+      const v = dy / Math.max(16, performance.now() - drag.t);
       drag = null;
       pull(clamp(0.6 + v * 0.9, 1, 2.2), false);
     }
@@ -126,8 +110,8 @@ export function createHud(h: HudHandlers) {
   el.lever.addEventListener("pointercancel", up);
   el.lever.addEventListener("keydown", (e) => { if (e.code === "Enter") { h.onFirstGesture(); pull(1.3, true); } });
   addEventListener("keydown", (e) => {
+    if (!el.sheet.hidden || !el.book.hidden) { if (e.code === "Escape") { el.sheet.hidden = true; el.book.hidden = true; } return; }
     if (e.code === "Space" || e.code === "ArrowDown") { h.onFirstGesture(); pull(1.4, true); e.preventDefault(); }
-    if (e.code === "Escape") el.sheet.hidden = true;
   });
 
   // ---- settings ----
@@ -138,7 +122,47 @@ export function createHud(h: HudHandlers) {
     b.addEventListener("click", () => { setLang(b.dataset.lang as Lang); h.onLangChange(); });
   }
 
-  let shown: { item: ItemDef; isNew: boolean } | null = null;
+  // ---- collection book: found items in colour, the rest as dark silhouettes ----
+  let bookJob = 0;
+  function renderBook() {
+    const p = lastP;
+    if (!p) return;
+    const job = ++bookJob;
+    const vn = variantName(p.cycle);
+    el.bookTitle.textContent = (vn ? vn + " · " : "") + t("dex") + " " + p.found.size + "/" + ITEMS.length;
+    el.bookGrid.innerHTML = "";
+    const cells: { img: HTMLImageElement; def: ItemDef }[] = [];
+    for (let z = 0; z < ZONES; z++) {
+      const head = document.createElement("div"); head.className = "book-zone";
+      head.textContent = `${zoneName(z)}  ${zoneFoundCount(p, z)}/${PER_ZONE}`;
+      el.bookGrid.appendChild(head);
+      for (const def of zoneItems(z)) {
+        const found = p.found.has(foundKey(p.cycle, def.id));
+        const cell = document.createElement("div");
+        cell.className = "book-cell" + (found ? " found" : "") + (def.boss ? " boss" : "");
+        cell.title = found ? def.names[getLang()] : "?";
+        const img = document.createElement("img"); img.alt = found ? def.names[getLang()] : "?";
+        cell.appendChild(img);
+        if (!found) { const q = document.createElement("span"); q.className = "q"; q.textContent = "?"; cell.appendChild(q); }
+        el.bookGrid.appendChild(cell);
+        cells.push({ img, def });
+      }
+    }
+    // bake icons a few at a time so the book opens instantly
+    let i = 0;
+    const step = () => {
+      if (job !== bookJob || el.book.hidden) return;
+      for (let n = 0; n < 4 && i < cells.length; n++, i++) cells[i].img.src = h.icon(cells[i].def, p.cycle);
+      if (i < cells.length) setTimeout(step, 16);
+    };
+    step();
+  }
+  $("dexBtn").addEventListener("click", () => { el.book.hidden = false; renderBook(); });
+  $("bookClose").addEventListener("click", () => { el.book.hidden = true; });
+  el.book.addEventListener("click", (e) => { if (e.target === el.book) el.book.hidden = true; });
+
+  let shown: { title: () => string; meta: () => string; badge: Badge } | null = null;
+  const badgeText = (b: Badge) => (b === "new" ? t("isNew") : b === "boss" ? t("boss") : b === "today" ? t("today") : b === "crate" ? "📦" : "");
 
   const api = {
     applyLang(p: Progress) {
@@ -148,44 +172,50 @@ export function createHud(h: HudHandlers) {
       $("leverTag").textContent = t("go"); el.lever.setAttribute("aria-label", t("leverAria"));
       $("sheetTitle").textContent = t("settings"); $("langLbl").textContent = t("language");
       $("sheetClose").setAttribute("aria-label", t("close")); $("gear").setAttribute("aria-label", t("settings"));
+      $("bookClose").setAttribute("aria-label", t("close"));
       for (const b of document.querySelectorAll<HTMLButtonElement>(".lang")) b.setAttribute("aria-pressed", String(b.dataset.lang === getLang()));
-      if (shown) api.showItem(shown.item, shown.isNew);
+      if (shown) api.showItem(shown.title, shown.meta, shown.badge);
       api.refresh(p);
       placeTutorial();
+      if (!el.book.hidden) renderBook();
     },
     refresh(p: Progress) {
-      el.money.textContent = fmt(p.money);
-      el.dex.textContent = String(p.found.size);
+      lastP = p;
+      el.money.textContent = short(p.money);
+      el.dex.textContent = String(ITEMS.filter((o) => p.found.has(foundKey(p.cycle, o.id))).length);
+      const vn = variantName(p.cycle);
+      el.zone.textContent = (vn ? vn + " · " : "") + zoneName(p.zone) + "  " + zoneFoundCount(p, p.zone) + "/" + PER_ZONE;
       for (const [k, key] of rows) {
         $("lv" + k).textContent = "Lv." + p[key];
         const maxed = p[key] >= maxLevel[key];
         const c = cost[key](p);
-        $("c" + k).textContent = maxed ? t("max") : fmt(c);
+        $("c" + k).textContent = maxed ? t("max") : short(c);
         ($("up" + k) as HTMLButtonElement).disabled = maxed || p.money < c;
       }
-      // second tutorial step: first time the player can afford Power
       if (tutDone === 1 && !tutStep && p.money >= cost.pow(p)) showTutorial("upgrade");
     },
-    /** Called once the game is ready; a new player sees the lever tutorial. */
     startTutorial(p: Progress) {
       if (tutDone === 0 && p.found.size === 0) showTutorial("lever");
-      else if (tutDone === 0) finishTutorial(1); // returning player from an older build
+      else if (tutDone === 0) finishTutorial(1);
     },
-    showItem(item: ItemDef, isNew: boolean) {
-      shown = { item, isNew };
-      el.name.textContent = item.names[getLang()];
-      el.meta.textContent = t("holds") + " " + forceLabel(item.kg) + (isNew ? " · " + t("firstSeen") : "");
+    /** title/meta are functions so a language switch re-renders them. */
+    showItem(title: () => string, meta: () => string, badge: Badge) {
+      shown = { title, meta, badge };
+      el.name.textContent = title();
+      el.meta.textContent = meta();
+      el.badge.textContent = badgeText(badge);
+      el.badge.hidden = !badge;
+      el.badge.dataset.kind = badge ?? "";
     },
     meter(ratio: number) { el.meter.style.width = (ratio * 100).toFixed(1) + "%"; },
     resetLever() {
       if (drag) return;
       locked = false; el.lever.classList.remove("locked"); setKnob(0, "spring");
     },
-    /** Bolt the lever beside the press's right pillar (screen position from the 3D camera). */
     placeLever(sx: number, sy: number, w: number, hgt: number) {
       const lw = el.lever.offsetWidth, lh = el.lever.offsetHeight, gut = 16;
       el.lever.style.left = clamp(sx + 12, gut, w - lw - gut) + "px";
-      el.lever.style.top = clamp(sy - lh + 24, 96, hgt - lh - 96) + "px";
+      el.lever.style.top = clamp(sy - lh + 24, 110, hgt - lh - 96) + "px";
       setKnob(locked ? travel() : 0, "none");
       placeTutorial();
     },
@@ -194,11 +224,10 @@ export function createHud(h: HudHandlers) {
       d.textContent = text; d.style.left = x + "px"; d.style.top = y + "px";
       document.body.appendChild(d); setTimeout(() => d.remove(), 1000);
     },
-    toast(text: string) {
-      const d = document.createElement("div"); d.className = "toast"; d.textContent = text;
-      document.body.appendChild(d); setTimeout(() => d.remove(), 1800);
+    toast(text: string, big = false) {
+      const d = document.createElement("div"); d.className = "toast" + (big ? " big" : ""); d.textContent = text;
+      document.body.appendChild(d); setTimeout(() => d.remove(), big ? 2600 : 1800);
     },
-    fmt,
   };
   return api;
 }

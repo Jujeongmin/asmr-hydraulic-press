@@ -1,21 +1,25 @@
-// Game loop: press state machine (ready -> broken -> swap), deformation, rewards.
+// Game loop: press state machine (ready -> broken -> swap), deformation, rewards, zones, return hooks.
 // Renderer sync happens here in requestAnimationFrame; the HUD is touched only when values change.
 import * as THREE from "three";
 import { sound } from "./audio";
 import { createEffects, crumple } from "./effects";
-import { ITEMS, buy, deserialize, pickNext, power, reward, serialize, speed, type ItemDef, type UpgradeKey } from "./economy";
-import { createHud } from "./hud";
-import { getLang, t } from "./i18n";
+import {
+  buy, collectAway, crateGold, deserialize, isFound, itemKg, nextSpawn, power, recordBreak, reward, serialize, speed,
+  type Progress, type Spawn, type UpgradeKey,
+} from "./economy";
+import { createHud, type Badge } from "./hud";
+import { getLang, short, t, unitLabel, variantName, zoneName } from "./i18n";
+import { createIconBaker } from "./icons";
 import { BUILDERS } from "./items3d";
 import { onVisibilityChange, storage, vibrate } from "./platform";
-import { M, REST, SHARED, buildWorld, createRenderer, fitCamera } from "./scene";
+import { M, REST, SHARED, VARIANT_JUICE, buildWorld, createRenderer, fitCamera, variantFor, withVariant } from "./scene";
 
 const SAVE_KEY = "hydraulic-press-v1";
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 type Live = {
-  def: ItemDef; slot: THREE.Group; g: THREE.Group; h: number; w: number;
+  s: Spawn; slot: THREE.Group; g: THREE.Group; h: number; w: number;
   dmg: number; sy: number; xz: number; tsy: number; txz: number; puddle: THREE.Mesh | null;
 };
 
@@ -27,15 +31,17 @@ export function startGame(stage: HTMLElement) {
     stage.innerHTML = `<p class="err">${t("noGL")}</p>`;
     throw e;
   }
-  const { scene, press } = buildWorld(renderer);
+  const { scene, press, setTier } = buildWorld(renderer);
   const fx = createEffects(scene);
+  const icons = createIconBaker(renderer, scene.environment);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
   const camBase = new THREE.Vector3();
   const camTarget = new THREE.Vector3(0, 1.45, 0);
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const P = deserialize(storage.get(SAVE_KEY));
-  const save = () => storage.set(SAVE_KEY, serialize(P));
+  const P: Progress = deserialize(storage.get(SAVE_KEY));
+  const save = () => { P.lastSeen = Date.now(); storage.set(SAVE_KEY, serialize(P)); };
+  const arrived = collectAway(P, Date.now());
 
   // ---- state ----
   let phase: "ready" | "broken" | "swap" = "ready";
@@ -49,35 +55,51 @@ export function startGame(stage: HTMLElement) {
     onBuy(key: UpgradeKey) {
       if (!buy(P, key)) return false;
       save(); hud.refresh(P); sound.upgrade();
+      if (key === "pow") setTier(Math.floor((P.pow - 1) / 10));
       return true;
     },
     canPull: () => !holding && phase === "ready",
-    onPull(mul) {
-      holding = true; slamMul = mul;
-      sound.lever(true); // the clack lands as the lever locks at the bottom
-    },
+    onPull(mul) { holding = true; slamMul = mul; sound.lever(true); },
     onLangChange() { hud.applyLang(P); },
+    icon: (def, cycle) => icons.bake(def, cycle),
   });
 
-  function spawn(def: ItemDef, x = 0): Live {
+  const juiceOf = (s: Spawn): number[] => {
+    const v = variantFor(s.cycle);
+    if (v) return [VARIANT_JUICE[v], 0xffffff];
+    const j = s.def.juice ?? 0xffffff;
+    if (s.def.id === "gapple" || s.def.id === "gmelon") return [j, 0xffffff, j];
+    return [j, j, 0xffffff];
+  };
+  const titleOf = (s: Spawn) => () => {
+    const vn = s.kind === "world" ? variantName(s.cycle) : "";
+    return (vn ? vn + " " : "") + s.def.names[getLang()];
+  };
+  const metaOf = (s: Spawn) => () => (s.kind === "world" ? unitLabel(itemKg(s.def, s.cycle)) : "");
+
+  function spawn(s: Spawn, x = 0): Live {
     const slot = new THREE.Group(); slot.position.x = x;
-    const g = new THREE.Group(); BUILDERS[def.id](g); slot.add(g); scene.add(slot);
+    const g = new THREE.Group();
+    withVariant(s.kind === "world" ? variantFor(s.cycle) : "", () => BUILDERS[s.def.id](g));
+    slot.add(g); scene.add(slot);
     g.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(g);
-    return { def, slot, g, h: bb.max.y, w: Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z), dmg: 0, sy: 1, xz: 1, tsy: 1, txz: 1, puddle: null };
+    return { s, slot, g, h: bb.max.y, w: Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z), dmg: 0, sy: 1, xz: 1, tsy: 1, txz: 1, puddle: null };
   }
   function disposeSlot(o: Live) {
     scene.remove(o.slot);
     // per-item geometries are ours to free; materials/textures/shared geometries are caches (keep)
-    o.slot.traverse((m) => {
-      const mesh = m as THREE.Mesh;
-      if (mesh.isMesh && !mesh.geometry.userData.shared) mesh.geometry.dispose();
-    });
+    o.slot.traverse((m) => { const mesh = m as THREE.Mesh; if (mesh.isMesh && !mesh.geometry.userData.shared) mesh.geometry.dispose(); });
   }
-  function show(o: Live) { hud.showItem(o.def, !P.found.has(o.def.id)); hud.meter(0); }
+  function show(o: Live) {
+    const s = o.s;
+    const badge: Badge = s.kind === "daily" ? "today" : s.kind === "crate" ? null : s.def.boss ? "boss" : !isFound(P, s.def) ? "new" : null;
+    hud.showItem(s.kind === "crate" ? () => t("crate") : titleOf(s), metaOf(s), badge);
+    hud.meter(0);
+  }
 
   function applyPreDeform(o: Live, r: number) {
-    const m = o.def.mat;
+    const m = o.s.def.mat;
     if (m === "soft") { o.sy = 1 - 0.42 * r; o.xz = 1 + 0.3 * r; }
     else if (m === "liquid") { o.sy = 1 - 0.28 * r; o.xz = 1 + 0.22 * r; }
     else if (m === "metal") { o.sy = 1 - 0.13 * r; o.xz = 1 + 0.05 * r; }
@@ -93,28 +115,42 @@ export function startGame(stage: HTMLElement) {
   }
 
   function doBreak(o: Live) {
-    const d = o.def, big = !!d.big, m = d.mat;
+    const s = o.s, d = s.def, m = d.mat;
+    const big = !!d.boss || s.kind === "daily";
     phase = "broken"; phaseT = 0;
     o.g.position.set(0, 0, 0);
-    if (m === "hard") { o.g.visible = false; fx.shatter(o.g, o.w, o.h * o.sy, big); o.tsy = 0; o.txz = 1; }
-    else if (m === "soft") { o.tsy = 0.16; o.txz = 1.65; if (d.juice) fx.spray(d.juice, 30, 0.7, o.h * 0.3); }
-    else if (m === "liquid") {
+    if (m === "hard") {
+      fx.shatter(o.g, o.w, o.h * o.sy, big); o.g.visible = false; o.tsy = 0; o.txz = 1;
+      if (d.juice || variantFor(s.cycle)) fx.spray(juiceOf(s), big ? 70 : 40, 0.9, o.h * 0.3); // glass fruit juice
+    } else if (m === "soft") {
+      o.tsy = 0.16; o.txz = 1.65;
+      if (d.juice) fx.spray(juiceOf(s), 30, 0.7, o.h * 0.3);
+    } else if (m === "liquid") {
       o.tsy = 0.1; o.txz = 1.85;
-      const bigSplash = d.id === "melon";
-      fx.spray(d.juice!, bigSplash ? 110 : 60, bigSplash ? 1.2 : 0.9, o.h * 0.25);
-      o.puddle = new THREE.Mesh(SHARED.disc, M("puddle" + d.juice, { color: d.juice, roughness: 0.1, transparent: true, opacity: 0.9 }));
+      const j = juiceOf(s);
+      fx.spray(j, big ? 110 : 60, big ? 1.2 : 0.9, o.h * 0.25);
+      o.puddle = new THREE.Mesh(SHARED.disc, M("@puddle" + j[0], { color: j[0], roughness: 0.1, transparent: true, opacity: 0.9 }));
       o.puddle.rotation.x = -Math.PI / 2; o.puddle.position.y = 0.006; o.puddle.scale.setScalar(0.01); o.puddle.receiveShadow = true;
       o.slot.add(o.puddle);
     } else { o.tsy = 0.24; o.txz = 1.3; crumple(o.g, 0.07); }
-    sound.crush(d.snd, big, d.sfx); sound.coins(big);
+    sound.crush(d.snd, big, d.sfx);
     vibrate(big ? [60, 40, 120] : 35);
     shake = reduceMotion ? 0.03 : big ? 0.28 : 0.12;
     hitstop = big ? 0.16 : 0.06; slowmo = big ? 0.55 : 0;
-    const gain = reward(P, d);
+
+    let gain = 0, jackpot = false;
+    if (s.kind === "crate") { const c = crateGold(P); gain = c.gold; jackpot = c.jackpot; }
+    else gain = reward(P, s);
     P.money += gain;
+    sound.coins(big || jackpot);
     const sp = screenOf(0, Math.max(o.h * 0.5, 0.6) + 0.9);
-    setTimeout(() => hud.popup("+" + hud.fmt(gain), sp.x, sp.y, big), 60);
-    if (!P.found.has(d.id)) { P.found.add(d.id); hud.toast(t("found") + d.names[getLang()]); }
+    setTimeout(() => hud.popup("+" + short(gain), sp.x, sp.y, big || jackpot), 60);
+    if (jackpot) hud.toast(t("jackpot"), true);
+
+    const res = recordBreak(P, s);
+    if (res.newCycle) hud.toast(variantName(P.cycle) + "!", true);
+    else if (res.zoneOpened !== null) hud.toast(zoneName(res.zoneOpened) + " " + t("zoneOpen"), true);
+    else if (res.firstTime) hud.toast(t("isNew") + "! " + titleOf(s)());
     save(); hud.refresh(P);
   }
 
@@ -122,23 +158,32 @@ export function startGame(stage: HTMLElement) {
     phase = "swap"; phaseT = 0;
     holding = false; // the next item needs a new lever pull
     old = cur;
-    cur = spawn(pickNext(P, old.def.id), 3.4);
+    cur = spawn(nextSpawn(P, old.s.def.id), 3.4);
     show(cur);
+    save();
   }
 
   // ---- boot ----
-  cur = spawn(P.found.size ? pickNext(P) : ITEMS[0]);
+  setTier(Math.floor((P.pow - 1) / 10));
+  cur = spawn(nextSpawn(P));
   show(cur);
   hud.applyLang(P);
   sound.preload();
+  if (arrived > 0) setTimeout(() => hud.toast("×" + arrived + " " + t("cratesArrived"), true), 600);
+  save();
 
   let running = true;
+  let last = performance.now();
   onVisibilityChange((visible) => {
     running = visible;
-    if (visible) { last = performance.now(); sound.resume(); requestAnimationFrame(frame); } else sound.suspend();
+    if (visible) {
+      const add = collectAway(P, Date.now());
+      if (add > 0) hud.toast("×" + add + " " + t("cratesArrived"), true);
+      last = performance.now(); sound.resume(); requestAnimationFrame(frame);
+    } else { save(); sound.suspend(); }
   });
+  setInterval(() => { if (running) save(); }, 20000); // keeps lastSeen fresh for delivery boxes
 
-  let last = performance.now();
   function frame(now: number) {
     if (!running) return;
     requestAnimationFrame(frame);
@@ -162,15 +207,15 @@ export function startGame(stage: HTMLElement) {
         headY = Math.min(REST, headY + (2.2 + speed(P)) * dt);
         if (headY > top + 0.01) contact = false;
       }
-      ratio = clamp(o.dmg / o.def.hp, 0, 1);
+      ratio = clamp(o.dmg / o.s.hp, 0, 1);
       applyPreDeform(o, ratio);
       if (contact && holding) {
-        headY = o.h * o.sy; // ride the squashed top
-        const rate = (o.def.mat === "hard" ? 26 : o.def.mat === "metal" ? 9 : 7) * (0.3 + ratio);
-        if (Math.random() < rate * rdt) sound.crackTick(o.def.mat, ratio, o.def.snd);
+        headY = o.h * o.sy;
+        const rate = (o.s.def.mat === "hard" ? 26 : o.s.def.mat === "metal" ? 9 : 7) * (0.3 + ratio);
+        if (Math.random() < rate * rdt) sound.crackTick(o.s.def.mat, ratio, o.s.def.snd);
       }
       hud.meter(ratio);
-      if (o.dmg >= o.def.hp) doBreak(o);
+      if (o.dmg >= o.s.hp) doBreak(o);
     } else if (phase === "broken") {
       phaseT += dt;
       const k = 1 - Math.exp(-dt * 28);
@@ -181,7 +226,7 @@ export function startGame(stage: HTMLElement) {
       if (phaseT < 0.55 && holding) headY = Math.max(top, headY - 9 * dt);
       else headY = Math.min(REST, headY + 6 * dt);
       headY = Math.max(headY, top);
-      if (phaseT > (o.def.big ? 1.5 : 0.9)) startSwap();
+      if (phaseT > (o.s.def.boss || o.s.kind === "daily" ? 1.5 : 0.9)) startSwap();
     } else {
       phaseT += dt;
       headY = Math.min(REST, headY + 6 * dt);
@@ -196,7 +241,7 @@ export function startGame(stage: HTMLElement) {
 
     press.place(headY);
     fx.update(dt);
-    sound.machine(Math.abs(headY - prevHead) > 1e-4, holding && phase === "ready", contact && phase === "ready", ratio, cur.def.mat);
+    sound.machine(Math.abs(headY - prevHead) > 1e-4, holding && phase === "ready", contact && phase === "ready", ratio, cur.s.def.mat);
 
     shake *= Math.exp(-rdt * 9);
     camera.position.set(camBase.x + rand(-shake, shake), camBase.y + rand(-shake, shake), camBase.z);
@@ -209,11 +254,11 @@ export function startGame(stage: HTMLElement) {
     renderer.setSize(w, h, false);
     fitCamera(camera, camBase, w, h);
     camera.position.copy(camBase); camera.lookAt(camTarget); camera.updateMatrixWorld();
-    const p = screenOf(1.8, -0.1); // right pillar at plate height
+    const p = screenOf(1.8, -0.1);
     hud.placeLever(p.x, p.y, w, h);
   }
   addEventListener("resize", resize);
   resize();
-  hud.startTutorial(P); // after resize so the spotlight lands on the placed lever
+  hud.startTutorial(P);
   requestAnimationFrame(frame);
 }

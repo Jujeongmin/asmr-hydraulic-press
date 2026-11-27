@@ -2,11 +2,11 @@
 // Memory: clips are short mono files (< 3 s each, ~5 MB decoded in total). No long music buffers here;
 // background music, if added, should stream through an <audio> element (see web-game memory checklist).
 import type { Material, SoundKind } from "./economy";
-import { ITEMS } from "./economy";
+import { CRATE, DAILY, ITEMS } from "./economy";
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const SFX_BASE = `${import.meta.env.BASE_URL}sfx/`;
-const CLIPS = [...ITEMS.map((o) => o.sfx), "coins-small", "coins-big", "lever-pull", "press-contact"];
+const CLIPS = [...new Set([...ITEMS, ...DAILY, CRATE].map((o) => o.sfx)), "coins-small", "coins-big", "lever-pull", "press-contact"];
 const MOTOR = "press-motor-loop";
 
 type Voice = { g: GainNode; f: BiquadFilterNode };

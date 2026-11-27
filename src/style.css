@@ -36,7 +36,28 @@ body {
 .money { font-family: var(--font-display); font-size: 2.2rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .money small { font-family: var(--font-body); font-size: 0.8rem; color: var(--muted); margin-left: 6px; letter-spacing: 0.06em; }
 .right { display: flex; gap: 8px; align-items: center; }
-.dex { font-size: 0.85rem; color: var(--muted); background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 999px; padding: 6px 12px; font-variant-numeric: tabular-nums; }
+.dex {
+  pointer-events: auto; cursor: pointer; font: inherit; font-size: 0.85rem; color: var(--muted); background: var(--panel);
+  border: 1px solid var(--panel-edge); border-radius: 999px; padding: 6px 12px; font-variant-numeric: tabular-nums;
+}
+.zone { font-size: 0.75rem; color: var(--hazard); letter-spacing: 0.04em; font-weight: 700; }
+.name-row { display: flex; align-items: center; gap: 8px; }
+.badge {
+  font-family: var(--font-display); font-size: 0.75rem; padding: 2px 8px; border-radius: 999px;
+  background: var(--hazard); color: var(--hazard-ink); letter-spacing: 0.06em;
+}
+.badge[data-kind="boss"] { background: var(--danger); color: #fff; }
+.badge[data-kind="today"] { background: #ff4fa3; color: #fff; }
+/* collection book */
+.card.book { width: min(420px, 100%); max-height: 82vh; }
+.book-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; overflow-y: auto; padding-right: 2px; }
+.book-zone { grid-column: 1 / -1; font-size: 0.8rem; font-weight: 700; color: var(--hazard); margin-top: 6px; }
+.book-cell { position: relative; aspect-ratio: 1; max-width: 100%; border-radius: 10px; background: #2c2f35; display: grid; place-items: center; overflow: hidden; }
+.book-cell img { width: 100%; height: 100%; object-fit: contain; }
+.book-cell:not(.found) img { filter: brightness(0) opacity(0.55); }
+.book-cell .q { position: absolute; font-family: var(--font-display); font-size: 1.2rem; color: var(--muted); }
+.book-cell.boss { outline: 2px solid var(--danger); outline-offset: -2px; }
+.toast.big { font-size: 1.3rem; padding: 10px 22px; top: 24%; }
 .dex b { color: var(--text); }
 .gear {
   pointer-events: auto; cursor: pointer; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;

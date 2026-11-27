@@ -15,11 +15,41 @@ export function createRenderer(host: HTMLElement): THREE.WebGLRenderer {
   return r;
 }
 
+// ---- material variants (each new world re-skins every item) ----
+export const VARIANTS = ["gold", "ice", "lava", "neon", "chrome", "candy", "shadow"] as const;
+export type Variant = (typeof VARIANTS)[number] | "";
+export const variantFor = (cycle: number): Variant => (cycle <= 0 ? "" : VARIANTS[(cycle - 1) % VARIANTS.length]);
+const VARIANT_LOOK: Record<Exclude<Variant, "">, Record<string, unknown>> = {
+  gold: { color: 0xf2c14e, metalness: 1, roughness: 0.22, map: null },
+  ice: { color: 0xbfe9ff, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.78, map: null },
+  lava: { color: 0x2b0f08, metalness: 0.1, roughness: 0.75, emissive: 0xff4a00, emissiveIntensity: 0.75, map: null },
+  neon: { color: 0x1d0a2e, metalness: 0.2, roughness: 0.3, emissive: 0xff2fd0, emissiveIntensity: 1.1, map: null },
+  chrome: { color: 0xeef3f6, metalness: 1, roughness: 0.04, map: null },
+  candy: { color: 0xff8fc8, metalness: 0, roughness: 0.28, map: null },
+  shadow: { color: 0x0e0e12, metalness: 0.3, roughness: 0.5, emissive: 0x4b1a8a, emissiveIntensity: 0.45, map: null },
+};
+export const VARIANT_JUICE: Record<Exclude<Variant, "">, number> = {
+  gold: 0xf2c14e, ice: 0xbfe9ff, lava: 0xff5a10, neon: 0xff2fd0, chrome: 0xdde6ec, candy: 0xff8fc8, shadow: 0x6a2bbf,
+};
+let activeVariant: Variant = "";
+/** Build items inside this to get the re-skinned materials of a material world. */
+export function withVariant<R>(v: Variant, fn: () => R): R {
+  const prev = activeVariant; activeVariant = v;
+  try { return fn(); } finally { activeVariant = prev; }
+}
+
 // ---- shared caches ----
 const matCache = new Map<string, THREE.Material>();
 export function M<T extends THREE.Material = THREE.MeshStandardMaterial>(key: string, opts?: Record<string, unknown>, Ctor: new (o?: any) => T = THREE.MeshStandardMaterial as any): T {
-  if (!matCache.has(key)) matCache.set(key, new Ctor(opts));
-  return matCache.get(key) as T;
+  let k = key, o = opts;
+  if (activeVariant && !key.startsWith("@")) { // "@" keys (press parts, effects) never change look
+    k = key + "|" + activeVariant;
+    o = { ...(opts || {}), ...VARIANT_LOOK[activeVariant] };
+    if (o.emissive === undefined) o.emissive = 0x000000;
+    if (Ctor !== (THREE.MeshPhysicalMaterial as any)) { delete o.clearcoat; delete o.transmission; }
+  }
+  if (!matCache.has(k)) matCache.set(k, new Ctor(o));
+  return matCache.get(k) as T;
 }
 const texCache = new Map<string, THREE.CanvasTexture>();
 export function canvasTex(key: string, w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) {
@@ -101,8 +131,15 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
     const top = headY + 0.55, len = Math.max(0.05, BEAM - top);
     ram.scale.y = len; ram.position.y = top + len / 2;
   };
+  // The press frame changes colour as Power grows, so kids can see their machine getting stronger.
+  const TIER_COLORS = [0xb8321f, 0xe07a1f, 0x3f9b3a, 0x2d6fd6, 0x7b3fd1, 0xd9a632, 0x1f1f1f, 0xe8eef2];
+  const setTier = (tier: number) => {
+    paintRed.color.setHex(TIER_COLORS[tier % TIER_COLORS.length]);
+    const metal = tier >= 5;
+    paintRed.metalness = metal ? 0.85 : 0.3; paintRed.roughness = metal ? 0.3 : 0.55;
+  };
   const machine: Press = { head, place };
-  return { scene, press: machine };
+  return { scene, press: machine, setTier };
 }
 
 /** Fit the whole press in view for any aspect (portrait or landscape). */

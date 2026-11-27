@@ -1,13 +1,12 @@
 # Status — Hydraulic Press
 
 ## Implemented
-- 12 items in real-world crush order, 4 break styles (squash, juice, shatter, crumple)
-- Lever control (tap or pull down), upgrades, collection count, device-local save
-- Recorded crush/lever/motor/coin sounds
-- English/Korean language setting
-- Portrait and landscape layouts
+- 50 ASMR items in 5 zones (Squishy Shop, Crunchy Snacks, Glass Fruit, Keycaps & Toys, Treasure Vault), boss per zone
+- Endless material worlds (Golden, Icy, Lava, Neon, Chrome, Candy, Shadow, then repeat)
+- Daily special item (7 rotating), delivery boxes while away, collection book with silhouettes
+- Lever control + first-run tutorial, press colour grows with Power
+- Recorded SFX per material, English/Korean, portrait and landscape
 
 ## Next
-- Many more items (made-up ones allowed)
 - Server save (Verse8 Global User State)
 - YouTube Playables port
