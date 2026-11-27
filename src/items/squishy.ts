@@ -1,7 +1,7 @@
 // Zone 0: Squishy Shop. Soft things that flatten the moment the press touches them.
 import {
   THREE, M, Phys, V3, add, S, C, B, RB, lathe, mat, gloss, soft, jelly, pillowCyl, domeGeo, blobGeo, flute, strawberryGeo, eyesAt,
-  plate, face, dustTex, fadeTex, labelTex, type Builder, type G,
+  face, dustTex, fadeTex, labelTex, type Builder, type G,
 } from "./kit";
 
 /** Rubber duck in any skin (the daily Golden Duck reuses it). */
@@ -17,9 +17,9 @@ export function duckModel(g: G, skin: THREE.Material) {
 }
 
 export const squishy: Record<string, Builder> = {
-  // Glossy flan on a plate: caramel cap with drips, whipped cream, cherry.
+  // Glossy flan: caramel cap with drips, whipped cream, cherry.
   pudding(g) {
-    const y0 = plate(g, 0.6);
+    const y0 = 0;   // straight on the press plate (the owner wants no serving plates)
     lathe(g, [[0, y0], [0.42, y0], [0.43, y0 + 0.03], [0.38, y0 + 0.3], [0.33, y0 + 0.44], [0.3, y0 + 0.47], [0, y0 + 0.47]], gloss("flan", 0xf6c445, 0.22), 48);
     const caramel = M("caramelGloss", { color: 0x8a4410, roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.92 }, Phys);
     lathe(g, [[0, y0 + 0.47], [0.31, y0 + 0.47], [0.315, y0 + 0.5], [0.2, y0 + 0.535], [0, y0 + 0.54]], caramel, 40);
@@ -55,9 +55,9 @@ export const squishy: Record<string, Builder> = {
     S(g, 0.2, mat("sakuraLeaf", 0x5f8f3a, 0.55), 0.36, 0.1, 0.32, 1.33, 0.6, 1.02, 20, 12);
     B(g, 0.02, 0.01, 0.36, mat("leafVein", 0x86b35a, 0.6), 0.36, 0.2, 0.32).rotation.x = -0.4;
   },
-  // Two wobbly jelly cubes on a plate with fruit pieces inside.
+  // Two wobbly jelly cubes with fruit pieces inside.
   jelly(g) {
-    const y0 = plate(g, 0.62);
+    const y0 = 0;
     const fruit = gloss("mandarin", 0xff9a1f, 0.35);
     for (let i = 0; i < 3; i++) { const w = C(g, 0.08, 0.08, 0.03, fruit, -0.15 + i * 0.13, y0 + 0.15 + (i % 2) * 0.18, 0.05 * (i - 1), 16); w.rotation.set(1.2, i, 0.4); }
     S(g, 0.06, gloss("jellyBerry", 0xd81b3f, 0.3), 0.1, y0 + 0.62, 0.03, 1, 1.2, 1, 14, 10);

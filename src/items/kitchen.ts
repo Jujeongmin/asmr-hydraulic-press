@@ -167,7 +167,7 @@ export const kitchen: Record<string, Builder> = {
     RB(lid, 0.9, 0.008, 0.59, 0.003, shade, 0, 0.134, 0.335, 1);
     eyesAt(lid, 0.095, [[-0.12, 0.128, 0.37, 0, 0.26, 0.966], [0.12, 0.128, 0.37, 0, 0.26, 0.966]]);
   },
-  // Tea cup on its saucer: blue glaze with white dots, gold rims, hot tea, a tea bag string and a spoon.
+  // Tea cup: blue glaze with white dots, gold rims, hot tea, a tea bag string and a spoon.
   teacup(g) {
     const dots = canvasTex("kitchenCupDots", 760, 160, (c, w, h) => {
       c.fillStyle = "#2f7fe6"; c.fillRect(0, 0, w, h);
@@ -176,26 +176,19 @@ export const kitchen: Record<string, Builder> = {
     });
     const glaze = { roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.08 };
     const blue = M("kitchenCupBlue", { color: 0x2f7fe6, ...glaze }, Phys);
-    const sauc = canvasTex("kitchenSaucerTex", 256, 256, (c, w) => {
-      c.fillStyle = "#2f7fe6"; c.fillRect(0, 0, w, w); c.fillStyle = "#ffffff";
-      for (let i = 0; i < 18; i++) { const a = (i / 18) * PI * 2; c.beginPath(); c.arc(w / 2 + Math.cos(a) * w * 0.385, w / 2 + Math.sin(a) * w * 0.385, 7, 0, 7); c.fill(); }
-    });
-    add(g, planarUV(new THREE.LatheGeometry([[0, 0], [0.2, 0], [0.22, 0.012], [0.3, 0.022], [0.42, 0.05], [0.5, 0.078], [0.508, 0.088], [0.5, 0.094], [0.42, 0.07], [0.3, 0.04], [0.19, 0.03], [0.17, 0.024], [0, 0.024]]
-      .map(([x, y]) => new THREE.Vector2(x, y)), 56), 1.03), M("kitchenSaucer", { map: sauc, ...glaze }, Phys));
     const gd = gold();
-    add(g, new THREE.TorusGeometry(0.505, 0.007, 6, 56), gd, 0, 0.093, 0).rotation.x = PI / 2;
-    const cup = sub(g, 0, -0.005, 0);
+    const cup = sub(g, 0, -0.03, 0); // no saucer: the cup stands straight on the press plate
     latheTex(cup, [[0, 0.032], [0.13, 0.03], [0.15, 0.03], [0.152, 0.06], [0.18, 0.08], [0.235, 0.13], [0.28, 0.2], [0.31, 0.28], [0.33, 0.35], [0.345, 0.4], [0.352, 0.415]], M("kitchenCupOut", { map: dots, ...glaze }, Phys), 56);
     lathe(cup, [[0.352, 0.415], [0.345, 0.422], [0.336, 0.415], [0.32, 0.36], [0.295, 0.28], [0.26, 0.2], [0.2, 0.13], [0.1, 0.1], [0, 0.095]], gloss("kitchenCupIn", 0xf6f1e6, 0.2), 56);
     add(cup, new THREE.TorusGeometry(0.349, 0.007, 6, 56), gd, 0, 0.42, 0).rotation.x = PI / 2;
     C(cup, 0.317, 0.313, 0.012, M("kitchenTea", { color: 0xa8480f, roughness: 0.05, clearcoat: 1, emissive: 0x6a2400, emissiveIntensity: 0.45 }, Phys), 0, 0.352, 0, 44);
     add(cup, new THREE.TubeGeometry(tube([[0.322, 0.357, 0], [0.43, 0.385, 0], [0.505, 0.33, 0], [0.5, 0.24, 0], [0.42, 0.17, 0], [0.246, 0.157, 0]]), 28, 0.026, 10), blue).scale.z = 1.15;
-    // tea bag string over the rim, its paper tag resting on the saucer
-    add(g, new THREE.TubeGeometry(tube([[0.16, 0.345, 0.13], [0.262, 0.428, 0.22], [0.296, 0.3, 0.25], [0.305, 0.12, 0.258], [0.32, 0.072, 0.27]]), 24, 0.005, 5), mat("kitchenString", 0xfaf6ea, 0.8));
-    const tg = sub(g, 0.345, 0.083, 0.29); tg.rotation.y = 0.87; // turned so its far edge follows the saucer rim up
-    RB(tg, 0.085, 0.008, 0.1, 0.003, mat("kitchenTeaTag", 0xffcf24, 0.6), 0, 0, 0, 1).rotation.x = -0.29;
-    // teaspoon lying on the saucer rim
-    const sp = sub(g, -0.262, 0.076, 0.31); sp.rotation.y = -0.7;
+    // tea bag string over the rim, its paper tag lying on the plate
+    add(g, new THREE.TubeGeometry(tube([[0.16, 0.32, 0.13], [0.262, 0.403, 0.22], [0.296, 0.28, 0.25], [0.305, 0.08, 0.258], [0.325, 0.012, 0.27]]), 24, 0.005, 5), mat("kitchenString", 0xfaf6ea, 0.8));
+    const tg = sub(g, 0.35, 0.006, 0.29); tg.rotation.y = 0.87;
+    RB(tg, 0.085, 0.008, 0.1, 0.003, mat("kitchenTeaTag", 0xffcf24, 0.6), 0, 0, 0, 1);
+    // teaspoon lying beside the cup
+    const sp = sub(g, -0.262, 0.008, 0.31); sp.rotation.y = -0.7;
     RB(sp, 0.3, 0.01, 0.026, 0.005, silver(), -0.04, 0, 0, 2);
     S(sp, 0.05, silver(), 0.15, 0.002, 0, 1.35, 0.3, 0.9, 16, 10);
   },
