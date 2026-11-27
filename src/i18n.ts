@@ -11,7 +11,7 @@ type Strings = {
   tutLever: string; tutUpgrade: string;
   today: string; cratesArrived: string; jackpot: string; zoneOpen: string; cleared: string;
   splat: string; squish: string; crunch: string; crash: string; crack: string; clang: string; boom: string;
-  zones: [string, string, string, string, string];
+  zones: string[];
 };
 
 /** 1234 -> "1,234", 12345 -> "12.3K", ... */
@@ -33,7 +33,8 @@ export const STR: Record<Lang, Strings> = {
     tutLever: "Pull!", tutUpgrade: "Upgrade!",
     today: "TODAY", cratesArrived: "boxes arrived!", jackpot: "JACKPOT!", zoneOpen: "open!", cleared: "clear!",
     splat: "SPLAT!", squish: "SQUISH!", crunch: "CRUNCH!", crash: "CRASH!", crack: "CRACK!", clang: "CLANG!", boom: "BOOM!",
-    zones: ["Squishy Shop", "Crunchy Snacks", "Glass Fruit", "Keycaps & Toys", "Treasure Vault"],
+    zones: ["Squishy Shop", "Crunchy Snacks", "Glass Fruit", "Keycaps & Toys", "Treasure Vault",
+      "Fruit Stand", "Bakery", "Candy Shop", "Bath Time", "ASMR Lab", "Desk", "Kitchen", "Drink Bar", "Freezer", "Gadgets", "Workshop", "Sports", "Veggie Garden", "Prank Shop", "Mystery Box"],
   },
   ko: {
     coins: "골드", dex: "도감", go: "가동", leverAria: "프레스 가동 레버",
@@ -43,7 +44,8 @@ export const STR: Record<Lang, Strings> = {
     tutLever: "당겨요!", tutUpgrade: "업그레이드!",
     today: "오늘", cratesArrived: "택배 도착!", jackpot: "대박!", zoneOpen: "열림!", cleared: "완료!",
     splat: "철퍽!", squish: "꾸욱!", crunch: "와작!", crash: "쨍그랑!", crack: "빠직!", clang: "콰직!", boom: "펑!",
-    zones: ["말랑이 가게", "바삭 간식", "유리 과일", "키캡과 장난감", "보물 창고"],
+    zones: ["말랑이 가게", "바삭 간식", "유리 과일", "키캡과 장난감", "보물 창고",
+      "과일 가게", "빵집", "사탕 가게", "목욕 시간", "ASMR 실험실", "책상", "부엌", "음료 바", "냉동고", "전자제품", "공구 상자", "스포츠", "채소밭", "장난 가게", "신비한 상자"],
   },
 };
 

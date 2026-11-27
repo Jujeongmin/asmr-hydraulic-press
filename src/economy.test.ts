@@ -10,7 +10,7 @@ const seq = (...v: number[]) => { let i = 0; return () => v[i++ % v.length]; };
 const findAll = (p: Progress, z: number, boss = true) => { for (const o of zoneItems(z)) if (boss || !o.boss) p.found.add(foundKey(p.cycle, o.id)); };
 
 describe("items", () => {
-  it("has 5 zones of 10 with one finale at the end of each", () => {
+  it("has zones of 10 with one finale at the end of each", () => {
     expect(ITEMS.length).toBe(ZONES * PER_ZONE);
     for (let z = 0; z < ZONES; z++) {
       const zone = zoneItems(z);

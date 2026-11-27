@@ -423,10 +423,11 @@ export function startGame(stage: HTMLElement) {
   if (!reviewMode) hud.startTutorial(P);
 
   if (params.has("sheet")) { // art review: every item as a large icon
-    const bigIcons = createIconBaker(renderer, scene.environment, 220);
+    const only = params.get("sheet"); // ?sheet=7 shows just zone 7, larger
+    const bigIcons = createIconBaker(renderer, scene.environment, only ? 320 : 220);
     const wrap = document.createElement("div");
-    wrap.style.cssText = "position:fixed;inset:0;z-index:99;overflow:auto;background:#d9d6cf;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px";
-    for (const def of [...ITEMS, ...DAILY, CRATE]) {
+    wrap.style.cssText = "position:fixed;inset:0;z-index:99;overflow:auto;background:#d9d6cf;display:grid;grid-template-columns:repeat(" + (only ? 4 : 5) + ",1fr);gap:4px;padding:8px";
+    for (const def of only ? ITEMS.filter((o) => String(o.zone) === only) : [...ITEMS, ...DAILY, CRATE]) {
       const cell = document.createElement("div");
       cell.style.cssText = "background:#ece9e2;border-radius:8px;text-align:center;font:11px sans-serif;color:#333";
       const img = document.createElement("img"); img.style.width = "100%"; img.src = bigIcons.bake(def, 0);

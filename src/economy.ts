@@ -95,8 +95,173 @@ export const ITEMS: ItemDef[] = [
   I("trophy", 4, "metal", 1.6, "Gold Trophy", "황금 트로피", "crush-trophy"),
   I("safe", 4, "metal", 2.4, "Safe", "금고", "crush-safe"),
   I("diamond", 4, "hard", 2.6, "Diamond", "다이아몬드", "crush-diamond", { boss: true, ...G }),
+  // 5 Fruit Stand: real fruit: juicy ones bulge, then burst into a fountain
+  I("tomato", 5, "liquid", 0.35, "Tomato", "토마토", "crush-tomato", { juice: 0xe8281e, burst: true, strain: "wet" }),
+  I("lemon", 5, "liquid", 0.45, "Lemon", "레몬", "crush-lemon", { juice: 0xffe14d, burst: true, strain: "wet" }),
+  I("tangerine", 5, "liquid", 0.4, "Tangerine", "귤", "crush-tangerine", { juice: 0xff9a1f, burst: true, strain: "wet" }),
+  I("kiwi", 5, "soft", 1.0, "Kiwi", "키위", "crush-kiwi", { juice: 0x8fd43a }),
+  I("peach", 5, "liquid", 0.45, "Peach", "복숭아", "crush-peach", { juice: 0xffb38a, burst: true, strain: "wet" }),
+  I("grapes", 5, "liquid", 1.1, "Grapes", "포도", "crush-grapes", { juice: 0x7a3fd1 }),
+  I("strawberries", 5, "soft", 0.9, "Strawberries", "딸기", "crush-strawberries", { juice: 0xff2d55 }),
+  I("banana", 5, "soft", 1.0, "Bananas", "바나나", "crush-banana", { juice: 0xfff0a8 }),
+  I("coconut", 5, "hard", 1.4, "Coconut", "코코넛", "crush-coconut", { juice: 0xffffff, ...K }),
+  I("pineapple", 5, "liquid", 0.9, "Pineapple", "파인애플", "crush-pineapple", { juice: 0xffd23f, burst: true, strain: "wet", boss: true }),
+  // 6 Bakery: bread and cakes: soft ones sink, crusty ones crumble
+  I("donut", 6, "soft", 1.1, "Donut", "도넛", "crush-donut"),
+  I("croissant", 6, "hard", 0.8, "Croissant", "크루아상", "crush-croissant", { crumble: true }),
+  I("cupcake", 6, "soft", 1.2, "Cupcake", "컵케이크", "crush-cupcake", { juice: 0xff9ac8 }),
+  I("creampuff", 6, "liquid", 1.0, "Cream Puff", "슈크림", "crush-creampuff", { juice: 0xfff3d6 }),
+  I("rollcake", 6, "soft", 1.2, "Roll Cake", "롤케이크", "crush-rollcake", { juice: 0xfff3d6 }),
+  I("pancakes", 6, "soft", 1.3, "Pancakes", "팬케이크", "crush-pancakes", { juice: 0xc8791a }),
+  I("waffle", 6, "hard", 0.8, "Waffle", "와플", "crush-waffle", { crumble: true }),
+  I("baguette", 6, "hard", 0.9, "Baguette", "바게트", "crush-baguette", { crumble: true }),
+  I("pie", 6, "liquid", 1.1, "Cherry Pie", "체리 파이", "crush-pie", { juice: 0xc81e3a }),
+  I("weddingcake", 6, "liquid", 1.8, "Wedding Cake", "웨딩 케이크", "crush-weddingcake", { juice: 0xfff6ec, boss: true }),
+  // 7 Candy Shop: hard candy cracks, chewy candy stretches flat
+  I("gummyworms", 7, "soft", 1.2, "Gummy Worms", "지렁이 젤리", "crush-gummyworms", { juice: 0xff5fa2 }),
+  I("jawbreaker", 7, "hard", 1.2, "Jawbreaker", "왕사탕", "crush-jawbreaker", G),
+  I("cottoncandy", 7, "soft", 0.9, "Cotton Candy", "솜사탕", "crush-cottoncandy"),
+  I("candycane", 7, "hard", 0.4, "Candy Canes", "지팡이 사탕", "crush-candycane", G),
+  I("gumballs", 7, "hard", 0.5, "Gumballs", "풍선껌 볼", "crush-gumballs", K),
+  I("jellybeans", 7, "hard", 0.6, "Jelly Bean Jar", "젤리빈 병", "crush-jellybeans", G),
+  I("candyapple", 7, "hard", 0.6, "Candy Apple", "사과 사탕", "crush-candyapple", { juice: 0xff3b3b, ...G }),
+  I("rockcandy", 7, "hard", 0.5, "Rock Candy", "얼음 사탕", "crush-rockcandy", G),
+  I("caramel", 7, "soft", 1.5, "Caramels", "캐러멜", "crush-caramel", { juice: 0xc8791a }),
+  I("gumballmachine", 7, "hard", 1.0, "Gumball Machine", "껌볼 기계", "crush-gumballmachine", { boss: true, ...G }),
+  // 8 Bath Time: soap, foam and bottles
+  I("soap", 8, "soft", 1.3, "Soap Bar", "비누", "crush-soap"),
+  I("soapcubes", 8, "hard", 0.7, "Soap Cubes", "비누 큐브", "crush-soapcubes", { crumble: true }),
+  I("bathbomb", 8, "hard", 0.7, "Bath Bomb", "입욕제", "crush-bathbomb", { crumble: true }),
+  I("sponge", 8, "soft", 1.0, "Sponge", "스펀지", "crush-sponge", { juice: 0xbfe8ff }),
+  I("toothpaste", 8, "liquid", 1.2, "Toothpaste", "치약", "crush-toothpaste", { juice: 0x7fe0d8 }),
+  I("shampoo", 8, "liquid", 1.3, "Shampoo", "샴푸", "crush-shampoo", { juice: 0xff8fc8 }),
+  I("candle", 8, "soft", 1.4, "Candle", "양초", "crush-candle"),
+  I("bathsalt", 8, "hard", 0.6, "Bath Salts", "배쓰 솔트", "crush-bathsalt", { juice: 0xffd1e8, ...G }),
+  I("loofah", 8, "soft", 1.1, "Shower Puff", "샤워볼", "crush-loofah"),
+  I("giantsoap", 8, "soft", 1.9, "Giant Soap", "거대 비누", "crush-giantsoap", { boss: true }),
+  // 9 ASMR Lab: the classics of crushing videos: sand, foam, clay, beads
+  I("kineticsand", 9, "hard", 1.0, "Sand Castle", "모래성", "crush-kineticsand", { crumble: true }),
+  I("floralfoam", 9, "hard", 1.0, "Floral Foam", "플로랄 폼", "crush-floralfoam", { crumble: true }),
+  I("claystack", 9, "soft", 1.4, "Rainbow Clay", "무지개 점토", "crush-claystack"),
+  I("waterbeads", 9, "liquid", 1.0, "Water Beads", "개구리알", "crush-waterbeads", { juice: 0x45c8ff }),
+  I("chalk", 9, "hard", 0.7, "Chalk", "분필", "crush-chalk", { crumble: true }),
+  I("playdough", 9, "soft", 1.3, "Play Dough", "플레이도우", "crush-playdough"),
+  I("glitterslime", 9, "liquid", 1.3, "Glitter Slime", "반짝이 슬라임", "crush-glitterslime", { juice: 0xc86bff }),
+  I("bubblewrap", 9, "soft", 1.5, "Bubble Wrap", "뽁뽁이", "crush-bubblewrap"),
+  I("foambricks", 9, "soft", 1.2, "Foam Bricks", "스펀지 블록", "crush-foambricks"),
+  I("foamtower", 9, "hard", 1.6, "Foam Tower", "플로랄 폼 탑", "crush-foamtower", { crumble: true, boss: true }),
+  // 10 Desk: stationery: paper stacks sink, plastic snaps
+  I("pencils", 10, "hard", 0.4, "Pencils", "연필", "crush-pencils", K),
+  I("eraser", 10, "soft", 1.2, "Eraser", "지우개", "crush-eraser"),
+  I("stickynotes", 10, "soft", 1.3, "Sticky Notes", "포스트잇", "crush-stickynotes"),
+  I("tape", 10, "hard", 0.7, "Tape Roll", "테이프", "crush-tape", P),
+  I("gluestick", 10, "liquid", 1.1, "Glue Stick", "딱풀", "crush-gluestick", { juice: 0xf4f0e6 }),
+  I("carddeck", 10, "soft", 1.4, "Card Deck", "카드 한 벌", "crush-carddeck"),
+  I("book", 10, "soft", 1.6, "Book", "책", "crush-book"),
+  I("calculator", 10, "hard", 0.8, "Calculator", "계산기", "crush-calculator", P),
+  I("stapler", 10, "metal", 1.5, "Stapler", "스테이플러", "crush-stapler"),
+  I("schoolbag", 10, "soft", 1.9, "School Bag", "책가방", "crush-schoolbag", { boss: true }),
+  // 11 Kitchen: cans fold, crockery shatters
+  I("sodacan", 11, "metal", 1.0, "Soda Can", "음료수 캔", "crush-sodacan", { juice: 0xffffff }),
+  I("tincan", 11, "metal", 1.4, "Tin Can", "통조림", "crush-tincan", { juice: 0xe8281e }),
+  I("eggcarton", 11, "liquid", 0.9, "Egg Carton", "계란 한 판", "crush-eggcarton", { juice: 0xffc21a }),
+  I("teacup", 11, "hard", 0.4, "Tea Cup", "찻잔", "crush-teacup", G),
+  I("platestack", 11, "hard", 0.6, "Plates", "접시 더미", "crush-platestack", G),
+  I("bottle", 11, "hard", 0.7, "Glass Bottle", "유리병", "crush-bottle", G),
+  I("pot", 11, "metal", 1.7, "Cooking Pot", "냄비", "crush-pot"),
+  I("toaster", 11, "metal", 1.6, "Toaster", "토스터", "crush-toaster"),
+  I("kettle", 11, "metal", 1.6, "Kettle", "주전자", "crush-kettle"),
+  I("microwave", 11, "metal", 2.2, "Microwave", "전자레인지", "crush-microwave", { boss: true }),
+  // 12 Drink Bar: cartons and cups that squirt
+  I("juicebox", 12, "liquid", 0.9, "Juice Box", "주스 팩", "crush-juicebox", { juice: 0xff9a1f }),
+  I("milkcarton", 12, "liquid", 1.0, "Milk Carton", "우유 팩", "crush-milkcarton", { juice: 0xffffff }),
+  I("waterbottle", 12, "liquid", 1.1, "Water Bottle", "생수병", "crush-waterbottle", { juice: 0xbfe8ff }),
+  I("bubbletea", 12, "liquid", 1.0, "Bubble Tea", "버블티", "crush-bubbletea", { juice: 0xc89b6a }),
+  I("coffeecup", 12, "liquid", 0.9, "Coffee Cup", "커피 컵", "crush-coffeecup", { juice: 0x6b3f1c }),
+  I("sodabottle", 12, "liquid", 0.6, "Soda Bottle", "탄산음료", "crush-sodabottle", { juice: 0x5a2f14, burst: true, ...P }),
+  I("juiceglass", 12, "hard", 0.3, "Juice Glass", "주스 잔", "crush-juiceglass", { juice: 0xff3b5c, ...G }),
+  I("fizzycan", 12, "metal", 1.0, "Fizzy Can", "탄산 캔", "crush-fizzycan", { juice: 0x7cf03a }),
+  I("milkshake", 12, "liquid", 1.0, "Milkshake", "밀크셰이크", "crush-milkshake", { juice: 0xffb3d1 }),
+  I("waterjug", 12, "liquid", 0.9, "Water Jug", "생수통", "crush-waterjug", { juice: 0x9fdcff, burst: true, boss: true, ...P }),
+  // 13 Freezer: ice cracks, ice cream melts flat
+  I("icecube", 13, "hard", 0.5, "Ice Cubes", "얼음", "crush-icecube", { juice: 0xdff4ff, ...G }),
+  I("popsicle", 13, "hard", 0.5, "Popsicle", "아이스바", "crush-popsicle", { juice: 0xff5a7a, ...K }),
+  I("icecream", 13, "soft", 1.0, "Ice Cream Cone", "아이스크림 콘", "crush-icecream", { juice: 0xffd1e0 }),
+  I("shavedice", 13, "soft", 0.9, "Shaved Ice", "빙수", "crush-shavedice", { juice: 0x7fd6ff }),
+  I("icecreamtub", 13, "liquid", 1.2, "Ice Cream Tub", "아이스크림 통", "crush-icecreamtub", { juice: 0xfff3d6 }),
+  I("icesandwich", 13, "soft", 1.1, "Ice Cream Sandwich", "아이스크림 샌드", "crush-icesandwich", { juice: 0xfff3d6 }),
+  I("iceblock", 13, "hard", 1.2, "Ice Block", "얼음 덩어리", "crush-iceblock", { juice: 0xdff4ff, ...G }),
+  I("icicles", 13, "hard", 0.3, "Icicles", "고드름", "crush-icicles", G),
+  I("frozenpeas", 13, "hard", 0.6, "Frozen Peas", "냉동 완두콩", "crush-frozenpeas", K),
+  I("iceswan", 13, "hard", 1.5, "Ice Swan", "얼음 백조", "crush-iceswan", { juice: 0xdff4ff, boss: true, ...G }),
+  // 14 Gadgets: screens crack, cases snap
+  I("phone", 14, "hard", 0.9, "Phone", "스마트폰", "crush-phone", G),
+  I("earbuds", 14, "hard", 0.6, "Earbuds", "이어폰", "crush-earbuds", P),
+  I("mouse", 14, "hard", 0.7, "Mouse", "마우스", "crush-mouse", P),
+  I("remote", 14, "hard", 0.7, "Remote", "리모컨", "crush-remote", P),
+  I("cameralens", 14, "hard", 1.0, "Camera Lens", "카메라 렌즈", "crush-cameralens", G),
+  I("smartwatch", 14, "hard", 0.8, "Smart Watch", "스마트워치", "crush-smartwatch", G),
+  I("speaker", 14, "hard", 0.9, "Speaker", "스피커", "crush-speaker", P),
+  I("headphones", 14, "hard", 0.8, "Headphones", "헤드폰", "crush-headphones", P),
+  I("laptop", 14, "metal", 1.8, "Laptop", "노트북", "crush-laptop"),
+  I("robot", 14, "metal", 2.2, "Toy Robot", "장난감 로봇", "crush-robot", { boss: true }),
+  // 15 Workshop: steel folds slowly, bulbs pop
+  I("bolts", 15, "metal", 1.6, "Nuts & Bolts", "볼트와 너트", "crush-bolts"),
+  I("woodblock", 15, "hard", 1.0, "Wood Block", "나무토막", "crush-woodblock", K),
+  I("brick", 15, "hard", 1.3, "Brick", "벽돌", "crush-brick", K),
+  I("pipe", 15, "metal", 1.6, "Steel Pipe", "쇠파이프", "crush-pipe"),
+  I("paintcan", 15, "metal", 1.2, "Paint Can", "페인트 통", "crush-paintcan", { juice: 0x2f7bff }),
+  I("lightbulb", 15, "hard", 0.25, "Light Bulb", "전구", "crush-lightbulb", G),
+  I("padlock", 15, "metal", 1.9, "Padlock", "자물쇠", "crush-padlock"),
+  I("hardhat", 15, "hard", 1.0, "Hard Hat", "안전모", "crush-hardhat", P),
+  I("toolbox", 15, "metal", 1.9, "Toolbox", "공구함", "crush-toolbox"),
+  I("anvil", 15, "hard", 2.0, "Anvil", "모루", "crush-anvil", { boss: true, hits: 2, ...K }),
+  // 16 Sports: balls squash or pop
+  I("tennisball", 16, "soft", 1.0, "Tennis Ball", "테니스공", "crush-tennisball"),
+  I("golfball", 16, "hard", 1.1, "Golf Ball", "골프공", "crush-golfball", P),
+  I("baseball", 16, "soft", 1.4, "Baseball", "야구공", "crush-baseball"),
+  I("basketball", 16, "hard", 0.8, "Basketball", "농구공", "crush-basketball", P),
+  I("soccerball", 16, "hard", 0.8, "Soccer Ball", "축구공", "crush-soccerball", P),
+  I("bowlingpin", 16, "hard", 0.9, "Bowling Pins", "볼링핀", "crush-bowlingpin", P),
+  I("shuttlecock", 16, "soft", 0.8, "Shuttlecocks", "셔틀콕", "crush-shuttlecock"),
+  I("puck", 16, "soft", 1.6, "Hockey Puck", "하키 퍽", "crush-puck"),
+  I("dumbbell", 16, "metal", 2.0, "Dumbbell", "아령", "crush-dumbbell"),
+  I("bowlingball", 16, "hard", 2.0, "Bowling Ball", "볼링공", "crush-bowlingball", { boss: true, hits: 2, ...K }),
+  // 17 Veggie Garden: crisp vegetables snap, soft ones squash
+  I("carrot", 17, "hard", 0.5, "Carrots", "당근", "crush-carrot", { juice: 0xff8a1f, ...K }),
+  I("corn", 17, "soft", 1.1, "Corn", "옥수수", "crush-corn", { juice: 0xffd23f }),
+  I("broccoli", 17, "soft", 1.0, "Broccoli", "브로콜리", "crush-broccoli", { juice: 0x3f9b3a }),
+  I("onion", 17, "hard", 0.5, "Onion", "양파", "crush-onion", { juice: 0xf4e8ff, ...K }),
+  I("potato", 17, "soft", 1.4, "Potato", "감자", "crush-potato", { juice: 0xf2e2a8 }),
+  I("pepper", 17, "liquid", 0.4, "Bell Pepper", "피망", "crush-pepper", { juice: 0xe8281e, burst: true, strain: "wet" }),
+  I("cucumber", 17, "soft", 1.0, "Cucumber", "오이", "crush-cucumber", { juice: 0xb8f09a }),
+  I("eggplant", 17, "soft", 1.2, "Eggplant", "가지", "crush-eggplant", { juice: 0xe8e0c8 }),
+  I("mushroom", 17, "soft", 0.9, "Mushrooms", "버섯", "crush-mushroom"),
+  I("cabbage", 17, "hard", 0.9, "Giant Cabbage", "거대 양배추", "crush-cabbage", { juice: 0xc8f0a0, boss: true, ...K }),
+  // 18 Prank Shop: joke-shop toys: cheeky, never gross
+  I("whoopee", 18, "soft", 1.4, "Whoopee Cushion", "방귀 쿠션", "crush-whoopee"),
+  I("rubberchicken", 18, "soft", 1.3, "Rubber Chicken", "고무 닭", "crush-rubberchicken"),
+  I("noiseputty", 18, "liquid", 1.2, "Noise Putty", "방귀 슬라임", "crush-noiseputty", { juice: 0xff5fd0 }),
+  I("chatterteeth", 18, "hard", 0.7, "Chattering Teeth", "딱딱이 틀니", "crush-chatterteeth", P),
+  I("snakecan", 18, "metal", 1.0, "Snake Can", "깜짝 뱀 캔", "crush-snakecan"),
+  I("waterballoon", 18, "liquid", 0.35, "Water Balloons", "물풍선", "crush-waterballoon", { juice: 0x45c8ff, burst: true, strain: "wet" }),
+  I("squirtflower", 18, "soft", 1.0, "Squirt Flower", "물총 꽃", "crush-squirtflower", { juice: 0x45c8ff }),
+  I("rubberpoop", 18, "soft", 1.2, "Rubber Poop", "고무 똥", "crush-rubberpoop"),
+  I("stinkbomb", 18, "hard", 0.4, "Stink Bomb", "방귀탄", "crush-stinkbomb", { juice: 0xa8e03a, ...G }),
+  I("giantwhoopee", 18, "soft", 2.0, "Giant Whoopee Cushion", "거대 방귀 쿠션", "crush-giantwhoopee", { boss: true }),
+  // 19 Mystery Box: made-up things from nowhere
+  I("moonrock", 19, "hard", 1.3, "Moon Rock", "월석", "crush-moonrock", K),
+  I("alienegg", 19, "liquid", 0.6, "Alien Egg", "외계인 알", "crush-alienegg", { juice: 0x7cf03a, burst: true, strain: "wet" }),
+  I("starjelly", 19, "liquid", 1.1, "Star Jelly", "별 젤리", "crush-starjelly", { juice: 0xffe14d }),
+  I("geode", 19, "hard", 1.2, "Crystal Geode", "수정 원석", "crush-geode", G),
+  I("lavarock", 19, "hard", 1.1, "Lava Rock", "용암석", "crush-lavarock", { juice: 0xff5a10, ...K }),
+  I("magicpotion", 19, "hard", 0.4, "Magic Potion", "마법 물약", "crush-magicpotion", { juice: 0xb46bff, ...G }),
+  I("crystalball", 19, "hard", 0.9, "Crystal Ball", "수정 구슬", "crush-crystalball", G),
+  I("rainbowcube", 19, "soft", 1.2, "Rainbow Cube", "무지개 큐브", "crush-rainbowcube", { juice: 0xff5fa2 }),
+  I("cloudpuff", 19, "soft", 0.9, "Cloud Puff", "구름 솜", "crush-cloudpuff"),
+  I("dragonegg", 19, "hard", 2.0, "Dragon Egg", "용의 알", "crush-dragonegg", { juice: 0xff5a10, boss: true, hits: 2, ...K }),
 ];
-export const ZONES = 5;
+export const ZONES = 20;
 export const PER_ZONE = 10;
 
 // One special item per day (rotates by date), big payout, only once that day.
@@ -113,7 +278,7 @@ export const DAILY: ItemDef[] = [
 export const CRATE: ItemDef = I("crate", -1, "soft", 1.1, "Delivery Box", "택배 상자", "crush-cardboard");
 
 // ---- gold ----
-const STEP = 1.09; // each next item pays 9% more
+const STEP = 1.045; // each next item pays 4.5% more (200 items: the last pays about 6000x the first)
 const indexOf = (id: string) => ITEMS.findIndex((o) => o.id === id);
 const ladder = (i: number, cycle: number) => 3 * Math.pow(STEP, i + ITEMS.length * cycle);
 export const itemValue = (def: ItemDef, cycle: number) => Math.round(ladder(Math.max(0, indexOf(def.id)), cycle) * (def.boss ? 4 : 1));
@@ -159,7 +324,7 @@ export const zoneCleared = (p: Progress) => zoneItems(p.zone).some((o) => o.boss
 /** Gold needed to open what comes next (the next zone, or the next world after the last zone). */
 export function nextPrice(p: Progress) {
   const typical = ladder(PER_ZONE * p.zone + 4.5, p.cycle); // a middle item of the zone just finished
-  return Math.round(typical * (20 + 6 * (p.zone + 1)));     // roughly 26, 32, 38... crushes
+  return Math.round(typical * Math.min(60, 24 + 2 * p.zone));           // 24 crushes at first, never more than 60
 }
 export const canOpenNext = (p: Progress) => zoneCleared(p) && p.money >= nextPrice(p);
 export function openNext(p: Progress): { zone: number; newCycle: boolean } | null {
