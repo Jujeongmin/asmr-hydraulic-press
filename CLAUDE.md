@@ -13,6 +13,14 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 - Reference is real hydraulic press footage: juicy things spray up and out like a fountain and leave splats;
   brittle things burst; plastic and metal fold. Check new effects against footage, not imagination.
 - Players are as young as 10: very little text, big numbers and icons, nothing to lose, intuitive at a glance.
+- Tone: comic and a little cheeky (the owner's reference is the Playable "Twerk Race"): bright studio colours,
+  googly eyes on every item that panic and pop off, a camera that pushes in on the item, coins flying to the
+  counter, juice on the lens. Slapstick with objects only: no blood, no realistic people or animals getting hurt.
+- YouTube Playables policy (checked 2026-11-27): content must follow the Community Guidelines, MUST NOT be
+  "made for kids" or target kids specifically, and must suit a general audience (13+). Never describe the game
+  as a kids' game in titles, descriptions or thumbnails.
+- No BOSS label in the UI. Item names stay on one line (the HUD shrinks the type to fit).
+- Brittle piles (chips, cookies, macarons) crunch down into crumbs (`crumble`); they do not explode.
 - Items keep their real look in every world (no gold/ice re-skins of food). Later worlds are marked ★2, ★3.
 - Models should look made with care (rounded shapes, saturated colour, surface texture, small details). Made-up
   items are welcome. No real brands or characters.
@@ -51,10 +59,14 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 - `src/economy.ts` pure rules: item table (how each item breaks, how long it takes, its clip), zones, gold,
   daily item, delivery boxes, save format. Tested in `economy.test.ts` (also checks every item has a model).
 - `src/game.ts` loop and press state machine: contact, continuous squash or hold-then-break, payout, swap.
-- `src/effects.ts` shards, juice (one InstancedMesh of drops that turn into splats), metal buckling.
+- `src/effects.ts` shards and crumbs, juice (one InstancedMesh of drops that turn into splats), metal buckling,
+  thrown eyes, shock ring.
+- `src/camera.ts` the press cam: wide shot at rest, pushes in and drifts round the item, kicks on impact.
+- `src/eyes.ts` googly eyes: placed by a ray from the front (or `kit.eyesAt` spots), moods, pop-off.
+- `src/juice.ts` DOM effects over the 3D view: flying coins, lens splats, flash, rays, comic words, confetti.
 - `src/audio.ts` recorded clips only: lazy loading with a small LRU, motor loop, tension loops.
 - `src/items/kit.ts` model helpers and code-drawn textures; `src/items/<zone>.ts` one file per zone; `index.ts` merges them.
-- `src/scene.ts` renderer, press model, shared material/texture caches (never disposed).
+- `src/scene.ts` renderer, press model, per-zone studio colours (sky dome + fog), shared caches (never disposed).
 - `src/icons.ts` collection icons baked once on the main renderer.
 - `src/hud.ts` DOM HUD, lever (tap or pull down), next-zone button, collection book, settings, tutorial.
 - `src/i18n.ts` strings. `src/platform.ts` storage/vibrate/visibility (progress is device-local for now;

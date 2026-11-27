@@ -27,13 +27,14 @@ export type ItemDef = {
   strain?: Strain;
   powder?: boolean;    // explodes into fine dust (Prince Rupert's drop)
   hits?: number;       // full presses it survives before breaking (default 1); `time` is per press
+  crumble?: boolean;   // brittle pile (chips, cookies): crunches down steadily into crumbs instead of holding
 };
-type Opt = Partial<Pick<ItemDef, "juice" | "boss" | "burst" | "strain" | "powder" | "hits">>;
+type Opt = Partial<Pick<ItemDef, "juice" | "boss" | "burst" | "strain" | "powder" | "hits" | "crumble">>;
 const I = (id: string, zone: number, mat: Material, time: number, en: string, ko: string, sfx: string, o: Opt = {}): ItemDef =>
   ({ id, zone, mat, time, names: { en, ko }, sfx, ...o });
 
 /** True when the item holds against the press for `time`, then breaks all at once. */
-export const resists = (d: ItemDef) => d.mat === "hard" || !!d.burst;
+export const resists = (d: ItemDef) => (d.mat === "hard" && !d.crumble) || !!d.burst;
 
 const G = { strain: "glass" as Strain }, P = { strain: "plastic" as Strain }, K = { strain: "crunch" as Strain };
 
@@ -51,9 +52,9 @@ export const ITEMS: ItemDef[] = [
   I("gsquishy", 0, "soft", 1.9, "Giant Peach Squishy", "거대 복숭아 말랑이", "crush-giant-squishy", { boss: true }),
   // 1 Crunchy Snacks: cracks and crumbles almost at once
   I("egg", 1, "liquid", 0.2, "Egg", "계란", "crush-egg", { juice: 0xffc21a, burst: true, ...K }),
-  I("chips", 1, "hard", 0.1, "Potato Chips", "감자칩", "crush-chips", K),
-  I("cookie", 1, "hard", 0.2, "Cookies", "쿠키", "crush-cookie", K),
-  I("macaron", 1, "hard", 0.15, "Macarons", "마카롱", "crush-macaron", K),
+  I("chips", 1, "hard", 0.9, "Potato Chips", "감자칩", "crush-chips", { crumble: true }),
+  I("cookie", 1, "hard", 0.8, "Cookies", "쿠키", "crush-cookie", { crumble: true }),
+  I("macaron", 1, "hard", 0.7, "Macarons", "마카롱", "crush-macaron", { crumble: true }),
   I("dalgona", 1, "hard", 0.25, "Dalgona", "달고나", "crush-toffee", K),
   I("chocolate", 1, "hard", 0.35, "Chocolate", "초콜릿", "crush-chocolate", K),
   I("candy", 1, "hard", 0.5, "Peppermints", "박하사탕", "crush-hard-candy", G),

@@ -1,7 +1,7 @@
 // Zone 0: Squishy Shop. Soft things that flatten the moment the press touches them.
 import {
-  THREE, M, Phys, V3, add, S, C, B, RB, lathe, mat, gloss, soft, jelly, pillowCyl, domeGeo, flute, strawberryGeo,
-  plate, face, dustTex, fadeTex, woodTex, labelTex, type Builder, type G,
+  THREE, M, Phys, V3, add, S, C, B, RB, lathe, mat, gloss, soft, jelly, pillowCyl, domeGeo, blobGeo, flute, strawberryGeo, eyesAt,
+  plate, face, dustTex, fadeTex, labelTex, type Builder, type G,
 } from "./kit";
 
 /** Rubber duck in any skin (the daily Golden Duck reuses it). */
@@ -12,8 +12,7 @@ export function duckModel(g: G, skin: THREE.Material) {
   for (const s of [-1, 1]) { const w = S(g, 0.2, skin, -0.02, 0.36, s * 0.33, 1.2, 0.6, 0.35, 16, 12); w.rotation.y = s * 0.15; }
   const beak = add(g, new THREE.ConeGeometry(0.09, 0.22, 16), gloss("beak", 0xff7a1a, 0.35), 0.52, 0.74, 0);
   beak.rotation.z = -Math.PI / 2; beak.scale.set(1, 1, 0.55);
-  const eye = gloss("eyeBlack", 0x111111, 0.15);
-  S(g, 0.035, eye, 0.38, 0.86, 0.15, 1, 1, 1, 10, 8); S(g, 0.035, eye, 0.38, 0.86, -0.15, 1, 1, 1, 10, 8);
+  eyesAt(g, 0.07, [[0.39, 0.87, 0.15, 0.64, 0.36, 0.68], [0.39, 0.87, -0.15, 0.64, 0.36, -0.68]]);
   g.rotation.y = -0.7;
 }
 
@@ -65,13 +64,12 @@ export const squishy: Record<string, Builder> = {
     RB(g, 0.62, 0.48, 0.62, 0.12, jelly("jellyBlue", 0x45c8ff, 0.5), -0.04, y0 + 0.24, 0, 5);
     RB(g, 0.38, 0.3, 0.38, 0.09, jelly("jellyPink", 0xff6fa0, 0.5), 0.06, y0 + 0.62, 0.02, 5).rotation.y = 0.5;
   },
-  // Butter block on a wooden board, a slice cut off, paper wrap on one end.
+  // Butter block with a slice cut off and a paper wrap on one end, sitting straight on the plate.
   butter(g) {
-    RB(g, 1.15, 0.08, 0.75, 0.03, M("board", { map: woodTex(), roughness: 0.7 }), 0, 0.04, 0, 3);
     const butter = M("butterSoft", { color: 0xffe07a, roughness: 0.45, clearcoat: 0.3, sheen: 0.4, sheenColor: 0xfff6c8 }, Phys);
-    RB(g, 0.62, 0.36, 0.4, 0.05, butter, -0.1, 0.26, 0, 4);
-    RB(g, 0.08, 0.32, 0.38, 0.03, butter, 0.36, 0.24, 0.02, 3).rotation.z = -0.35;
-    RB(g, 0.3, 0.38, 0.42, 0.03, M("butterPaper", { map: labelTex("butterLbl", "BUTTER", "#f4f0e6", "#c8402c", "#c8402c"), roughness: 0.6 }), -0.27, 0.26, 0, 2);
+    RB(g, 0.62, 0.36, 0.4, 0.05, butter, -0.1, 0.18, 0, 4);
+    RB(g, 0.08, 0.32, 0.38, 0.03, butter, 0.36, 0.16, 0.02, 3).rotation.z = -0.35;
+    RB(g, 0.3, 0.38, 0.42, 0.03, M("butterPaper", { map: labelTex("butterLbl", "BUTTER", "#f4f0e6", "#c8402c", "#c8402c"), roughness: 0.6 }), -0.27, 0.19, 0, 2);
   },
   // Bear-shaped bread bun with a baked gradient and a sleepy face.
   squishybun(g) {
@@ -91,13 +89,19 @@ export const squishy: Record<string, Builder> = {
     for (const s of [-1, 1]) for (let k = 0; k < 2; k++) B(g, 0.16, 0.008, 0.008, whisk, s * 0.3, 0.42 - k * 0.04, 0.38).rotation.z = s * (k ? -0.15 : 0.15);
     for (const s of [-1, 1]) S(g, 0.09, skin, s * 0.16, 0.06, 0.32, 1, 0.6, 1, 14, 10);
   },
-  // Glitter slime overflowing a clear tub.
+  // Slime: a glossy mound of goo that has just been poured out, with lumps, air bubbles and stray drops.
   slime(g) {
-    const slimeM = M("slimeGlitter", { map: dustTex("slimeTex", "#4fd36a", ["#ffffff", "#fff3a0", "#b7ffcb"], 700), roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05 }, Phys);
-    C(g, 0.39, 0.37, 0.24, slimeM, 0, 0.15, 0, 40);
-    add(g, domeGeo(0.43, 0.22), slimeM, 0, 0.26, 0);
-    for (const [a, l] of [[0.6, 0.2], [2.4, 0.14], [4.2, 0.24]]) S(g, 0.05, slimeM, Math.cos(a) * 0.43, 0.27 - l / 2, Math.sin(a) * 0.43, 0.9, l * 5, 0.9, 12, 10);
-    lathe(g, [[0, 0], [0.38, 0], [0.4, 0.02], [0.42, 0.28], [0.4, 0.28], [0.38, 0.03], [0, 0.03]], M("tub", { color: 0xeaf6ff, roughness: 0.05, transparent: true, opacity: 0.3, depthWrite: false, clearcoat: 1 }, Phys), 40);
+    const goo = M("slimeGoo", { color: 0x35c41c, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0x0f7a06, emissiveIntensity: 0.5, envMapIntensity: 0.7 }, Phys);
+    add(g, blobGeo(0.54, 0.2, [[3, 0.14, 0.6], [5, 0.08, 2.1], [2, 0.08, 4]]), goo);    // the puddle it sits in
+    add(g, blobGeo(0.36, 0.27, [[3, 0.1, 2], [4, 0.06, 1]]), goo, -0.07, 0.1, -0.03);   // the main lump
+    add(g, blobGeo(0.19, 0.16, [[3, 0.12, 1]]), goo, 0.24, 0.13, 0.1);                  // a smaller lump slumping off it
+    add(g, blobGeo(0.13, 0.07, [[3, 0.16, 0]]), goo, 0.66, 0, 0.26);                    // stray drops
+    add(g, blobGeo(0.085, 0.05, [[2, 0.2, 1]]), goo, -0.64, 0, 0.3);
+    add(g, blobGeo(0.06, 0.04, [[3, 0.15, 2]]), goo, 0.42, 0, 0.52);
+    const bubble = M("slimeBubble", { color: 0xe6ffc4, roughness: 0.04, transparent: true, opacity: 0.6, clearcoat: 1 }, Phys);
+    for (const [x, y, z, r] of [[0.2, 0.2, 0.34, 0.045], [-0.3, 0.2, 0.26, 0.035], [-0.02, 0.3, 0.3, 0.028], [0.36, 0.14, 0.24, 0.024], [-0.2, 0.33, 0.14, 0.03], [0.1, 0.12, 0.47, 0.02]]) {
+      S(g, r, bubble, x, y, z, 1, 1, 1, 12, 10);
+    }
   },
   duck(g) { duckModel(g, gloss("duck", 0xffcf1f, 0.3)); },
   // Giant peach squishy: soft pink-to-yellow skin, crease, leaf, face.

@@ -9,7 +9,8 @@ type Strings = {
   speed: string; income: string; next: string; max: string; isNew: string;
   settings: string; language: string; close: string; noGL: string;
   tutLever: string; tutUpgrade: string;
-  today: string; cratesArrived: string; jackpot: string; zoneOpen: string; cleared: string; boss: string;
+  today: string; cratesArrived: string; jackpot: string; zoneOpen: string; cleared: string;
+  splat: string; squish: string; crunch: string; crash: string; crack: string; clang: string; boom: string;
   zones: [string, string, string, string, string];
 };
 
@@ -30,7 +31,8 @@ export const STR: Record<Lang, Strings> = {
     settings: "Settings", language: "Language", close: "Close",
     noGL: "This device cannot show 3D. Please open it in another browser.",
     tutLever: "Pull!", tutUpgrade: "Upgrade!",
-    today: "TODAY", cratesArrived: "boxes arrived!", jackpot: "JACKPOT!", zoneOpen: "open!", cleared: "clear!", boss: "BOSS",
+    today: "TODAY", cratesArrived: "boxes arrived!", jackpot: "JACKPOT!", zoneOpen: "open!", cleared: "clear!",
+    splat: "SPLAT!", squish: "SQUISH!", crunch: "CRUNCH!", crash: "CRASH!", crack: "CRACK!", clang: "CLANG!", boom: "BOOM!",
     zones: ["Squishy Shop", "Crunchy Snacks", "Glass Fruit", "Keycaps & Toys", "Treasure Vault"],
   },
   ko: {
@@ -39,7 +41,8 @@ export const STR: Record<Lang, Strings> = {
     settings: "설정", language: "언어", close: "닫기",
     noGL: "이 기기에서는 3D 화면을 열 수 없습니다. 다른 브라우저로 열어 주세요.",
     tutLever: "당겨요!", tutUpgrade: "업그레이드!",
-    today: "오늘", cratesArrived: "택배 도착!", jackpot: "대박!", zoneOpen: "열림!", cleared: "완료!", boss: "보스",
+    today: "오늘", cratesArrived: "택배 도착!", jackpot: "대박!", zoneOpen: "열림!", cleared: "완료!",
+    splat: "철퍽!", squish: "꾸욱!", crunch: "와작!", crash: "쨍그랑!", crack: "빠직!", clang: "콰직!", boom: "펑!",
     zones: ["말랑이 가게", "바삭 간식", "유리 과일", "키캡과 장난감", "보물 창고"],
   },
 };
@@ -55,6 +58,7 @@ export function setLang(l: Lang) {
   storage.set(LANG_KEY, l);
 }
 type TextKey = { [K in keyof Strings]: Strings[K] extends string ? K : never }[keyof Strings];
+export type { TextKey };
 export const t = (k: TextKey): string => STR[lang][k] as string;
 export const zoneName = (z: number) => STR[lang].zones[z];
 /** Later worlds keep the same items; only a star tier marks them: "", "★2", "★3", ... */

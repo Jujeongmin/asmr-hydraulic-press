@@ -1,0 +1,125 @@
+// Screen-space juice drawn with DOM nodes over the 3D view: coins that fly to the gold counter, juice hitting the
+// lens, impact flash and rays, comic word stamps, confetti, the picture of a newly found item flying into the book.
+// Every node removes itself when its animation ends. With reduced motion only the essentials remain.
+const hex = (c: number) => "#" + c.toString(16).padStart(6, "0");
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+
+export function createJuice(calm: boolean) {
+  const node = (cls: string, parent: HTMLElement, tag = "div") => {
+    const d = document.createElement(tag); d.className = cls; parent.appendChild(d); return d;
+  };
+  // under = above the 3D view but below the HUD; over = above the HUD (things that fly to a counter)
+  const under = document.createElement("div"); under.className = "fx-under";
+  document.getElementById("stage")!.after(under);
+  const over = node("fx-over", document.body);
+  const vig = node("vig", under);
+  let vigShown = 0;
+  const play = (el: HTMLElement, frames: Keyframe[], opts: KeyframeAnimationOptions, done?: () => void) => {
+    const a = el.animate(frames, { fill: "both", ...opts });
+    const end = () => { el.remove(); done?.(); };
+    a.onfinish = end; a.oncancel = end;
+  };
+
+  return {
+    /** Darken the edges while the camera is close (k = 0..1). */
+    vignette(k: number) {
+      if (Math.abs(k - vigShown) < 0.02) return;
+      vigShown = k; vig.style.opacity = (k * 0.8).toFixed(2);
+    },
+    flash(x: number, y: number, strength: number) {
+      if (calm) return;
+      const f = node("flash", under); f.style.setProperty("--x", x + "px"); f.style.setProperty("--y", y + "px");
+      play(f, [{ opacity: strength }, { opacity: 0 }], { duration: 240, easing: "ease-out" });
+    },
+    rays(x: number, y: number) {
+      if (calm) return;
+      const r = node("rays", under); r.style.left = x + "px"; r.style.top = y + "px";
+      play(r, [{ transform: "scale(0.45) rotate(0deg)", opacity: 0.95 }, { transform: "scale(1.5) rotate(14deg)", opacity: 0 }],
+        { duration: 420, easing: "cubic-bezier(.2,.7,.3,1)" });
+    },
+    /** Juice hits the lens: n splats that hold for a moment, then slide down and fade. */
+    lens(color: number, n: number) {
+      if (calm) return;
+      const unit = Math.min(innerWidth, innerHeight) / 400;
+      for (let i = 0; i < n; i++) {
+        const s = node("lens", under), size = rand(44, 104) * unit;
+        s.style.cssText = `left:${rand(6, 94)}%;top:${rand(16, 78)}%;width:${size}px;height:${size}px;--c:${hex(color)}`;
+        const blob = (cls: string, x: number, y: number, w: number, h = w) => {
+          node(cls, s, "i").style.cssText = `left:${x - w / 2}%;top:${y - h / 2}%;width:${w}%;height:${h}%`;
+        };
+        blob("", 50, 50, 100);
+        for (let k = 0, m = 4 + Math.floor(rand(0, 4)); k < m; k++) {
+          const a = rand(0, 6.28), d = rand(42, 62);
+          blob("", 50 + Math.cos(a) * d, 50 + Math.sin(a) * d, rand(22, 46));
+        }
+        const dh = rand(45, 100);
+        blob("drip", rand(35, 65), 82 + dh / 2, rand(12, 20), dh);
+        blob("hl", 34, 30, 26, 16);
+        const slide = rand(30, 90) * unit;
+        play(s, [
+          { transform: "translate(-50%,-50%) scale(0.2)", opacity: 0 },
+          { transform: "translate(-50%,-50%) scale(1.08)", opacity: 0.92, offset: 0.06 },
+          { transform: "translate(-50%,-50%) scale(1)", opacity: 0.9, offset: 0.12 },
+          { transform: `translate(-50%, calc(-50% + ${slide * 0.3}px)) scale(1,1.04)`, opacity: 0.85, offset: 0.6 },
+          { transform: `translate(-50%, calc(-50% + ${slide}px)) scale(1,1.12)`, opacity: 0 },
+        ], { duration: rand(1500, 2300), delay: i * 45 });
+      }
+    },
+    /** n coins burst out at (x, y) and fly to `to`; `land` is called as each one arrives. */
+    coins(x: number, y: number, to: HTMLElement, n: number, land: (i: number) => void) {
+      if (calm) { for (let i = 0; i < n; i++) land(i); return; }
+      const r = to.getBoundingClientRect(), tx = r.left + Math.min(18, r.width / 2) - x, ty = r.top + r.height / 2 - y;
+      for (let i = 0; i < n; i++) {
+        const c = node("coin", over); c.style.left = x + "px"; c.style.top = y + "px";
+        const a = rand(0, 6.28), d = rand(46, 120), mx = Math.cos(a) * d, my = Math.sin(a) * d * 0.7 - 46;
+        play(c, [
+          { transform: "translate(0,0) scale(0.3)", easing: "cubic-bezier(.15,.8,.3,1)" },
+          { transform: `translate(${mx}px,${my}px) scale(1.1)`, offset: 0.42, easing: "cubic-bezier(.6,0,.9,.5)" },
+          { transform: `translate(${tx}px,${ty}px) scale(0.6)` },
+        ], { duration: 700 + i * 10, delay: i * 40 }, () => land(i));
+      }
+    },
+    /** A comic word slapped next to the item. */
+    stamp(text: string, x: number, y: number, color: number) {
+      if (calm) return;
+      const s = node("stamp", under); s.textContent = text;
+      s.style.left = x + "px"; s.style.top = y + "px"; s.style.setProperty("--c", hex(color));
+      const tilt = rand(-12, 12), at = (dy: number, sc: number) => `translate(-50%,${dy}%) rotate(${tilt}deg) scale(${sc})`;
+      play(s, [
+        { transform: at(-50, 0.2), opacity: 0 },
+        { transform: at(-50, 1.25), opacity: 1, offset: 0.18 },
+        { transform: at(-50, 1), opacity: 1, offset: 0.3 },
+        { transform: at(-70, 1), opacity: 1, offset: 0.75 },
+        { transform: at(-90, 0.9), opacity: 0 },
+      ], { duration: 900 });
+    },
+    /** Confetti thrown up from (x, y). */
+    confetti(x: number, y: number, n: number) {
+      if (calm) return;
+      const cols = ["#ff4fa3", "#ffc928", "#46b0ff", "#7cd05a", "#ffffff", "#ff7a3c"];
+      for (let i = 0; i < n; i++) {
+        const c = node("conf", over); c.style.left = x + "px"; c.style.top = y + "px"; c.style.background = cols[i % cols.length];
+        const a = rand(-2.6, -0.5), d = rand(120, 380), dx = Math.cos(a) * d, dy = Math.sin(a) * d, fall = rand(260, 520), spin = rand(-720, 720);
+        play(c, [
+          { transform: "translate(0,0) rotate(0deg)", opacity: 1, easing: "cubic-bezier(.1,.7,.3,1)" },
+          { transform: `translate(${dx}px,${dy}px) rotate(${spin * 0.5}deg)`, opacity: 1, offset: 0.35, easing: "cubic-bezier(.5,0,.9,.6)" },
+          { transform: `translate(${dx * 1.25}px,${dy + fall}px) rotate(${spin}deg)`, opacity: 0 },
+        ], { duration: rand(1300, 2100), delay: rand(0, 120) });
+      }
+    },
+    /** A newly found item: its picture pops up, then flies into the collection button. */
+    flyIcon(src: string, x: number, y: number, to: HTMLElement, done: () => void) {
+      if (calm) { done(); return; }
+      const img = node("fly-icon", over, "img") as HTMLImageElement;
+      img.src = src; img.style.left = x + "px"; img.style.top = y + "px";
+      const r = to.getBoundingClientRect(), tx = r.left + r.width / 2 - x, ty = r.top + r.height / 2 - y;
+      play(img, [
+        { transform: "translate(0,0) scale(0.2)", opacity: 0, easing: "cubic-bezier(.2,1.4,.4,1)" },
+        { transform: "translate(0,-40px) scale(1.25)", opacity: 1, offset: 0.25 },
+        { transform: "translate(0,-46px) scale(1.15)", opacity: 1, offset: 0.55, easing: "cubic-bezier(.6,0,.8,.4)" },
+        { transform: `translate(${tx}px,${ty}px) scale(0.25)`, opacity: 0.9 },
+      ], { duration: 1050 }, done);
+    },
+  };
+}
+export type Juice = ReturnType<typeof createJuice>;

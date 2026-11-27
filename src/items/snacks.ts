@@ -48,25 +48,41 @@ export const snacks: Record<string, Builder> = {
     lathe(g, [[0, 0], [0.22, 0], [0.22, 0.03], [0.1, 0.08], [0.09, 0.14], [0.2, 0.2], [0.24, 0.34], [0.22, 0.34], [0.18, 0.22], [0, 0.2]], gloss("eggCup", 0xfbfaf7, 0.25), 40);
     add(g, eggGeo(0.25), M("eggShell", { map: dustTex("eggTex", "#e8c39a", ["#c9935e", "#b07a46", "#f4dcbf"], 900), roughness: 0.6 }), 0, 0.16, 0);
   },
-  // A neat stack of curved crisps with a few loose ones leaning on it.
+  // A loose pile of potato chips, the way they fall out of the bag: every chip a different size, curl and tilt.
   chips(g) {
-    // fried-golden chip: paler middle, browned rim (the dark rim is what makes each chip readable in a stack)
-    const tex = canvasTex("chipFried", 128, 128, (c, w, h) => {
-      const gr = c.createRadialGradient(w / 2, h / 2, 6, w / 2, h / 2, w / 2);
-      gr.addColorStop(0, "#e9b848"); gr.addColorStop(0.6, "#dba032"); gr.addColorStop(0.88, "#c07f22"); gr.addColorStop(1, "#9a5f16");
+    const tex = canvasTex("chipGold", 256, 256, (c, w, h) => {
+      const gr = c.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2);
+      gr.addColorStop(0, "#ecb840"); gr.addColorStop(0.7, "#e2a634"); gr.addColorStop(0.9, "#d08a26"); gr.addColorStop(1, "#b36e1a");
       c.fillStyle = gr; c.fillRect(0, 0, w, h);
-      for (let i = 0; i < 320; i++) { c.globalAlpha = 0.55; c.fillStyle = i % 3 ? "#b06f1c" : "#f6dc8c"; const s = 1 + Math.random() * 2; c.fillRect(Math.random() * w, Math.random() * h, s, s); }
-      c.globalAlpha = 1;
+      for (let i = 0; i < 16; i++) { // toasted patches
+        c.fillStyle = "rgba(196,126,38,0.16)"; c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 12 + Math.random() * 22, 0, 7); c.fill();
+      }
+      for (let i = 0; i < 30; i++) { // oil blisters: a pale bubble with a darker edge
+        const x = Math.random() * w, y = Math.random() * h, r = 3 + Math.random() * 6;
+        c.fillStyle = "rgba(255,224,128,0.5)"; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+        c.strokeStyle = "rgba(186,122,36,0.4)"; c.lineWidth = 1; c.stroke();
+      }
+      for (let i = 0; i < 260; i++) { // salt and darker specks
+        c.fillStyle = i % 4 ? "rgba(255,255,255,0.75)" : "rgba(150,92,24,0.6)"; c.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5);
+      }
     });
-    // a little self-light keeps the undersides golden instead of black (thin chips let light through)
-    const m = M("chipFried", { map: tex, roughness: 0.65, side: THREE.DoubleSide, emissive: 0x6a4410, emissiveIntensity: 0.6 });
-    for (let i = 0; i < 9; i++) {
-      const c = add(g, chipGeo(0.36, 0.09), m, Math.sin(i * 1.9) * 0.02, 0.1 + i * 0.062, Math.cos(i * 2.3) * 0.02);
-      c.rotation.y = i * 0.55; // turned against each other so the wavy rims interleave
-    }
-    // loose chips standing on edge around the stack, faces toward the viewer
-    for (const [x, z, rx, ry] of [[0.56, 0.22, 1.25, 0.45], [-0.56, 0.26, 1.3, -0.4], [0.08, 0.58, 0.2, 0.8]]) {
-      const c = add(g, chipGeo(0.3, 0.07), m, x, rx > 1 ? 0.24 : 0.06, z); c.rotation.set(rx, ry, 0);
+    // lit a little by its own colours, so undersides stay golden instead of going dark (thin chips let light through)
+    const m = M("chipGold", { map: tex, roughness: 0.58, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.2 });
+    // [x, y, z, radius, curl, tiltX, tiltZ, turn]
+    const pile = [
+      [-0.2, 0.06, 0.05, 0.3, 0.07, 0.12, -0.1, 0.4], [0.22, 0.07, -0.06, 0.31, 0.08, -0.15, 0.12, 1.9], [0.02, 0.07, 0.24, 0.28, 0.06, 0.2, 0.05, 3.1],
+      [-0.02, 0.08, -0.24, 0.29, 0.08, -0.18, -0.08, 4.4],
+      [-0.12, 0.17, -0.02, 0.3, 0.09, 0.3, 0.25, 0.9], [0.14, 0.19, 0.08, 0.27, 0.07, -0.35, 0.2, 2.6], [0.0, 0.21, -0.1, 0.26, 0.08, 0.28, -0.3, 5.2],
+      [-0.04, 0.3, 0.04, 0.27, 0.09, -0.2, 0.32, 1.4], [0.08, 0.36, -0.02, 0.24, 0.07, 0.25, -0.15, 3.7],
+    ];
+    pile.forEach(([x, y, z, r, curl, tx, tz, turn], i) => {
+      add(g, chipGeo(r, curl, i + 1), m, x, y, z).rotation.set(tx, turn, tz, "YXZ");
+    });
+    // one leaning on the pile, one that slid off, and a few crumbs
+    add(g, chipGeo(0.27, 0.08, 21), m, 0.5, 0.2, 0.16).rotation.set(0.2, 0.6, -1.05, "YXZ");
+    add(g, chipGeo(0.25, 0.06, 22), m, -0.52, 0.05, 0.3).rotation.set(0.1, 2.2, 0.12, "YXZ");
+    for (const [x, z, s] of [[0.3, 0.5, 0.05], [-0.2, 0.55, 0.04], [0.62, -0.2, 0.045], [-0.62, -0.1, 0.035], [0.05, 0.62, 0.03]]) {
+      add(g, chipGeo(s, s * 0.2, 30 + x * 10), m, x, 0.012, z).rotation.y = x * 9;
     }
   },
   // Chunky chocolate-chip cookies: two stacked, one broken in half so the crumb and melted chocolate show.

@@ -33,7 +33,7 @@ describe("items", () => {
   });
   it("things that resist have a tension sound, and only the toughest take long", () => {
     for (const o of [...ITEMS, ...DAILY]) if (resists(o)) expect(o.strain, o.id).toBeTruthy();
-    expect(ITEMS.find((o) => o.id === "chips")!.time).toBeLessThan(0.3);
+    for (const id of ["chips", "cookie", "macaron"]) expect(resists(ITEMS.find((o) => o.id === id)!), id).toBe(false); // they crunch down, they do not hold
     expect(ITEMS.find((o) => o.id === "rupert")!.hits).toBeGreaterThanOrEqual(3); // survives full presses before it breaks
   });
   it("later items pay more, and the next world continues the same curve", () => {

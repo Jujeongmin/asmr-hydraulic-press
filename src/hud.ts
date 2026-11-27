@@ -14,7 +14,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const PULL_MS = 170; // a tap animates the lever down this fast, then the press starts
 const TUT_KEY = "hydraulic-press-tutorial"; // "0" new player, "1" lever learned, "2" upgrade learned
 
-export type Badge = "new" | "boss" | "today" | null;
+export type Badge = "new" | "today" | null;
 export type HudHandlers = {
   canPull: () => boolean;
   onPull: (slamMul: number) => void;
@@ -169,7 +169,20 @@ export function createHud(h: HudHandlers) {
   el.book.addEventListener("click", (e) => { if (e.target === el.book) el.book.hidden = true; });
 
   let shown: { title: () => string; badge: Badge } | null = null;
-  const badgeText = (b: Badge) => (b === "new" ? t("isNew") : b === "boss" ? t("boss") : b === "today" ? t("today") : "");
+  const badgeText = (b: Badge) => (b === "new" ? t("isNew") : b === "today" ? t("today") : "");
+  /** Keep the item name on one line: shrink the type until it fits beside the badge. */
+  function fitName() {
+    el.name.style.removeProperty("font-size");
+    const row = el.name.parentElement!;
+    const avail = row.parentElement!.clientWidth - (el.badge.hidden ? 0 : el.badge.offsetWidth + 8);
+    const need = el.name.scrollWidth;
+    if (avail > 0 && need > avail) el.name.style.fontSize = Math.max(11, parseFloat(getComputedStyle(el.name).fontSize) * (avail / need)) + "px";
+  }
+  // Gold that is still flying to the counter as coins is held back from the number until each coin lands.
+  let pendingGold = 0;
+  const moneyBox = el.money.parentElement as HTMLElement;
+  const showMoney = () => { if (lastP) el.money.textContent = short(Math.max(0, lastP.money - pendingGold)); };
+  const bump = (node: HTMLElement) => { node.classList.remove("bump"); void node.offsetWidth; node.classList.add("bump"); };
 
   const api = {
     applyLang(p: Progress) {
@@ -188,7 +201,7 @@ export function createHud(h: HudHandlers) {
     },
     refresh(p: Progress) {
       lastP = p;
-      el.money.textContent = short(p.money);
+      showMoney();
       el.dex.textContent = String(ITEMS.filter((o) => p.found.has(foundKey(p.cycle, o.id))).length);
       const wn = worldName(p.cycle);
       el.zone.textContent = (wn ? wn + " " : "") + zoneName(p.zone) + "  " + zoneFoundCount(p, p.zone) + "/" + PER_ZONE;
@@ -218,6 +231,7 @@ export function createHud(h: HudHandlers) {
       el.badge.textContent = badgeText(badge);
       el.badge.hidden = !badge;
       el.badge.dataset.kind = badge ?? "";
+      fitName();
     },
     meter(ratio: number) { el.meter.style.width = (ratio * 100).toFixed(1) + "%"; },
     resetLever() {
@@ -236,7 +250,14 @@ export function createHud(h: HudHandlers) {
       el.lever.style.top = clamp(sy - lh + 24, Math.min(104, Math.max(8, maxTop)), Math.max(8, maxTop)) + "px";
       setKnob(locked ? travel() : 0, "none");
       placeTutorial();
+      fitName();
     },
+    /** Hold gold back from the counter until its coins land (see juice.coins). */
+    holdGold(n: number) { pendingGold += n; showMoney(); },
+    landGold(n: number) { pendingGold = Math.max(0, pendingGold - n); showMoney(); bump(moneyBox); },
+    bumpDex() { bump($("dexBtn")); },
+    moneyTarget: () => moneyBox,
+    dexTarget: () => $("dexBtn"),
     popup(text: string, x: number, y: number, big: boolean) {
       const d = document.createElement("div"); d.className = "pop" + (big ? " big" : "");
       d.textContent = text; d.style.left = x + "px"; d.style.top = y + "px";

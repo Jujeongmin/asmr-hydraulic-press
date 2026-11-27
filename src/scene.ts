@@ -81,13 +81,28 @@ const BEAM = 3.95;          // bottom of the top beam
 
 export type Press = { head: THREE.Group; place: (headY: number) => void };
 
+// One look per zone: the colour of the press frame and of the studio around it (sky, floor).
+// Later worlds keep walking through the list, so the same zone looks different in every world.
+const STAGES = [
+  { press: 0xe5372b, top: "#2a86f5", bottom: "#8ccdff", floor: 0x3f97ee }, // red press, blue sky
+  { press: 0xff8a1f, top: "#0fa896", bottom: "#86e6d4", floor: 0x22b8a4 }, // orange press, mint
+  { press: 0xff4fa3, top: "#3438a8", bottom: "#8286e8", floor: 0x4a4fca }, // pink press, indigo
+  { press: 0x2f7bff, top: "#ff9a14", bottom: "#ffd66e", floor: 0xfdb533 }, // blue press, sunny yellow
+  { press: 0x19b58f, top: "#6a30d2", bottom: "#b792ff", floor: 0x8048e0 }, // teal press, royal purple
+  { press: 0xffc531, top: "#d2366e", bottom: "#ff9cbc", floor: 0xe6527f }, // gold press, raspberry
+  { press: 0x8a52e8, top: "#46a82b", bottom: "#b0ea80", floor: 0x5fbd40 }, // purple press, lime
+  { press: 0xff5a3c, top: "#1094b6", bottom: "#86dcee", floor: 0x22aaca }, // coral press, aqua
+];
+const GOLD_PRESS = 0xffc531;
+
 export function buildWorld(renderer: THREE.WebGLRenderer) {
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   pmrem.dispose();
 
-  scene.add(new THREE.HemisphereLight(0xfff1dc, 0x2a2620, 0.6));
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x6a6a6a, 0.62);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 2.2);
   sun.position.set(2.5, 7, 4);
   sun.castShadow = true;
@@ -95,20 +110,35 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
   Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 6, bottom: -2, near: 1, far: 20 });
   sun.shadow.bias = -0.0008;
   scene.add(sun);
+  // Close-up light: follows the camera and comes up as it pushes in, so the item stays bright under the head.
+  const spot = new THREE.DirectionalLight(0xfff6e8, 0);
+  scene.add(spot, spot.target);
 
-  const steel = M("steel", { color: 0x8c949c, metalness: 0.85, roughness: 0.32 });
+  const steel = M("steel", { color: 0x9aa3ac, metalness: 0.85, roughness: 0.3 });
   const darkSteel = M("darkSteel", { color: 0x3a3f45, metalness: 0.7, roughness: 0.5 });
-  const paintRed = M("paintRed", { color: 0xb8321f, metalness: 0.3, roughness: 0.55 });
+  const paint = M("paintRed", { color: 0xe5372b, metalness: 0.25, roughness: 0.45 });
   const rubberBlack = M("rubberBlack", { color: 0x141414, roughness: 0.85 });
 
-  const press = new THREE.Group(); scene.add(press);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), M("floor", { color: 0x24231f, roughness: 0.95 }));
+  // Studio: a sky dome with a soft gradient and a floor that fades into it (fog), so there is no horizon line.
+  const skyCv = document.createElement("canvas"); skyCv.width = 4; skyCv.height = 256;
+  const skyTex = new THREE.CanvasTexture(skyCv); skyTex.colorSpace = THREE.SRGBColorSpace;
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(70, 24, 16),
+    new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, toneMapped: false, depthWrite: false }),
+  );
+  scene.add(sky);
+  const fog = new THREE.Fog(0xffffff, 12, 30);
+  scene.fog = fog;
+  const floorMat = M("floor", { color: 0x4ba3f5, roughness: 0.9 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), floorMat);
   floor.rotation.x = -Math.PI / 2; floor.position.y = -0.8; floor.receiveShadow = true; scene.add(floor);
-  press.add(box(3.9, 0.5, 2.3, paintRed, 0, -0.55, 0));
+
+  const press = new THREE.Group(); scene.add(press);
+  press.add(box(3.9, 0.5, 2.3, paint, 0, -0.55, 0));
   press.add(box(2.9, 0.3, 1.9, darkSteel, 0, -0.15, 0));
-  press.add(box(0.36, 4.7, 0.55, paintRed, -1.6, 1.95, 0));
-  press.add(box(0.36, 4.7, 0.55, paintRed, 1.6, 1.95, 0));
-  press.add(box(3.6, 0.55, 0.85, paintRed, 0, 4.2, 0));
+  press.add(box(0.36, 4.7, 0.55, paint, -1.6, 1.95, 0));
+  press.add(box(0.36, 4.7, 0.55, paint, 1.6, 1.95, 0));
+  press.add(box(3.6, 0.55, 0.85, paint, 0, 4.2, 0));
   const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.9, 32), darkSteel);
   sleeve.position.y = 3.5; sleeve.castShadow = true; press.add(sleeve);
   const ram = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1, 32), M("chrome", { color: 0xdfe4e8, metalness: 1, roughness: 0.12 }));
@@ -133,27 +163,35 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
     const top = headY + 0.55, len = Math.max(0.05, BEAM - top);
     ram.scale.y = len; ram.position.y = top + len / 2;
   };
-  // The press frame gets a new colour with every zone, so progress is visible at a glance.
-  const TIER_COLORS = [0xb8321f, 0xe07a1f, 0x3f9b3a, 0x2d6fd6, 0x7b3fd1, 0xd9a632, 0x1fb5a8, 0xe0457b];
+
+  /** The press frame and the studio change colour with every zone, so progress is visible at a glance. */
   const setTier = (tier: number) => {
-    const c = TIER_COLORS[tier % TIER_COLORS.length];
-    paintRed.color.setHex(c);
-    const metal = c === 0xd9a632; // the gold one looks like metal
-    paintRed.metalness = metal ? 0.8 : 0.3; paintRed.roughness = metal ? 0.3 : 0.55;
+    const s = STAGES[tier % STAGES.length];
+    paint.color.setHex(s.press);
+    const metal = s.press === GOLD_PRESS; // the gold one looks like metal
+    paint.metalness = metal ? 0.8 : 0.25; paint.roughness = metal ? 0.3 : 0.45;
+    floorMat.color.setHex(s.floor);
+    fog.color.set(s.bottom);
+    hemi.groundColor.setHex(s.floor).lerp(new THREE.Color(0xffffff), 0.3);
+    const g = skyCv.getContext("2d")!;
+    // the camera only ever sees a thin band above the horizon, so the whole gradient lives there
+    const grad = g.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, s.top); grad.addColorStop(0.36, s.top); grad.addColorStop(0.5, s.bottom); grad.addColorStop(1, s.bottom);
+    g.fillStyle = grad; g.fillRect(0, 0, 4, 256);
+    skyTex.needsUpdate = true;
+    document.body.style.setProperty("--sky-top", s.top);
+    document.body.style.setProperty("--sky-bot", s.bottom);
   };
-  // Each new world (★2, ★3, ...) changes the room, not the items: floor and background glow shift colour.
-  const WORLD = [
-    { floor: 0x24231f, glow: "#2a2620" }, { floor: 0x1f2a24, glow: "#1f3328" }, { floor: 0x1f2430, glow: "#1f2a40" },
-    { floor: 0x2c1f2a, glow: "#3a1f36" }, { floor: 0x2c281a, glow: "#3d3418" }, { floor: 0x1a2a2c, glow: "#183a3d" },
-  ];
-  const floorMat = floor.material as THREE.MeshStandardMaterial;
-  const setWorld = (cycle: number) => {
-    const w = WORLD[cycle % WORLD.length];
-    floorMat.color.setHex(w.floor);
-    document.body.style.setProperty("--bg-glow", w.glow);
+  /** Called every frame: keeps the fog behind the press and aims the close-up light from the camera. */
+  const follow = (camera: THREE.Camera, focus: THREE.Vector3, closeness: number) => {
+    const d = camera.position.distanceTo(focus);
+    fog.near = d + 3; fog.far = d + 22;
+    spot.position.copy(camera.position); spot.position.y += 0.8;
+    spot.target.position.copy(focus);
+    spot.intensity = 1.5 * closeness;
   };
   const machine: Press = { head, place };
-  return { scene, press: machine, setTier, setWorld };
+  return { scene, press: machine, setTier, follow };
 }
 
 /** Fit the whole press in view for any aspect (portrait or landscape). */

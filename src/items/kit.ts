@@ -110,13 +110,21 @@ export function planarUV<T extends THREE.BufferGeometry>(geo: T, size: number): 
   uv.needsUpdate = true;
   return geo;
 }
-/** Curved saddle-shaped chip. */
-export function chipGeo(r: number, curve: number) {
-  const rings = 8, seg = 28, pos: number[] = [], uv: number[] = [], idx: number[] = [];
+/** Potato chip: a thin saddle with an uneven outline and a few blisters. `seed` makes every chip different. */
+export function chipGeo(r: number, curve: number, seed = 0) {
+  const rings = 10, seg = 32, pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  const h = (n: number) => { const s = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return s - Math.floor(s); };
+  const p1 = h(1) * 6.28, p2 = h(2) * 6.28, p3 = h(3) * 6.28, oval = 0.78 + h(4) * 0.18, turn = (h(5) - 0.5) * 1.2;
+  const blisters = [0, 1, 2, 3].map((i) => [(h(10 + i) - 0.5) * r * 1.2, (h(20 + i) - 0.5) * r, 0.01 + h(30 + i) * 0.014]);
   for (let i = 0; i <= rings; i++) for (let j = 0; j <= seg; j++) {
-    const rr = (i / rings) * r, a = (j / seg) * Math.PI * 2;
-    const x = Math.cos(a) * rr, z = Math.sin(a) * rr * 0.8;
-    pos.push(x, (curve * (x * x - z * z)) / (r * r), z); uv.push(x / (2 * r) + 0.5, z / (2 * r) + 0.5);
+    const a = (j / seg) * Math.PI * 2;
+    const edge = 1 + 0.07 * Math.sin(2 * a + p1) + 0.05 * Math.sin(3 * a + p2) + 0.035 * Math.sin(5 * a + p3);
+    const rr = (i / rings) * r * edge;
+    const x = Math.cos(a) * rr, z = Math.sin(a) * rr * oval;
+    const cx = x * Math.cos(turn) - z * Math.sin(turn), cz = x * Math.sin(turn) + z * Math.cos(turn); // curl axis differs per chip
+    let y = (curve * (cx * cx - cz * cz)) / (r * r);
+    for (const [bx, bz, bh] of blisters) y += bh * Math.exp(-((x - bx) ** 2 + (z - bz) ** 2) / (0.003 + r * r * 0.02));
+    pos.push(x, y, z); uv.push(x / (2.3 * r) + 0.5, z / (2.3 * r) + 0.5);
   }
   for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) {
     const a = i * (seg + 1) + j, b = a + seg + 1;
@@ -125,6 +133,27 @@ export function chipGeo(r: number, curve: number) {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+/** Gooey mound (slime, spilled goo): a fat-edged dome whose footprint wobbles in and out. Bottom at y = 0. */
+export function blobGeo(R: number, H: number, lobes: number[][], rings = 14, seg = 56) {
+  const pos: number[] = [], idx: number[] = [];
+  const rad = (a: number) => { let k = 1; for (const [n, amp, ph] of lobes) k += amp * Math.sin(n * a + ph); return R * k; };
+  for (let i = 0; i <= rings; i++) {
+    const u = (i / rings) * (Math.PI / 2);          // 0 = top centre, PI/2 = rim on the plate
+    const fr = Math.pow(Math.sin(u), 0.8), fy = Math.pow(Math.cos(u), 0.62); // flat top, bulging rim (surface tension)
+    for (let j = 0; j <= seg; j++) {
+      const a = (j / seg) * Math.PI * 2, r = rad(a) * fr;
+      pos.push(Math.cos(a) * r, H * fy, Math.sin(a) * r);
+    }
+  }
+  for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) {
+    const a = i * (seg + 1) + j, b = a + seg + 1;
+    idx.push(a, a + 1, b, b, a + 1, b + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
@@ -194,12 +223,13 @@ export function cushion(g: G) {
   for (const [x, z] of [[0.48, 0.48], [-0.48, 0.48], [0.48, -0.48], [-0.48, -0.48]]) { S(g, 0.04, t, x, 0.2, z, 1, 1, 1, 10, 8); C(g, 0.035, 0.015, 0.14, t, x, 0.11, z, 8); }
   return 0.2;
 }
-/** Cute face: two eyes and blush. */
+/** Where the googly eyes go on a model with a designed face: [x, y, z] or [x, y, z, nx, ny, nz] per eye (see src/eyes.ts). */
+export function eyesAt(g: G, r: number, pts: number[][]) { g.userData.eyes = { r, pts }; }
+/** Cute face: blush, and the spot for two googly eyes. */
 export function face(g: G, z: number, y: number, s = 1) {
-  const eye = gloss("eyeBlack", 0x111111, 0.15);
-  S(g, 0.035 * s, eye, -0.11 * s, y, z, 1, 1, 1, 10, 8); S(g, 0.035 * s, eye, 0.11 * s, y, z, 1, 1, 1, 10, 8);
+  eyesAt(g, 0.075 * s, [[-0.1 * s, y, z], [0.1 * s, y, z]]);
   const blush = mat("blush", 0xff8fa8, 0.8);
-  S(g, 0.045 * s, blush, -0.2 * s, y - 0.06, z - 0.02, 1, 0.5, 0.3, 10, 8); S(g, 0.045 * s, blush, 0.2 * s, y - 0.06, z - 0.02, 1, 0.5, 0.3, 10, 8);
+  S(g, 0.045 * s, blush, -0.22 * s, y - 0.07, z - 0.02, 1, 0.5, 0.3, 10, 8); S(g, 0.045 * s, blush, 0.22 * s, y - 0.07, z - 0.02, 1, 0.5, 0.3, 10, 8);
 }
 /** Sculpted keycap: rounded, tapered, with the legend printed on the top and front faces (part of the cap itself). */
 export function keycap(g: G, x: number, y: number, z: number, s: number, color: number, ch: string, ry = 0) {
