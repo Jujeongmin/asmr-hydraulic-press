@@ -36,7 +36,8 @@ export const STR: Record<Lang, Strings> = {
     ad: "AD", claim: "Claim", goldenPress: "Golden Press", free: "FREE", adNone: "No ad right now", adFull: "Watch to the end to get it", bonus: "Bonus",
     splat: "SPLAT!", squish: "SQUISH!", crunch: "CRUNCH!", crash: "CRASH!", crack: "CRACK!", clang: "CLANG!", boom: "BOOM!",
     zones: ["Squishy Shop", "Crunchy Snacks", "Glass Fruit", "Keycaps & Toys", "Treasure Vault",
-      "Fruit Stand", "Bakery", "Candy Shop", "Bath Time", "ASMR Lab", "Desk", "Kitchen", "Drink Bar", "Freezer", "Gadgets", "Workshop", "Sports", "Veggie Garden", "Prank Shop", "Mystery Box"],
+      "Fruit Stand", "Bakery", "Candy Shop", "Bath Time", "ASMR Lab", "Desk", "Kitchen", "Drink Bar", "Freezer", "Gadgets", "Workshop", "Sports", "Veggie Garden", "Prank Shop", "Mystery Box",
+      "Breakfast", "Burger Joint", "Street Food", "Chocolate Factory", "Party Time", "Beach", "Block Room", "Music Room", "Greenhouse", "Spooky Night", "Winter Holiday", "Science Lab", "Art Studio", "Dress Up", "Campsite", "Pet Shop", "Farm Shop", "Space Station", "Garage", "Dino Park"],
   },
   ko: {
     coins: "골드", dex: "도감", go: "가동", leverAria: "프레스 가동 레버",
@@ -48,12 +49,14 @@ export const STR: Record<Lang, Strings> = {
     ad: "광고", claim: "받기", goldenPress: "황금 프레스", free: "무료", adNone: "지금은 광고가 없어요", adFull: "끝까지 봐야 받아요", bonus: "보너스",
     splat: "철퍽!", squish: "꾸욱!", crunch: "와작!", crash: "쨍그랑!", crack: "빠직!", clang: "콰직!", boom: "펑!",
     zones: ["말랑이 가게", "바삭 간식", "유리 과일", "키캡과 장난감", "보물 창고",
-      "과일 가게", "빵집", "사탕 가게", "목욕 시간", "ASMR 실험실", "책상", "부엌", "음료 바", "냉동고", "전자제품", "공구 상자", "스포츠", "채소밭", "장난 가게", "신비한 상자"],
+      "과일 가게", "빵집", "사탕 가게", "목욕 시간", "ASMR 실험실", "책상", "부엌", "음료 바", "냉동고", "전자제품", "공구 상자", "스포츠", "채소밭", "장난 가게", "신비한 상자",
+      "아침 식사", "버거 가게", "길거리 음식", "초콜릿 공장", "파티", "해변", "블록 방", "음악실", "온실", "으스스한 밤", "겨울 축제", "과학실", "미술실", "옷장", "캠핑장", "애완용품점", "농장 가게", "우주 정거장", "차고", "공룡 공원"],
   },
 };
 
 const LANG_KEY = "hydraulic-press-lang";
-let lang: Lang = "en";
+// Default: the browser language (Korean if it asks for Korean, English otherwise). A choice made in Settings wins.
+let lang: Lang = typeof navigator !== "undefined" && /^ko/i.test(navigator.language || "") ? "ko" : "en";
 const saved = storage.get(LANG_KEY);
 if (saved === "en" || saved === "ko") lang = saved;
 

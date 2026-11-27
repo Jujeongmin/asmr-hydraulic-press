@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# first throwaway prototype (kept locally, not part of the game)
+_old-prototype/
+.claude/
