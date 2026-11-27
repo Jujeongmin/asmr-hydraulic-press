@@ -41,7 +41,36 @@ export function withVariant<R>(v: Variant, fn: () => R): R {
 }
 
 // ---- shared caches ----
+// Materials are kept for the whole session. Canvas textures are kept too, but only the ones recent items used hold
+// pixels: a 2D canvas plus its GPU copy cost about 1 MB per item, and 400 items would be about 390 MB. An entry that
+// no item has used for KEEP_SPAWNS spawns is emptied in place (same Texture object, so cached materials still point
+// at it) and painted again the next time an item asks for it.
+type Draw = (g: CanvasRenderingContext2D, w: number, h: number) => void;
+type TexEntry = { tex: THREE.CanvasTexture; w: number; h: number; draw: Draw; live: boolean; used: number | null };
+const KEEP_SPAWNS = 24;
 const matCache = new Map<string, THREE.Material>();
+const texCache = new Map<string, TexEntry>();
+const texEntry = new WeakMap<THREE.Texture, TexEntry>();
+let scope: "spawn" | "bake" | null = null; // null: asked for by the scene itself (press parts), never emptied
+let spawnNo = 0;
+let borrowed: TexEntry[] = [];   // textures only the icon being baked needed
+let scratchMats: string[] = [];  // materials only the icon being baked needed
+
+function empty(e: TexEntry) {
+  e.tex.dispose(); // frees the GPU copy; three uploads again when the texture is next used
+  const cv = e.tex.image as HTMLCanvasElement; cv.width = cv.height = 0; // frees the canvas pixels
+  e.live = false;
+}
+function paint(e: TexEntry) {
+  const cv = e.tex.image as HTMLCanvasElement; cv.width = e.w; cv.height = e.h;
+  e.draw(cv.getContext("2d")!, e.w, e.h);
+  e.tex.needsUpdate = true; e.live = true;
+}
+function claim(e: TexEntry) {
+  if (!e.live) { paint(e); if (scope === "bake") borrowed.push(e); }
+  if (scope === "spawn") e.used = spawnNo;
+}
+
 export function M<T extends THREE.Material = THREE.MeshStandardMaterial>(key: string, opts?: Record<string, unknown>, Ctor: new (o?: any) => T = THREE.MeshStandardMaterial as any): T {
   let k = key, o = opts;
   if (activeVariant && !key.startsWith("@")) { // "@" keys (press parts, effects) never change look
@@ -50,18 +79,55 @@ export function M<T extends THREE.Material = THREE.MeshStandardMaterial>(key: st
     if (o.emissive === undefined) o.emissive = 0x000000;
     if (Ctor !== (THREE.MeshPhysicalMaterial as any)) { delete o.clearcoat; delete o.transmission; }
   }
-  if (!matCache.has(k)) matCache.set(k, new Ctor(o));
+  if (!matCache.has(k)) { matCache.set(k, new Ctor(o)); if (scope === "bake") scratchMats.push(k); }
   return matCache.get(k) as T;
 }
-const texCache = new Map<string, THREE.CanvasTexture>();
-export function canvasTex(key: string, w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) {
-  const hit = texCache.get(key);
-  if (hit) return hit;
-  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-  draw(cv.getContext("2d")!, w, h);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  texCache.set(key, t);
-  return t;
+export function canvasTex(key: string, w: number, h: number, draw: Draw) {
+  let e = texCache.get(key);
+  if (!e) {
+    const cv = document.createElement("canvas");
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    e = { tex: t, w, h, draw, live: false, used: null };
+    texCache.set(key, e); texEntry.set(t, e);
+  }
+  claim(e);
+  return e.tex;
+}
+/** Every canvas texture on the materials under `root` gets its pixels back and counts as in use (a builder may reuse a cached material without asking for its texture again). */
+export function claimTextures(root: THREE.Object3D) {
+  root.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+    if (!m) return;
+    for (const mat of Array.isArray(m) ? m : [m]) for (const k in mat) {
+      const v = (mat as any)[k];
+      if (v && v.isTexture) { const e = texEntry.get(v); if (e) claim(e); }
+    }
+  });
+}
+/** Build the item that is about to go under the press. */
+export function buildForPlay<R>(fn: () => R): R {
+  const prev = scope; scope = "spawn"; spawnNo++;
+  try { return fn(); } finally { scope = prev; }
+}
+/** Build and draw an item just for its icon: whatever only this call needed is given back when it returns. */
+export function buildForIcon<R>(fn: () => R): R {
+  const prev = scope, prevB = borrowed, prevM = scratchMats;
+  scope = "bake"; borrowed = []; scratchMats = [];
+  try { return fn(); } finally {
+    for (const e of borrowed) empty(e);
+    for (const k of scratchMats) { matCache.get(k)?.dispose(); matCache.delete(k); }
+    scope = prev; borrowed = prevB; scratchMats = prevM;
+  }
+}
+/** Call when an item has left: empties the textures no recent item used. */
+export function trimTextures() {
+  for (const e of texCache.values()) if (e.live && e.used !== null && e.used < spawnNo - KEEP_SPAWNS) empty(e);
+}
+/** Cache sizes for the memory audit (tools/memtest): these must level off, not grow with every spawn. */
+export function cacheSizes() {
+  let live = 0, px = 0;
+  for (const e of texCache.values()) if (e.live) { live++; px += e.w * e.h; }
+  return { materials: matCache.size, canvasTextures: texCache.size, liveTextures: live, liveTextureMB: +((px * 4 * 2.33) / 1048576).toFixed(1) };
 }
 export const SHARED = {
   shard: new THREE.TetrahedronGeometry(1, 0),

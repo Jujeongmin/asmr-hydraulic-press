@@ -21,7 +21,7 @@ import { createIconBaker } from "./icons";
 import { BUILDERS } from "./items";
 import { createJuice } from "./juice";
 import { ads, onVisibilityChange, storage, vibrate } from "./platform";
-import { M, REST, SHARED, buildWorld, createRenderer } from "./scene";
+import { M, REST, SHARED, buildForPlay, buildWorld, cacheSizes, claimTextures, createRenderer, trimTextures } from "./scene";
 
 const SAVE_KEY = "hydraulic-press-v1";
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -217,8 +217,12 @@ export function startGame(stage: HTMLElement) {
     slot.add(g); scene.add(slot);
     const copies: THREE.Object3D[] = [];
     const n = s.count ?? 1;
+    buildForPlay(() => { // the textures this item uses count as in use from here (scene.ts)
+      if (n > 1) for (let i = 0; i < n; i++) { const c = new THREE.Group(); BUILDERS[s.def.id](c); g.add(c); copies.push(c); }
+      else { BUILDERS[s.def.id](g); copies.push(g); }
+      claimTextures(g);
+    });
     if (n > 1) { // a row of copies side by side, shrunk so the row still fits the plate
-      for (let i = 0; i < n; i++) { const c = new THREE.Group(); BUILDERS[s.def.id](c); g.add(c); copies.push(c); }
       copies[0].updateMatrixWorld(true);
       const b1 = new THREE.Box3().setFromObject(copies[0]), w1 = b1.max.x - b1.min.x;
       const k = Math.min(0.8, 2.3 / (n * w1 + 0.2)), step = w1 * k + 0.06, mid = ((b1.min.x + b1.max.x) / 2) * k;
@@ -226,7 +230,7 @@ export function startGame(stage: HTMLElement) {
         c.scale.multiplyScalar(k);
         c.position.set((i - (n - 1) / 2) * step - mid, 0, i % 2 ? -0.05 : 0.04); // a little out of line, like things set down by hand
       });
-    } else { BUILDERS[s.def.id](g); copies.push(g); }
+    }
     g.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(g);
     const eyes = copies.map((c) => createEyes(slot, g, c === g ? bb : new THREE.Box3().setFromObject(c), c));
@@ -241,6 +245,7 @@ export function startGame(stage: HTMLElement) {
     scene.remove(o.slot);
     // per-item geometries are ours to free; materials/textures/shared geometries (eyes too) are caches: keep
     o.slot.traverse((m) => { const mesh = m as THREE.Mesh; if (mesh.isMesh && !mesh.geometry.userData.shared) mesh.geometry.dispose(); });
+    trimTextures(); // canvas textures no recent item used give their pixels back
   }
   function show(o: Live) {
     const s = o.s;
@@ -292,13 +297,13 @@ export function startGame(stage: HTMLElement) {
     fx.ring(Math.max(0.35, o.w * 0.5 * o.xz));
     if (flashy || isBig) juice.flash(at.x, at.y, isBig ? 0.75 : 0.4);
     if (isBig) { juice.rays(at.x, at.y); juice.confetti(at.x, at.y, 26); }
-    // everything that gives way reaches the screen: juice for the juicy, flying bits for the brittle, a crack for glass
+    // everything that gives way reaches the screen: juice for the juicy, flying bits for the brittle
     if (d.burst) juice.lens(d.juice ?? 0xffffff, isBig ? 7 : 5);
     else if (d.mat === "liquid") juice.lens(d.juice ?? 0xffffff, isBig ? 4 : 2);
     else if (flashy && d.juice !== undefined) juice.lens(d.juice, isBig ? 4 : 3);
     if (flashy || d.crumble) {
-      juice.debris(at.x, at.y, tonesOf(o), d.crumble ? 10 : isBig ? 24 : 15);
-      if (d.strain === "glass" && !d.crumble) juice.crack(at.x, at.y);
+      // glass and candy throw more of their own bits at the screen; the lens itself never cracks (owner: it reads as the screen breaking)
+      juice.debris(at.x, at.y, tonesOf(o), d.crumble ? 10 : (isBig ? 24 : 15) + (d.strain === "glass" ? 10 : 0));
     }
     stampSide = -stampSide;
     const word = wordOf(d);
@@ -572,4 +577,12 @@ export function startGame(stage: HTMLElement) {
     bigIcons.dispose();
   }
   rafId = requestAnimationFrame(frame);
+
+  if (import.meta.env.DEV) { // memory audit hook (tools/memtest), development server only: counts that must stay level
+    (window as any).__memGame = () => ({
+      textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, programs: renderer.info.programs?.length ?? 0,
+      sceneChildren: scene.children.length, ...cacheSizes(), audioBuffers: sound.bufferCount(),
+      zone: P.cycle * ZONES + P.zone, crushes: Object.values(P.counts).reduce((a, b) => a + b, 0),
+    });
+  }
 }

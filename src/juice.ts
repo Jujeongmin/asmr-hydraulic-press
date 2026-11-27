@@ -81,30 +81,6 @@ export function createJuice(calm: boolean) {
         ], { duration: rand(520, 900), delay: rand(0, 60) });
       }
     },
-    /** Glass: a crack flashes across the lens from (x, y) and fades. */
-    crack(x: number, y: number) {
-      if (calm) return;
-      const NS = "http://www.w3.org/2000/svg";
-      const svg = document.createElementNS(NS, "svg");
-      svg.setAttribute("class", "crack"); svg.setAttribute("viewBox", `0 0 ${innerWidth} ${innerHeight}`);
-      const reach = Math.max(innerWidth, innerHeight) * 0.55;
-      for (let i = 0, rays = 8 + Math.floor(rand(0, 4)); i < rays; i++) {
-        const a = (i / rays) * 6.28 + rand(-0.25, 0.25), len = reach * rand(0.35, 1);
-        let px = x, py = y, d = `M${x.toFixed(0)} ${y.toFixed(0)}`;
-        for (let k = 1; k <= 5; k++) { // a jagged line outward
-          const r = (len * k) / 5, j = rand(-0.12, 0.12);
-          px = x + Math.cos(a + j) * r; py = y + Math.sin(a + j) * r;
-          d += ` L${px.toFixed(0)} ${py.toFixed(0)}`;
-        }
-        const line = document.createElementNS(NS, "path");
-        line.setAttribute("d", d); line.setAttribute("stroke-width", rand(1.5, 3.5).toFixed(1));
-        svg.appendChild(line);
-      }
-      under.appendChild(svg);
-      const an = svg.animate([{ opacity: 0 }, { opacity: 0.95, offset: 0.06 }, { opacity: 0.8, offset: 0.5 }, { opacity: 0 }], { duration: 850, fill: "both" });
-      const end = () => svg.remove();
-      an.onfinish = end; an.oncancel = end;
-    },
     /** n coins burst out at (x, y) and fly to `to`; `land` is called as each one arrives. */
     coins(x: number, y: number, to: HTMLElement, n: number, land: (i: number) => void) {
       if (calm) { for (let i = 0; i < n; i++) land(i); return; }

@@ -48,7 +48,7 @@ export function createHud(h: HudHandlers) {
     if (!target) return;
     const r = target.getBoundingClientRect(), pad = 8;
     Object.assign(el.tutSpot.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
-    el.tutHand.className = "tut-hand " + (tutStep === "lever" ? "pull" : "tap");
+    el.tutHand.className = "tut-hand tap"; // the lever also answers a plain tap: point at a tap, the easiest thing to copy (owner, 2026-11-27)
     Object.assign(el.tutHand.style, { left: r.left + r.width / 2 - 10 + "px", top: (tutStep === "lever" ? r.top + 10 : r.top + r.height * 0.45) + "px" });
     el.tutText.textContent = tutStep === "lever" ? t("tutLever") : t("tutUpgrade");
     el.tutText.style.removeProperty("left"); el.tutText.style.removeProperty("right");

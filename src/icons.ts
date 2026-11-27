@@ -4,6 +4,7 @@ import * as THREE from "three";
 import type { ItemDef } from "./economy";
 import { createEyes } from "./eyes";
 import { BUILDERS } from "./items";
+import { buildForIcon, claimTextures } from "./scene";
 
 export function createIconBaker(renderer: THREE.WebGLRenderer, env: THREE.Texture | null, SIZE = 96) {
   const scene = new THREE.Scene();
@@ -22,8 +23,16 @@ export function createIconBaker(renderer: THREE.WebGLRenderer, env: THREE.Textur
     const hit = cache.get(def.id);
     if (hit) return hit;
     if (!rt) { rt = new THREE.WebGLRenderTarget(SIZE, SIZE); rt.texture.colorSpace = THREE.SRGBColorSpace; }
+    // Textures and materials that only this icon needed are given back as soon as it is drawn (scene.ts), so opening
+    // the collection book does not load the whole catalogue into memory.
+    const url = buildForIcon(() => draw(def));
+    cache.set(def.id, url);
+    return url;
+  }
+  function draw(def: ItemDef): string {
     const holder = new THREE.Group(), g = new THREE.Group();
     BUILDERS[def.id](g);
+    claimTextures(g);
     holder.add(g); scene.add(holder);
     g.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(g);
@@ -46,9 +55,7 @@ export function createIconBaker(renderer: THREE.WebGLRenderer, env: THREE.Textur
     const img = ctx.createImageData(SIZE, SIZE);
     for (let y = 0; y < SIZE; y++) img.data.set(pixels.subarray((SIZE - 1 - y) * SIZE * 4, (SIZE - y) * SIZE * 4), y * SIZE * 4); // flip Y
     ctx.putImageData(img, 0, 0);
-    const url = canvas.toDataURL();
-    cache.set(def.id, url);
-    return url;
+    return canvas.toDataURL();
   }
 
   return {

@@ -19,6 +19,9 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 - YouTube Playables policy (checked 2026-11-27): content must follow the Community Guidelines, MUST NOT be
   "made for kids" or target kids specifically, and must suit a general audience (13+). Never describe the game
   as a kids' game in titles, descriptions or thumbnails.
+- No serving plates, saucers or boards under an item: it sits straight on the press plate (containers that are the
+  item itself, like a bowl, a jar or an egg cup, are fine).
+- The first-run hint on the lever shows a tap, not a pull (the lever answers both).
 - No BOSS label in the UI. Item names stay on one line (the HUD shrinks the type to fit).
 - Brittle piles (chips, cookies, macarons) crunch down into crumbs (`crumble`); they do not explode.
 - Items keep their real look in every world (no gold/ice re-skins of food). Later worlds are marked ★2, ★3.
@@ -37,7 +40,9 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   A pacing bot in `economy.test.ts` fails if the first world (no ads) leaves 3.5 to 6 hours, if zone 1 takes
   over 2.5 minutes or any zone over 25. Never slow or harden the crush itself to stretch playtime.
 - Break effects reach the screen for every kind of item: juice on the lens for anything juicy, flying bits
-  for anything brittle, a crack across the lens for glass (the owner liked the egg burst and asked for more).
+  for anything brittle. The lens itself never cracks, not even for glass: a cracked lens reads as the screen
+  breaking, not the item (owner, 2026-11-27). Glass and candy throw extra bits instead.
+- The press itself stays quiet (motor loop and contact thud well under the item's clip); the item is the ASMR.
 - No "gold" word next to the counter; the coin icon is enough.
 - Speed upgrade: 20 levels; it speeds up everything around the crush (travel, lift, clearing, next item), never
   the crush itself. It must stay worth buying (tested in `economy.test.ts`).
@@ -89,12 +94,18 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   the SDK call itself lives in `src/platform.ts` (`ads`). `?ads=mock` on the dev server pretends ads were watched.
 - `src/audio.ts` recorded clips only: lazy loading with a small LRU, motor loop, tension loops.
 - `src/items/kit.ts` model helpers and code-drawn textures; `src/items/<zone>.ts` one file per zone; `index.ts` merges them.
-- `src/scene.ts` renderer, press model, per-zone studio colours (sky dome + fog), shared caches (never disposed).
+- `src/scene.ts` renderer, press model, per-zone studio colours (sky dome + fog), shared caches (see Memory rules).
 - `src/icons.ts` collection icons baked once on the main renderer.
 - `src/hud.ts` DOM HUD, lever (tap or pull down), next-zone button, collection book, settings, tutorial.
 - `src/i18n.ts` strings. `src/platform.ts` storage/vibrate/visibility (progress is device-local for now;
   moving it to Verse8 Global User State is a TODO).
 
 ## Memory rules
-- Follow `~/.claude/web-game-memory-checklist.md`. Per-item geometry is disposed when the item leaves;
-  shared caches (materials, canvas textures, `SHARED` geometries) are never disposed.
+- Follow `~/.claude/web-game-memory-checklist.md`. Per-item geometry is disposed when the item leaves.
+  Materials and `SHARED` geometries are cached for the session.
+- Canvas textures (`canvasTex` in `scene.ts`) are cached but only recent ones hold pixels: one that no item used for
+  24 spawns is emptied in place and painted again on its next use; an icon bake gives back what only it needed.
+  So: always get textures through `canvasTex` and materials through `M` inside the builder, every time it runs;
+  never keep one in a module-level variable. Build items for play inside `buildForPlay`, for icons inside `buildForIcon`.
+- Sounds: decoded clips are capped (11 press sounds + 24 item clips). Details and numbers: `MEMORY_REPORT.md`.
+  Re-measure with `tools/memtest/run.mjs` (drives the installed Chrome; needs a dev server; not in the build).

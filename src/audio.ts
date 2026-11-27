@@ -23,7 +23,9 @@ class Sound {
   private pinned = new Set<string>([...CORE, MOTOR, ...STRAINS.map(strainFile)]);
   private order: string[] = []; // item clips, oldest first
   private motor: Loop | null = null;
-  private strainLoop: (Loop & { kind: Strain }) | null = null;
+  private strainLoop: (Loop & { kind: Strain; step: number }) | null = null;
+  private motorKey = -1; // last motor state sent to the audio clock (only changes are scheduled)
+  private queued = 0;    // one-shots started while the context was not running
 
   /** Decoding works before the first tap through an offline context; playback waits for the tap. */
   private getDecoder(): BaseAudioContext | null {
@@ -64,6 +66,8 @@ class Sound {
     while (this.order.length > MAX_ITEM_CLIPS) this.buf.delete(this.order.shift()!); // a playing source keeps its own reference
   }
 
+  /** Decoded clips held right now (memory audit: bounded by the pinned set plus MAX_ITEM_CLIPS). */
+  bufferCount() { return this.buf.size; }
   preload() { for (const n of this.pinned) this.load(n); }
   /** Make sure an item's clip is ready before the press reaches it. */
   prepare(name: string) { return this.load(name); }
@@ -97,6 +101,8 @@ class Sound {
   private play(name: string, { gain = 1, rate = 1, delay = 0, fit }: PlayOpts = {}) {
     const c = this.ctx, b = this.buf.get(name);
     if (!c || !b || !this.master) return false;
+    // a context stuck in "suspended" or "interrupted" keeps every started source waiting: never queue without bound
+    if (c.state === "running") this.queued = 0; else if (++this.queued > 6) return false;
     this.touch(name);
     const s = c.createBufferSource(); s.buffer = b;
     // fit: stretch or squeeze the recording slightly so it lasts about as long as the squash on screen
@@ -108,9 +114,12 @@ class Sound {
 
   /** Per frame: the recorded motor follows the press. */
   machine(moving: boolean, pressing: boolean) {
-    if (!this.ctx || !this.motor) return;
+    if (!this.ctx || !this.motor || this.ctx.state !== "running") return;
+    const key = pressing ? 2 : moving ? 1 : 0;
+    if (key === this.motorKey) return; // called every frame: schedule only when the press changes what it is doing
+    this.motorKey = key;
     const t = this.ctx.currentTime;
-    this.motor.g.gain.setTargetAtTime(pressing ? 0.38 : moving ? 0.26 : 0.02, t, 0.08);
+    this.motor.g.gain.setTargetAtTime(pressing ? 0.112 : moving ? 0.077 : 0.0056, t, 0.08);
     this.motor.s.playbackRate.setTargetAtTime(pressing ? 0.92 : 1, t, 0.12);
   }
   /** Recorded tension loop while something resists (level 0..1). Pass null to stop it. */
@@ -129,8 +138,11 @@ class Sound {
       const s = c.createBufferSource(); s.buffer = b; s.loop = true;
       const g = c.createGain(); g.gain.value = 0;
       s.connect(g); g.connect(this.master); s.start(0, Math.random() * Math.max(0, b.duration - 0.2));
-      this.strainLoop = { s, g, kind };
+      this.strainLoop = { s, g, kind, step: -1 };
     }
+    const step = Math.round(level * 16); // called every frame while something resists: schedule only real changes
+    if (c.state !== "running" || step === this.strainLoop.step) return;
+    this.strainLoop.step = step;
     this.strainLoop.g.gain.setTargetAtTime(0.3 + level * 0.6, c.currentTime, 0.05);
     this.strainLoop.s.playbackRate.setTargetAtTime(0.95 + level * 0.2, c.currentTime, 0.1);
   }
@@ -138,10 +150,10 @@ class Sound {
   /** The item's own recording. `fit` = seconds the squash lasts on screen (soft things); big adds a heavy boom. */
   crush(file: string, big: boolean, fit?: number) {
     this.play(file, { gain: 1, rate: 0.98 + Math.random() * 0.04, fit });
-    if (big) this.play("press-boom", { gain: 0.8 });
+    if (big) this.play("press-boom", { gain: 0.35 });
   }
-  lever(down: boolean) { this.play("lever-pull", down ? { gain: 0.9 } : { gain: 0.35, rate: 1.15 }); }
-  contact() { this.play("press-contact", { gain: 0.55 }); }
+  lever(down: boolean) { this.play("lever-pull", down ? { gain: 0.4 } : { gain: 0.16, rate: 1.15 }); }
+  contact() { this.play("press-contact", { gain: 0.2 }); }
   upgrade() { this.play("upgrade-ratchet", { gain: 0.8 }); }
   coins(big: boolean) { this.play(big ? "coins-big" : "coins-small", { gain: big ? 0.5 : 0.3, delay: big ? 0.4 : 0.15 }); }
 }
