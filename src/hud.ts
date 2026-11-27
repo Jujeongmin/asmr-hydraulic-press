@@ -2,7 +2,7 @@
 // settings, first-run tutorial. Updated only when values change (never re-rendered every frame).
 // Little text: icons and numbers first (players are as young as 10).
 import {
-  ITEMS, MAX_STARS, PER_ZONE, ZONES, starsNeeded, canOpenNext, cost, foundKey, itemStars, maxLevel, nextPrice, zoneCleared, zoneFoundCount, zoneItems, zoneStars,
+  ITEMS, MAX_STARS, PER_ZONE, ZONES, arrivalProgress, nextArrival, canOpenNext, cost, foundKey, itemStars, maxLevel, nextPrice, zoneCleared, zoneFoundCount, zoneItems, zoneStars,
   type ItemDef, type Progress, type UpgradeKey,
 } from "./economy";
 import { getLang, setLang, short, t, worldName, zoneName, type Lang } from "./i18n";
@@ -37,6 +37,7 @@ export function createHud(h: HudHandlers) {
   };
   el.dexMax.textContent = String(ITEMS.length);
   let lastP: Progress | null = null;
+  let comingShown = ""; // which silhouette the Next button shows (icons are baked once per item)
 
   // ---- first-run tutorial ----
   let tutDone = Number(storage.get(TUT_KEY) ?? "0") || 0;
@@ -216,9 +217,7 @@ export function createHud(h: HudHandlers) {
       showMoney();
       el.dex.textContent = String(ITEMS.filter((o) => p.found.has(foundKey(p.cycle, o.id))).length);
       const wn = worldName(p.cycle);
-      // first the ten to find, then the stars still to earn
-      const foundHere = zoneFoundCount(p, p.zone), starsHere = zoneStars(p, p.zone);
-      el.zone.textContent = (wn ? wn + " " : "") + zoneName(p.zone) + "  " + (foundHere < PER_ZONE ? foundHere + "/" + PER_ZONE : "★ " + Math.min(starsHere, starsNeeded(p.zone)) + "/" + starsNeeded(p.zone));
+      el.zone.textContent = (wn ? wn + " " : "") + zoneName(p.zone) + "  " + zoneFoundCount(p, p.zone) + "/" + PER_ZONE;
       for (const [k, key] of rows) {
         $("lv" + k).textContent = "Lv." + p[key];
         const maxed = p[key] >= maxLevel[key];
@@ -233,7 +232,15 @@ export function createHud(h: HudHandlers) {
       // next zone: locked until the zone's finale is crushed, then it shows its price
       const cleared = zoneCleared(p);
       el.next.classList.toggle("locked", !cleared);
-      el.nextSub.textContent = cleared ? short(nextPrice(p)) : foundHere < PER_ZONE ? "🔒 " + foundHere + "/" + PER_ZONE : "★ " + starsHere + "/" + starsNeeded(p.zone);
+      // until the finale is crushed the button shows what arrives next (a silhouette) and how close it is
+      el.nextSub.textContent = cleared ? short(nextPrice(p)) : "";
+      $("nextComing").hidden = cleared;
+      if (!cleared) {
+        const coming = nextArrival(p) ?? zoneItems(p.zone)[PER_ZONE - 1]; // all ten are here: the finale is still to crush
+        const key = p.cycle + ":" + coming.id;
+        if (key !== comingShown) { comingShown = key; ($("nextIcon") as HTMLImageElement).src = h.icon(coming, p.cycle); }
+        $("nextBar").style.width = Math.round(arrivalProgress(p) * 100) + "%";
+      }
       el.next.disabled = !canOpenNext(p);
       el.next.classList.toggle("ready", canOpenNext(p));
       if (tutDone === 1 && !tutStep && p.money >= cost.inc(p)) showTutorial("upgrade");
@@ -285,6 +292,7 @@ export function createHud(h: HudHandlers) {
     holdGold(n: number) { pendingGold += n; showMoney(); },
     landGold(n: number) { pendingGold = Math.max(0, pendingGold - n); showMoney(); bump(moneyBox); },
     bumpDex() { bump($("dexBtn")); },
+    bumpNext() { bump(el.next); },
     moneyTarget: () => moneyBox,
     dexTarget: () => $("dexBtn"),
     popup(text: string, x: number, y: number, big: boolean) {

@@ -143,6 +143,11 @@ body {
 .up.next[disabled] { background: #6b6a66; color: #c9c5bb; }
 .up.next.ready { animation: nextPulse 1s ease-in-out infinite; }
 @keyframes nextPulse { 50% { transform: translateY(-3px) scale(1.04); } }
+/* Next button before the finale: the next arrival as a silhouette, and a bar that fills with every crush */
+.next-coming { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; }
+.next-coming img { width: 28px; height: 28px; object-fit: contain; filter: brightness(0) opacity(0.55); }
+.next-bar { flex: 1; max-width: 52px; height: 8px; border-radius: 4px; background: rgba(0, 0, 0, 0.35); overflow: hidden; }
+.next-bar b { display: block; height: 100%; width: 0%; background: #ffffff; transition: width 0.25s; }
 .up .t { font-family: var(--font-display); font-size: 1.15rem; line-height: 1.1; }
 .up .l { font-size: 0.7rem; font-weight: 700; opacity: 0.8; }
 .up .c { font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }

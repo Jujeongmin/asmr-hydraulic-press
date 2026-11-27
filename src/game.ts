@@ -125,11 +125,11 @@ export function startGame(stage: HTMLElement) {
     },
     // not right after a purchase: the button must never turn into an ad button under the finger
     // and only on one button at a time (the cheaper upgrade), so the row never turns into a wall of ads
-    freeOk: (key) => !reviewMode && ads.usable() && P[key] < maxLevel[key] && canFreeUpgrade(adState, nowS()) && nowS() - lastBuyAt > 2
+    freeOk: (key) => !reviewMode && ads.usable() && P[key] < maxLevel[key] && canFreeUpgrade(adState, nowS(), P.cycle * ZONES + P.zone) && nowS() - lastBuyAt > 2
       && key === (P.spd < maxLevel.spd && cost.spd(P) <= cost.inc(P) ? "spd" : "inc"),
     async onFree(key) {
       if (!(await watch("free-upgrade"))) return;
-      if (grantLevel(P, key)) { noteFreeUpgrade(adState, nowS()); save(); hud.refresh(P); sound.upgrade(); }
+      if (grantLevel(P, key)) { noteFreeUpgrade(adState, P.cycle * ZONES + P.zone); save(); hud.refresh(P); sound.upgrade(); }
     },
     canPull: () => !holding && phase === "ready" && !paused && !adui.resultOpen(),
     onPull(mul) { holding = true; slamMul = mul; sound.lever(true); cam.toItem(cur.w, cur.h); },
@@ -405,6 +405,7 @@ export function startGame(stage: HTMLElement) {
         hud.stars({ n: itemStars(P, s.def), next: starProgress(P, s.def) }, res.star);
         if (res.star > 1) setTimeout(() => hud.popup("★", at.x, at.y - 96, true), 200);
       }
+      if (res.arrived) hud.bumpNext(); // a new item has just arrived: it is next on the plate
       // zone finished: a bonus waits in the result card (it opens once the mess is cleared away)
       if (res.cleared) { P.bonus = clearBonus(nextPrice(P)); juice.confetti(innerWidth / 2, innerHeight * 0.34, 60); }
       // a newly found item: its picture flies into the collection book

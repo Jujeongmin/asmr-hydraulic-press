@@ -499,7 +499,7 @@ export const DAILY: ItemDef[] = [
 export const CRATE: ItemDef = I("crate", -1, "soft", 1.1, "Delivery Box", "택배 상자", "crush-cardboard");
 
 // ---- gold ----
-const STEP = 1.045; // each next item pays 4.5% more (200 items: the last pays about 6000x the first)
+const STEP = 1.045; // each next item pays 4.5% more
 const indexOf = (id: string) => ITEMS.findIndex((o) => o.id === id);
 const ladder = (i: number, cycle: number) => 3 * Math.pow(STEP, i + ITEMS.length * cycle);
 export const itemValue = (def: ItemDef, cycle: number) => Math.round(ladder(Math.max(0, indexOf(def.id)), cycle) * (def.boss ? 4 : 1));
@@ -515,29 +515,97 @@ export type Progress = {
   bonus: number;             // zone-clear bonus gold not yet claimed (survives a reload)
   counts: Record<string, number>; // "cycle:id" -> how many times it has been crushed (stars come from this)
   cleared: number;           // how many zones have paid their clear bonus (cycle * ZONES + zone + 1 of the latest)
+  open: number;              // how many of the current zone's ten items have arrived so far (3..10)
+  arrive: number;            // crushes counted toward the next arrival
 };
 export type UpgradeKey = "spd" | "inc";
 
 export const SPD_MAX = 20;
-export const SPD_COST_GROWTH = 1.75; // steep, so the last Speed levels are still something to save for in the late zones
 export const CRATE_HOURS_MAX = 8;
 export const DAILY_EVERY = 6; // the daily item shows up every 6th spawn until crushed
 
-/**
- * How fast the machine works around the crush: travel down, lifting, clearing the mess away, bringing the next
- * item. Each Speed level adds 6%. The crush itself always keeps the natural pace of the item.
- */
-export const pace = (p: Progress) => Math.pow(1.06, p.spd - 1);
+// ---- the machine: Speed ----
+// Seconds the machine spends around one crush at Speed 1 (travel, lifting, clearing, bringing the next item),
+// and what every level takes off. Each level saves the same slice of time, so the last one is worth as much as
+// the first. The crush itself always keeps the natural pace of the item.
+const OVERHEAD = 2.58, OVERHEAD_PER_LEVEL = 0.078;
+export const pace = (p: Progress) => OVERHEAD / (OVERHEAD - OVERHEAD_PER_LEVEL * (p.spd - 1));
 export const speed = (p: Progress) => 1.5 * pace(p);
 /** Seconds the result stays on the plate before it is cleared away (finales stay longer). */
-export const clearSeconds = (pc: number, finale: boolean) => Math.max(finale ? 0.8 : 0.55, (finale ? 1.6 : 1.0) / pc);
+export const clearSeconds = (pc: number, finale: boolean) => (finale ? 1.6 : 1.0) / pc;
 /** Seconds for the old item to leave and the next to hop in. */
-export const swapSeconds = (pc: number) => Math.max(0.28, 0.55 / pc);
+export const swapSeconds = (pc: number) => 0.55 / pc;
 /** Rough length of one whole cycle for an item that takes `crush` seconds (for balance checks). */
 export const cycleSeconds = (p: Progress, crush: number) => 2 / (speed(p) * 1.3) + crush + clearSeconds(pace(p), false) + swapSeconds(pace(p));
+
+// ---- zones ----
+export const foundKey = (cycle: number, id: string) => `${cycle}:${id}`;
+export const isFound = (p: Progress, def: ItemDef) => p.found.has(foundKey(p.cycle, def.id));
+export const zoneItems = (z: number) => ITEMS.filter((o) => o.zone === z);
+export const zoneFoundCount = (p: Progress, z: number) => zoneItems(z).filter((o) => isFound(p, o)).length;
+
+// ---- arrivals: a zone hands out its ten items one by one ----
+// Three are there when the zone opens. Each further one arrives after a number of crushes that grows with the
+// zone, and the finale is the last to come. So something new is never far away, and nothing (gold, upgrades,
+// ads) can skip the wait: this is what makes the items last.
+export const START_OPEN = 3;
+/** Crushes between two arrivals: 2 in the very first zone, one more per zone, never more than 30 (later worlds stay at 30). */
+export const arrivalGap = (zone: number, cycle = 0) => Math.min(30, 2 + zone + cycle * ZONES);
+/** The item that arrives next in the current zone (shown as a silhouette), or null when all ten are here. */
+export const nextArrival = (p: Progress): ItemDef | null => (p.open < PER_ZONE ? zoneItems(p.zone)[p.open] : null);
+/** How close the next arrival is, 0..1. */
+export const arrivalProgress = (p: Progress) => (p.open >= PER_ZONE ? 1 : p.arrive / arrivalGap(p.zone, p.cycle));
+/** Crushes a zone takes at the very least (before its finale has even arrived). */
+export const zoneCrushes = (zone: number, cycle = 0) => (PER_ZONE - START_OPEN) * arrivalGap(zone, cycle) + PER_ZONE;
+
+// ---- stars: an item is worth crushing again ----
+/** Crushes of one item needed for its 1st, 2nd and 3rd star. */
+export const STAR_AT = [1, 5, 15];
+export const MAX_STARS = STAR_AT.length;
+export const starsFor = (count: number) => STAR_AT.filter((n) => count >= n).length;
+export const countOf = (p: Progress, def: ItemDef) => p.counts[foundKey(p.cycle, def.id)] ?? 0;
+export const itemStars = (p: Progress, def: ItemDef) => starsFor(countOf(p, def));
+/** How far along the item is to its next star, 0..1 (1 when it has them all). */
+export function starProgress(p: Progress, def: ItemDef) {
+  const c = countOf(p, def), s = starsFor(c);
+  if (s >= MAX_STARS) return 1;
+  const from = s === 0 ? 0 : STAR_AT[s - 1];
+  return (c - from) / (STAR_AT[s] - from);
+}
+export const zoneStars = (p: Progress, z: number) => zoneItems(z).reduce((n, o) => n + itemStars(p, o), 0);
+/** Stars pay: an item with two stars pays double, with three it pays triple. */
+export const starPay = (stars: number) => Math.max(1, stars);
+
+// ---- gates and prices ----
+// Everything gold buys is priced from one curve, so the upgrades can never outrun it: the gate of zone n costs
+// about what that zone earns (its crushes x a middle item x the Gold level a player usually has by then).
+const absZone = (p: Progress) => p.cycle * ZONES + p.zone;
+export const GATE_SHARE = 0.9;
+function gateOf(n: number) {
+  const zone = n % ZONES, cycle = Math.floor(n / ZONES);
+  const typical = ladder(PER_ZONE * zone + 4.5, cycle);
+  const usualGold = 1 + 0.2 * n; // the Gold multiplier players have around zone n
+  return Math.max(40, Math.round(typical * zoneCrushes(zone, cycle) * usualGold * GATE_SHARE));
+}
+/** Gold needed to open what comes next (the next zone, or the next world after the last zone). */
+export const nextPrice = (p: Progress) => gateOf(absZone(p));
+/** The zone is finished once its finale (the tenth and last arrival) has been crushed. */
+export const zoneCleared = (p: Progress) => zoneItems(p.zone).some((o) => o.boss && isFound(p, o));
+export const canOpenNext = (p: Progress) => zoneCleared(p) && p.money >= nextPrice(p);
+export function openNext(p: Progress): { zone: number; newCycle: boolean } | null {
+  if (!canOpenNext(p)) return null;
+  p.money -= nextPrice(p);
+  p.open = START_OPEN; p.arrive = 0;
+  if (p.zone < ZONES - 1) { p.zone++; return { zone: p.zone, newCycle: false }; }
+  p.cycle++; p.zone = 0;
+  return { zone: 0, newCycle: true };
+}
+
 export const incomeMul = (p: Progress) => 1 + 0.15 * (p.inc - 1);
 export const cost: Record<UpgradeKey, (p: Progress) => number> = {
-  spd: (p) => Math.round(15 * Math.pow(SPD_COST_GROWTH, p.spd - 1)),
+  // Speed level L costs a slice of the gate two zones further on for each level, so there is one to buy every
+  // couple of zones and the last one comes near the end of the world.
+  spd: (p) => Math.max(8, Math.round(0.12 * gateOf(2 * (p.spd - 1)))),
   inc: (p) => Math.round(25 * Math.pow(1.45, p.inc - 1)),
 };
 export const maxLevel: Record<UpgradeKey, number> = { spd: SPD_MAX, inc: Infinity };
@@ -555,57 +623,8 @@ export function buy(p: Progress, key: UpgradeKey): boolean {
   return true;
 }
 
-// ---- zones ----
-export const foundKey = (cycle: number, id: string) => `${cycle}:${id}`;
-export const isFound = (p: Progress, def: ItemDef) => p.found.has(foundKey(p.cycle, def.id));
-export const zoneItems = (z: number) => ITEMS.filter((o) => o.zone === z);
-export const zoneFoundCount = (p: Progress, z: number) => zoneItems(z).filter((o) => isFound(p, o)).length;
-
-// ---- stars: an item is worth crushing again ----
-/** Crushes of one item needed for its 1st, 2nd and 3rd star. */
-export const STAR_AT = [1, 5, 15];
-export const MAX_STARS = STAR_AT.length;
-export const starsFor = (count: number) => STAR_AT.filter((n) => count >= n).length;
-export const countOf = (p: Progress, def: ItemDef) => p.counts[foundKey(p.cycle, def.id)] ?? 0;
-export const itemStars = (p: Progress, def: ItemDef) => starsFor(countOf(p, def));
-/** How far along the item is to its next star, 0..1 (1 when it has them all). */
-export function starProgress(p: Progress, def: ItemDef) {
-  const c = countOf(p, def), s = starsFor(c);
-  if (s >= MAX_STARS) return 1;
-  const from = s === 0 ? 0 : STAR_AT[s - 1];
-  return (c - from) / (STAR_AT[s] - from);
-}
-export const zoneStars = (p: Progress, z: number) => zoneItems(z).reduce((n, o) => n + itemStars(p, o), 0);
-/**
- * Stars a zone needs (out of 30) before the next one can be opened. The first zone asks for little so a new
- * player moves on quickly; later zones want most items crushed several times.
- */
-export const starsNeeded = (zone: number) => Math.min(STARS_MAX_NEED, STARS_FIRST_NEED + STARS_NEED_STEP * zone);
-export const STARS_FIRST_NEED = 12, STARS_NEED_STEP = 2, STARS_MAX_NEED = 24;
-export const finaleFound = (p: Progress) => zoneItems(p.zone).some((o) => o.boss && isFound(p, o));
-/** The zone is finished once its finale has been crushed and it has enough stars. */
-export const zoneCleared = (p: Progress) => finaleFound(p) && zoneStars(p, p.zone) >= starsNeeded(p.zone);
-/** Gold needed to open what comes next (the next zone, or the next world after the last zone). */
-/** How many crushes of a middle item the gate costs: it grows with every zone, so each zone lasts longer than the last. */
-export const GATE_FIRST = 20, GATE_STEP = 30, GATE_CURVE = 5;
-export function nextPrice(p: Progress) {
-  const typical = ladder(PER_ZONE * p.zone + 4.5, p.cycle); // a middle item of the zone just finished
-  return Math.round(typical * (GATE_FIRST + GATE_STEP * p.zone + GATE_CURVE * p.zone * p.zone));
-}
-export const canOpenNext = (p: Progress) => zoneCleared(p) && p.money >= nextPrice(p);
-export function openNext(p: Progress): { zone: number; newCycle: boolean } | null {
-  if (!canOpenNext(p)) return null;
-  p.money -= nextPrice(p);
-  if (p.zone < ZONES - 1) { p.zone++; return { zone: p.zone, newCycle: false }; }
-  p.cycle++; p.zone = 0;
-  return { zone: 0, newCycle: true };
-}
-
 /** A spawn = which item, in which world, and what it pays. */
 export type Spawn = { def: ItemDef; cycle: number; value: number; kind: "world" | "daily" | "crate" };
-
-/** Value of a good ordinary item right now (used for daily and delivery-box payouts). */
-export const topValue = (p: Progress) => itemValue(zoneItems(p.zone)[PER_ZONE - 2], p.cycle);
 
 export function dateKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -615,6 +634,10 @@ export function dailyFor(key: string): ItemDef {
   for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return DAILY[h % DAILY.length];
 }
+/** Share of spawns that are guests: items of earlier zones dropping by, so a late zone is never the same ten. */
+export const GUEST_SHARE = 0.3;
+/** Reasons to come back are worth the same share of a gate in every zone: the daily special, a delivery box. */
+export const DAILY_GATE_SHARE = 0.1, CRATE_GATE_SHARE = 0.03;
 
 export function nextSpawn(p: Progress, prevId?: string, now = new Date(), rnd: () => number = Math.random): Spawn {
   p.spawns++;
@@ -624,38 +647,42 @@ export function nextSpawn(p: Progress, prevId?: string, now = new Date(), rnd: (
   }
   const today = dateKey(now);
   if (p.daily !== today && p.spawns % DAILY_EVERY === 0) {
-    return { def: dailyFor(today), cycle: p.cycle, value: topValue(p) * 12, kind: "daily" };
+    return { def: dailyFor(today), cycle: p.cycle, value: Math.max(10, Math.round(nextPrice(p) * DAILY_GATE_SHARE)), kind: "daily" };
   }
-  const zone = zoneItems(p.zone);
-  const othersFound = zone.every((o) => o.boss || isFound(p, o));
-  const fresh = zone.filter((o) => !isFound(p, o) && (!o.boss || othersFound)); // the finale waits for the other nine
-  let def: ItemDef;
-  if (fresh.length && (p.found.size === 0 || rnd() < 0.65)) def = fresh[0];
-  else {
-    const seenHere = zone.filter((o) => isFound(p, o) && o.id !== prevId);
-    const unfinished = seenHere.filter((o) => itemStars(p, o) < MAX_STARS); // items that still have a star to earn come first
-    const older = ITEMS.filter((o) => o.zone < p.zone && o.id !== prevId);
-    const pool = older.length && rnd() < 0.12 ? older : unfinished.length ? unfinished : seenHere.length ? seenHere : fresh.length ? [fresh[0]] : zone;
-    def = pool[Math.floor(rnd() * pool.length)];
+  const zone = zoneItems(p.zone), here = zone.slice(0, p.open); // only what has arrived
+  const fresh = here.find((o) => !isFound(p, o));
+  if (fresh) return { def: fresh, cycle: p.cycle, value: itemValue(fresh, p.cycle), kind: "world" }; // a new arrival goes straight onto the plate
+  const pick = (pool: ItemDef[]) => pool[Math.floor(rnd() * pool.length)];
+  /** Of two random picks, the one crushed less: stars fill evenly without a task list. */
+  const lessCrushed = (pool: ItemDef[]) => { const a = pick(pool), b = pick(pool); return countOf(p, a) <= countOf(p, b) ? a : b; };
+  const older = ITEMS.filter((o) => o.zone < p.zone && o.id !== prevId);
+  if (older.length && rnd() < GUEST_SHARE) {
+    // a guest from an earlier zone is paid at this zone's rate for its place in the line: no crush is a loss
+    const def = lessCrushed(older), slot = zoneItems(def.zone).indexOf(def);
+    return { def, cycle: p.cycle, value: itemValue(zone[slot], p.cycle), kind: "world" };
   }
+  const seen = here.filter((o) => o.id !== prevId);
+  const def = lessCrushed(seen.length ? seen : here);
   return { def, cycle: p.cycle, value: itemValue(def, p.cycle), kind: "world" };
 }
 
-export const reward = (p: Progress, s: Spawn) => Math.round(s.value * incomeMul(p));
+/** What a crush pays: Gold level, and for items of this world their stars (x2 with two, x3 with three). */
+export const reward = (p: Progress, s: Spawn) =>
+  s.kind === "world" ? Math.round(s.value * incomeMul(p) * starPay(itemStars(p, s.def))) : Math.round(s.value);
 
-/** Gold inside a delivery box: a few good items' worth, sometimes a jackpot. */
+/** Gold inside a delivery box: a slice of the next gate, sometimes a jackpot. */
 export function crateGold(p: Progress, rnd: () => number = Math.random) {
   const jackpot = rnd() < 0.15;
-  const gold = Math.round(topValue(p) * incomeMul(p) * (3 + rnd() * 3) * (jackpot ? 5 : 1));
+  const gold = Math.max(5, Math.round(nextPrice(p) * CRATE_GATE_SHARE * (0.8 + rnd() * 0.4) * (jackpot ? 3 : 1)));
   return { gold, jackpot };
 }
 
-/** star: the star just earned by this crush (1..3), or 0. */
-export type BreakResult = { firstTime: boolean; cleared: boolean; star: number };
+/** star: the star just earned by this crush (1..3), or 0. arrived: a new item of the zone has just come in. */
+export type BreakResult = { firstTime: boolean; cleared: boolean; star: number; arrived: ItemDef | null };
 
 /** Record a crushed item. `cleared` is true the moment the current zone's finale is crushed for the first time. */
 export function recordBreak(p: Progress, s: Spawn, now = new Date()): BreakResult {
-  const res: BreakResult = { firstTime: false, cleared: false, star: 0 };
+  const res: BreakResult = { firstTime: false, cleared: false, star: 0, arrived: null };
   if (s.kind === "daily") { p.daily = dateKey(now); return res; }
   if (s.kind !== "world") return res;
   const key = foundKey(s.cycle, s.def.id);
@@ -664,9 +691,12 @@ export function recordBreak(p: Progress, s: Spawn, now = new Date()): BreakResul
   const before = p.counts[key] ?? 0;
   p.counts[key] = before + 1;
   if (starsFor(before + 1) > starsFor(before)) res.star = starsFor(before + 1);
-  // the moment the current zone is finished (finale crushed and enough stars), once per zone
+  if (s.cycle === p.cycle && p.open < PER_ZONE && ++p.arrive >= arrivalGap(p.zone, p.cycle)) { // every crush brings the next arrival closer
+    p.arrive = 0;
+    res.arrived = zoneItems(p.zone)[p.open++];
+  }
   const zoneNo = s.cycle * ZONES + s.def.zone + 1;
-  if (s.def.zone === p.zone && s.cycle === p.cycle && p.cleared < zoneNo && zoneCleared(p)) { res.cleared = true; p.cleared = zoneNo; }
+  if (res.firstTime && s.def.boss && s.def.zone === p.zone && s.cycle === p.cycle && p.cleared < zoneNo) { res.cleared = true; p.cleared = zoneNo; }
   return res;
 }
 
@@ -683,6 +713,7 @@ export function collectAway(p: Progress, nowMs: number): number {
 
 export const newProgress = (): Progress => ({
   money: 0, spd: 1, inc: 1, zone: 0, cycle: 0, found: new Set(), daily: "", crates: 0, lastSeen: 0, spawns: 0, bonus: 0, counts: {}, cleared: 0,
+  open: START_OPEN, arrive: 0,
 });
 
 export function serialize(p: Progress): string {
@@ -720,6 +751,11 @@ export function deserialize(raw: string | null): Progress {
     }
     for (const k of p.found) if (!p.counts[k]) p.counts[k] = 1; // saves from before stars: found = crushed once
     for (const k of Object.keys(p.counts)) p.found.add(k);
+    // arrivals: never fewer than the player has already found in this zone (saves from before arrivals)
+    const zone = zoneItems(p.zone);
+    const lastFound = zone.reduce((n, o, i) => (isFound(p, o) ? i + 1 : n), 0);
+    p.open = Math.min(PER_ZONE, Math.max(START_OPEN, lastFound, Math.floor(num(d.open, 0))));
+    p.arrive = Math.min(arrivalGap(p.zone, p.cycle) - 1, Math.floor(num(d.arrive, 0)));
   } catch {
     /* corrupted save: start fresh */
   }

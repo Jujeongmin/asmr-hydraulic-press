@@ -3,7 +3,7 @@
 // Rewarded ads are always the player's choice and never block progress:
 //   - zone clear: the bonus gold is tripled
 //   - golden press: 60 seconds of triple gold and a faster press (how items crush never changes)
-//   - a free upgrade level when the player cannot afford one
+//   - a free upgrade level when the player cannot afford one (once per zone)
 //   - a delivery box pays double
 // Times are seconds on one session clock, except the golden press, which counts play time only.
 
@@ -13,19 +13,19 @@ export const AD = {
   goldenSeconds: 60,
   goldenGold: 3,
   goldenSpeed: 1.5,
-  clearBonusShare: 0.2,        // zone-clear bonus = 20% of the price of the next zone
+  clearBonusShare: 0.1,        // zone-clear bonus = 10% of the price of the next zone
   clearAdMul: 3,
   crateAdMul: 2,
-  freeUpgradeGap: 180,
   firstFreeUpgradeAfter: 90,   // a new session plays for a while before any ad button shows on the upgrades
   offerSeconds: 20,            // how long the golden press offer stays on screen
 };
 
 export type AdState = {
-  start: number; lastAd: number; lastFree: number;
+  start: number; lastAd: number;
+  lastFreeZone: number; // the zone (counted across worlds) in which the free upgrade was last taken
   golden: number; // seconds of golden press left, counted only while the player can play
 };
-export const newAdState = (now: number): AdState => ({ start: now, lastAd: -Infinity, golden: 0, lastFree: -Infinity });
+export const newAdState = (now: number): AdState => ({ start: now, lastAd: -Infinity, golden: 0, lastFreeZone: -1 });
 
 /** An interstitial may show at a zone change only if the session is not new and no ad ran recently. */
 export const canInterstitial = (s: AdState, now: number) => now - s.start >= AD.firstInterstitialAfter && now - s.lastAd >= AD.gap;
@@ -40,8 +40,9 @@ export const tickGolden = (s: AdState, dt: number) => { if (s.golden > 0) s.gold
 export const goldMul = (s: AdState) => (goldenOn(s) ? AD.goldenGold : 1);
 export const speedMul = (s: AdState) => (goldenOn(s) ? AD.goldenSpeed : 1);
 
-export const canFreeUpgrade = (s: AdState, now: number) => now - s.start >= AD.firstFreeUpgradeAfter && now - s.lastFree >= AD.freeUpgradeGap;
-export const noteFreeUpgrade = (s: AdState, now: number) => { s.lastFree = now; };
+/** One free level per zone: over a world of hours, more than that would hand out the whole Speed track. */
+export const canFreeUpgrade = (s: AdState, now: number, zoneNo: number) => now - s.start >= AD.firstFreeUpgradeAfter && s.lastFreeZone !== zoneNo;
+export const noteFreeUpgrade = (s: AdState, zoneNo: number) => { s.lastFreeZone = zoneNo; };
 
-/** Bonus gold for clearing a zone, from the price of the zone that comes next. */
+/** Bonus gold for clearing a zone, from the price of the zone that comes next (an ad triples it). */
 export const clearBonus = (nextPrice: number) => Math.max(1, Math.round(nextPrice * AD.clearBonusShare));

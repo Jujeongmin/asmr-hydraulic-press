@@ -38,16 +38,16 @@ describe("rewarded", () => {
     expect(grantLevel(p, "spd")).toBe(false);
     expect(p.spd).toBe(maxLevel.spd);
   });
-  it("free upgrade has a cooldown", () => {
+  it("free upgrade: not in the first minute and a half, then once per zone", () => {
     const s = newAdState(0);
-    expect(canFreeUpgrade(s, AD.firstFreeUpgradeAfter - 1)).toBe(false); // not in the first minute and a half
-    expect(canFreeUpgrade(s, AD.firstFreeUpgradeAfter)).toBe(true);
-    noteFreeUpgrade(s, 100);
-    expect(canFreeUpgrade(s, 100 + AD.freeUpgradeGap - 1)).toBe(false);
-    expect(canFreeUpgrade(s, 100 + AD.freeUpgradeGap)).toBe(true);
+    expect(canFreeUpgrade(s, AD.firstFreeUpgradeAfter - 1, 0)).toBe(false);
+    expect(canFreeUpgrade(s, AD.firstFreeUpgradeAfter, 0)).toBe(true);
+    noteFreeUpgrade(s, 0);
+    expect(canFreeUpgrade(s, 99999, 0)).toBe(false); // however long the player stays in the zone
+    expect(canFreeUpgrade(s, 99999, 1)).toBe(true);
   });
-  it("zone-clear bonus is a fifth of the next price, at least 1", () => {
-    expect(clearBonus(1000)).toBe(200);
+  it("zone-clear bonus is a tenth of the next price, at least 1", () => {
+    expect(clearBonus(1000)).toBe(100);
     expect(clearBonus(1)).toBe(1);
   });
 });
