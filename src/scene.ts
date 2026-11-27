@@ -15,10 +15,12 @@ export function createRenderer(host: HTMLElement): THREE.WebGLRenderer {
   return r;
 }
 
-// ---- material variants (each new world re-skins every item) ----
+// ---- material variants ----
+// Items keep their real look in every world (a marshmallow must still look like a marshmallow).
+// withVariant is only used for special items like the Golden Duck.
 export const VARIANTS = ["gold", "ice", "lava", "neon", "chrome", "candy", "shadow"] as const;
 export type Variant = (typeof VARIANTS)[number] | "";
-export const variantFor = (cycle: number): Variant => (cycle <= 0 ? "" : VARIANTS[(cycle - 1) % VARIANTS.length]);
+export const variantFor = (_cycle: number): Variant => ""; // worlds no longer re-skin items
 const VARIANT_LOOK: Record<Exclude<Variant, "">, Record<string, unknown>> = {
   gold: { color: 0xf2c14e, metalness: 1, roughness: 0.22, map: null },
   ice: { color: 0xbfe9ff, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.78, map: null },
@@ -131,15 +133,27 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
     const top = headY + 0.55, len = Math.max(0.05, BEAM - top);
     ram.scale.y = len; ram.position.y = top + len / 2;
   };
-  // The press frame changes colour as Power grows, so kids can see their machine getting stronger.
-  const TIER_COLORS = [0xb8321f, 0xe07a1f, 0x3f9b3a, 0x2d6fd6, 0x7b3fd1, 0xd9a632, 0x1f1f1f, 0xe8eef2];
+  // The press frame gets a new colour with every zone, so progress is visible at a glance.
+  const TIER_COLORS = [0xb8321f, 0xe07a1f, 0x3f9b3a, 0x2d6fd6, 0x7b3fd1, 0xd9a632, 0x1fb5a8, 0xe0457b];
   const setTier = (tier: number) => {
-    paintRed.color.setHex(TIER_COLORS[tier % TIER_COLORS.length]);
-    const metal = tier >= 5;
-    paintRed.metalness = metal ? 0.85 : 0.3; paintRed.roughness = metal ? 0.3 : 0.55;
+    const c = TIER_COLORS[tier % TIER_COLORS.length];
+    paintRed.color.setHex(c);
+    const metal = c === 0xd9a632; // the gold one looks like metal
+    paintRed.metalness = metal ? 0.8 : 0.3; paintRed.roughness = metal ? 0.3 : 0.55;
+  };
+  // Each new world (★2, ★3, ...) changes the room, not the items: floor and background glow shift colour.
+  const WORLD = [
+    { floor: 0x24231f, glow: "#2a2620" }, { floor: 0x1f2a24, glow: "#1f3328" }, { floor: 0x1f2430, glow: "#1f2a40" },
+    { floor: 0x2c1f2a, glow: "#3a1f36" }, { floor: 0x2c281a, glow: "#3d3418" }, { floor: 0x1a2a2c, glow: "#183a3d" },
+  ];
+  const floorMat = floor.material as THREE.MeshStandardMaterial;
+  const setWorld = (cycle: number) => {
+    const w = WORLD[cycle % WORLD.length];
+    floorMat.color.setHex(w.floor);
+    document.body.style.setProperty("--bg-glow", w.glow);
   };
   const machine: Press = { head, place };
-  return { scene, press: machine, setTier };
+  return { scene, press: machine, setTier, setWorld };
 }
 
 /** Fit the whole press in view for any aspect (portrait or landscape). */

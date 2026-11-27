@@ -1,12 +1,14 @@
 # Context — Hydraulic Press
 
-3D hydraulic press toy game. The player pulls a lever; the press crushes an item (tomato, rubber duck, ... safe, diamond) with realistic recorded sounds, pays coins, and the player upgrades Power / Speed / Income to unlock tougher items. English by default, Korean in Settings.
+ASMR hydraulic press toy: pull a lever, the press crushes an item the way the real thing would, with a recorded
+sound for that item. Gold opens new zones of items. English by default, Korean in Settings.
 
 ## Tech Stack
 - Vite + TypeScript (no React), three.js 0.160
-- Web Audio (recorded clips in `public/sfx`, synth fallback)
+- Web Audio playing recorded clips from `public/sfx` (no synthesized sound)
 - `@agent8/gameserver` installed, not wired yet (progress is device-local)
 
 ## Critical Memory
-- Keep `GAME_SIZE_RESPONSE` script in `index.html`, `base: "./"`, `.agent8.lock`, `.env`.
+- Read `CLAUDE.md` first: it holds the owner's design rules, deploy steps and code structure.
+- Keep the `GAME_SIZE_RESPONSE` script in `index.html`, `base: "./"`, `.agent8.lock`, `.env`.
 - Rename files in `public/` when their content changes (deploy cache).

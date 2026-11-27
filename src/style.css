@@ -118,6 +118,11 @@ body {
 }
 .up:active { transform: translateY(3px); box-shadow: 0 1px 0 #9c7604; }
 .up[disabled] { background: #4a4740; color: #8d887d; box-shadow: 0 4px 0 #2d2b27; cursor: default; }
+.up.next { background: #3fa7ff; color: #06203a; box-shadow: 0 4px 0 #1c6fb8, 0 6px 14px rgba(0, 0, 0, 0.4); }
+.up.next:active { box-shadow: 0 1px 0 #1c6fb8; }
+.up.next[disabled] { background: #4a4740; color: #8d887d; box-shadow: 0 4px 0 #2d2b27; }
+.up.next.ready { animation: nextPulse 1s ease-in-out infinite; }
+@keyframes nextPulse { 50% { transform: translateY(-3px) scale(1.04); } }
 .up .t { font-family: var(--font-display); font-size: 1.15rem; line-height: 1.1; }
 .up .l { font-size: 0.7rem; font-weight: 700; opacity: 0.8; }
 .up .c { font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -157,4 +162,4 @@ body {
   .ups .up { flex-direction: row; justify-content: space-between; padding: 8px 10px; gap: 6px; }
   .ups .up .t { font-size: 1rem; }
 }
-@media (prefers-reduced-motion: reduce) { .tut-hand.pull, .tut-hand.tap { animation-duration: 2.4s; } }
+@media (prefers-reduced-motion: reduce) { .up.next.ready { animation: none; } .tut-hand.pull, .tut-hand.tap { animation-duration: 2.4s; } }

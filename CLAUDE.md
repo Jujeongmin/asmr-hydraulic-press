@@ -1,16 +1,38 @@
 # Hydraulic Press (Verse8)
 
-ASMR hydraulic press: pull a lever, crush squishies, snacks, glass fruit, keycaps and treasure with real-sounding SFX, earn gold, upgrade, open zones. Endless: after zone 5 the world repeats in a new material (Golden, Icy, ...). No rebirth.
+An ASMR hydraulic press toy. Pull a lever, the press comes down, and the item crushes the way the real thing
+would, with a recorded sound for that item. Gold opens new zones of items. Target: YouTube Playables later.
+
+## Design rules (from the owner; do not drift)
+- **ASMR first, growth second.** Every item crushes in its own natural time. Pudding, marshmallow, mochi and
+  other soft things give way the moment the press touches them; they must never "resist". Only really tough
+  things (gems, Prince Rupert's drop) hold out. There is no power stat and nothing gets harder because of numbers.
+- **Sound is never synthesized in code.** No oscillators, noise buffers or generated reverb. Every sound is a
+  recorded clip in `public/sfx` (made with PixelLab). A missing clip means silence, not a synth fallback.
+  Each item should have a clip that matches the real material.
+- Reference is real hydraulic press footage: juicy things spray up and out like a fountain and leave splats;
+  brittle things burst; plastic and metal fold. Check new effects against footage, not imagination.
+- Players are as young as 10: very little text, big numbers and icons, nothing to lose, intuitive at a glance.
+- Items keep their real look in every world (no gold/ice re-skins of food). Later worlds are marked ★2, ★3.
+- Models should look made with care (rounded shapes, saturated colour, surface texture, small details). Made-up
+  items are welcome. No real brands or characters.
+- Reasons to come back, without attendance rewards: collection silhouettes, a daily special, delivery boxes
+  earned while away (1 per hour, up to 8).
+- The catalogue is meant to grow to 200+ items (currently 50 + 8 daily). Add zones of 10 as new files in `src/items/`.
+- English by default, Korean in Settings. Do not show material words (soft/hard) or weights in the UI.
 
 ## Deploy
 - This folder is the **Verse8 original**. Remote `origin` = `gitlab.verse8.io/anjshdkdl99/game-pb52`, branch `develop`.
-- **Pushing to `develop` deploys automatically.** Run the checklist below first.
+- The owner's process: **pushing to `develop` deploys.** Run the checklist below first.
+- Not verified from here: the Verse8 MCP tool reports this clone as "unattached" and says a push alone does not
+  deploy. Ask the owner before running `verse8_attach` (it installs hooks and changes the commit workflow).
 - The access token lives only in `.git/config` (remote URL). Never write it in docs, commits or chat.
-- A YouTube Playables build will be a separate port folder with no Verse8 remote; only `src/platform.ts` should need swapping.
+- A YouTube Playables build will be a separate port folder with no Verse8 remote; only `src/platform.ts` should
+  need swapping (plus bundling the web fonts).
 
 ## Do not delete
 - `.agent8.lock`, `.env` (Verse8 project identity)
-- The `GAME_SIZE_RESPONSE` script in `index.html` (Verse8 iframe asks for the game size)
+- The `GAME_SIZE_RESPONSE` script in `index.html` (the Verse8 iframe asks for the game size)
 - `base: "./"` in `vite.config.ts`
 - Do not add the template's Tailwind/PostCSS config back.
 
@@ -21,25 +43,23 @@ ASMR hydraulic press: pull a lever, crush squishies, snacks, glass fruit, keycap
 4. Changing a file in `public/` (e.g. a sound): give it a **new file name** (`-v2`); the deploy server caches by name.
 
 ## Dev
-- `npm run dev` on port **5291**.
-- Safe-area insets are not used (game runs inside the Verse8 iframe).
+- `npm run dev` (port 5291 by default).
+- `?preview=<itemId>` shows one item over and over; `?sheet` shows every item as an icon grid. Neither saves.
+- Safe-area insets are not used (the game runs inside the Verse8 iframe).
 
 ## Structure
-- `src/economy.ts` pure rules: 5 zones x 10 items (boss last), material worlds, daily item, delivery boxes, upgrade costs, save format. Tested in `economy.test.ts`. Balance was tuned with a greedy pacing sim: zone 1 opens ~5 min, world 2 ~26 min.
-- `src/icons.ts` collection icons baked once into a render target on the main renderer.
-- `src/game.ts` loop and press state machine (ready -> broken -> swap).
+- `src/economy.ts` pure rules: item table (how each item breaks, how long it takes, its clip), zones, gold,
+  daily item, delivery boxes, save format. Tested in `economy.test.ts` (also checks every item has a model).
+- `src/game.ts` loop and press state machine: contact, continuous squash or hold-then-break, payout, swap.
+- `src/effects.ts` shards, juice (one InstancedMesh of drops that turn into splats), metal buckling.
+- `src/audio.ts` recorded clips only: lazy loading with a small LRU, motor loop, tension loops.
+- `src/items/kit.ts` model helpers and code-drawn textures; `src/items/<zone>.ts` one file per zone; `index.ts` merges them.
 - `src/scene.ts` renderer, press model, shared material/texture caches (never disposed).
-- `src/items3d.ts` procedural item models (per-item geometry, disposed on removal).
-- `src/effects.ts` shards, juice drops (one InstancedMesh), metal crumple.
-- `src/audio.ts` recorded clips in `public/sfx` (PixelLab, normalized mono mp3) with synth fallback.
-- `src/hud.ts` DOM HUD, lever (tap or pull down), settings.
-- `src/i18n.ts` English default, Korean in Settings.
-- `src/platform.ts` storage/vibrate/visibility. Progress is local to the device for now; moving it to Verse8 Global User State is a TODO.
+- `src/icons.ts` collection icons baked once on the main renderer.
+- `src/hud.ts` DOM HUD, lever (tap or pull down), next-zone button, collection book, settings, tutorial.
+- `src/i18n.ts` strings. `src/platform.ts` storage/vibrate/visibility (progress is device-local for now;
+  moving it to Verse8 Global User State is a TODO).
 
-## Rules
-- Players are as young as 10: very little text, big numbers and icons, nothing to lose.
-- Return hooks: collection silhouettes, daily item, delivery boxes (1/hour away, max 8). No attendance rewards.
-- Items must stay in a believable crush order (a rubber duck is weaker than a glass bottle). Made-up items are allowed.
-- Sounds: realistic by default; reward items get the same sound heavier/longer, never cartoon effects.
-- Do not show material type words (soft/hard) in the UI.
-- Follow `~/.claude/web-game-memory-checklist.md` for three.js/WebAudio changes.
+## Memory rules
+- Follow `~/.claude/web-game-memory-checklist.md`. Per-item geometry is disposed when the item leaves;
+  shared caches (materials, canvas textures, `SHARED` geometries) are never disposed.

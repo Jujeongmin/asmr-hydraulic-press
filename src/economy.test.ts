@@ -1,67 +1,87 @@
 import { describe, expect, it } from "vitest";
 import {
-  CRATE_HOURS_MAX, DAILY_EVERY, ITEMS, PER_ZONE, ZONES, buy, collectAway, cost, crateGold, dailyFor, dateKey,
-  deserialize, eligible, foundKey, itemHp, newProgress, nextSpawn, recordBreak, serialize, type Progress,
+  CRATE, CRATE_HOURS_MAX, DAILY, DAILY_EVERY, ITEMS, PER_ZONE, ZONES, buy, canOpenNext, collectAway, cost, crateGold, dailyFor, dateKey,
+  deserialize, foundKey, itemValue, newProgress, nextPrice, nextSpawn, openNext, recordBreak, resists, serialize, zoneCleared, zoneItems,
+  type Progress,
 } from "./economy";
+import { BUILDERS } from "./items";
 
 const seq = (...v: number[]) => { let i = 0; return () => v[i++ % v.length]; };
+const findAll = (p: Progress, z: number, boss = true) => { for (const o of zoneItems(z)) if (boss || !o.boss) p.found.add(foundKey(p.cycle, o.id)); };
 
 describe("items", () => {
-  it("has 5 zones of 10 with one boss at the end of each", () => {
+  it("has 5 zones of 10 with one finale at the end of each", () => {
     expect(ITEMS.length).toBe(ZONES * PER_ZONE);
     for (let z = 0; z < ZONES; z++) {
-      const zone = ITEMS.filter((o) => o.zone === z);
+      const zone = zoneItems(z);
       expect(zone.length).toBe(PER_ZONE);
       expect(zone.filter((o) => o.boss).length).toBe(1);
       expect(zone[PER_ZONE - 1].boss).toBe(true);
     }
   });
-  it("only gets tougher down the list (real-world crush order)", () => {
-    for (let i = 1; i < ITEMS.length; i++) expect(ITEMS[i].kg).toBeGreaterThan(ITEMS[i - 1].kg);
+  it("has unique ids and a 3D model for every item", () => {
+    const all = [...ITEMS, ...DAILY, CRATE];
+    expect(new Set(all.map((o) => o.id)).size).toBe(all.length);
+    for (const o of all) expect(typeof BUILDERS[o.id], o.id).toBe("function");
   });
-  it("rubber duck is weaker than a glass strawberry", () => {
-    const d = ITEMS.find((o) => o.id === "duck")!, b = ITEMS.find((o) => o.id === "gstrawberry")!;
-    expect(itemHp(d, 0)).toBeLessThan(itemHp(b, 0));
+  it("soft food never resists the press (ASMR first)", () => {
+    for (const id of ["pudding", "marshmallow", "mochi", "jelly", "butter"]) {
+      const o = ITEMS.find((x) => x.id === id)!;
+      expect(resists(o), id).toBe(false);
+      expect(o.time, id).toBeLessThanOrEqual(1.5);
+    }
   });
-  it("the next material world continues the same curve (never ends)", () => {
-    const last = ITEMS[ITEMS.length - 1], first = ITEMS[0];
-    expect(itemHp(first, 1)).toBeGreaterThan(itemHp(last, 0));
+  it("things that resist have a tension sound, and only the toughest take long", () => {
+    for (const o of [...ITEMS, ...DAILY]) if (resists(o)) expect(o.strain, o.id).toBeTruthy();
+    expect(ITEMS.find((o) => o.id === "chips")!.time).toBeLessThan(0.3);
+    expect(ITEMS.find((o) => o.id === "rupert")!.hits).toBeGreaterThanOrEqual(3); // survives full presses before it breaks
+  });
+  it("later items pay more, and the next world continues the same curve", () => {
+    const plain = ITEMS.filter((o) => !o.boss);
+    for (let i = 1; i < plain.length; i++) expect(itemValue(plain[i], 0)).toBeGreaterThanOrEqual(itemValue(plain[i - 1], 0));
+    expect(itemValue(ITEMS[0], 1)).toBeGreaterThan(itemValue(ITEMS[ITEMS.length - 2], 0));
   });
 });
 
 describe("progression", () => {
-  it("a new player starts in zone 0 with only quick items", () => {
-    const ids = eligible(newProgress()).map((o) => o.id);
-    expect(ids).toContain("pudding");
-    expect(ids.every((id) => ITEMS.find((o) => o.id === id)!.zone === 0)).toBe(true);
+  it("a new player starts with the first item", () => {
+    expect(nextSpawn(newProgress()).def.id).toBe("pudding");
   });
-  it("the boss waits until the other 9 items in its zone are found", () => {
-    const p = newProgress(); p.pow = 60;
-    expect(eligible(p).some((o) => o.id === "gsquishy")).toBe(false);
-    for (const o of ITEMS.filter((x) => x.zone === 0 && !x.boss)) p.found.add(foundKey(0, o.id));
-    expect(eligible(p).some((o) => o.id === "gsquishy")).toBe(true);
+  it("the finale waits until the other nine are found", () => {
+    const day = new Date(2026, 0, 1);
+    const p = newProgress(); p.found.add(foundKey(0, "pudding")); p.daily = dateKey(day);
+    for (let i = 0; i < 40; i++) expect(nextSpawn(p, undefined, day, () => 0.1).def.boss).toBeFalsy();
+    findAll(p, 0, false);
+    expect(nextSpawn(p, undefined, day, () => 0.1).def.id).toBe("gsquishy");
   });
-  it("beating a boss opens the next zone, the last boss opens a new material world", () => {
-    const p = newProgress();
-    const melon = ITEMS.find((o) => o.id === "gsquishy")!;
-    expect(recordBreak(p, { def: melon, cycle: 0, hp: 1, value: 1, kind: "world" }).zoneOpened).toBe(1);
-    p.zone = 4;
-    const bh = ITEMS.find((o) => o.id === "diamond")!;
-    const r = recordBreak(p, { def: bh, cycle: 0, hp: 1, value: 1, kind: "world" });
-    expect(r.newCycle).toBe(true);
+  it("crushing the finale clears the zone; gold opens the next one", () => {
+    const p = newProgress(); findAll(p, 0, false);
+    const boss = zoneItems(0)[PER_ZONE - 1];
+    expect(zoneCleared(p)).toBe(false);
+    expect(recordBreak(p, { def: boss, cycle: 0, value: 1, kind: "world" }).cleared).toBe(true);
+    expect(zoneCleared(p)).toBe(true);
+    expect(canOpenNext(p)).toBe(false);
+    p.money = nextPrice(p);
+    expect(openNext(p)).toEqual({ zone: 1, newCycle: false });
+    expect(p.money).toBe(0);
+    expect(zoneCleared(p)).toBe(false);
+  });
+  it("after the last zone the world repeats and never ends", () => {
+    const p = newProgress(); p.zone = ZONES - 1; findAll(p, ZONES - 1); p.money = nextPrice(p);
+    expect(openNext(p)).toEqual({ zone: 0, newCycle: true });
     expect(p.cycle).toBe(1);
-    expect(p.zone).toBe(0);
+    expect(nextSpawn(p).cycle).toBe(1);
   });
   it("buys an upgrade only with enough gold", () => {
     const p = newProgress();
-    expect(buy(p, "pow")).toBe(false);
-    p.money = cost.pow(p);
-    expect(buy(p, "pow")).toBe(true);
-    expect(p.pow).toBe(2);
+    expect(buy(p, "inc")).toBe(false);
+    p.money = cost.inc(p);
+    expect(buy(p, "inc")).toBe(true);
+    expect(p.inc).toBe(2);
   });
 });
 
-describe("return hooks", () => {
+describe("reasons to come back", () => {
   it("delivery boxes: 1 per hour away, capped", () => {
     const p = newProgress();
     expect(collectAway(p, 1_000)).toBe(0); // first visit just starts the clock
@@ -69,7 +89,7 @@ describe("return hooks", () => {
     expect(collectAway(p, 1_000 + 30 * 3_600_000)).toBe(CRATE_HOURS_MAX - 3);
     expect(p.crates).toBe(CRATE_HOURS_MAX);
   });
-  it("boxes come before other items and hold gold", () => {
+  it("boxes come first and hold gold", () => {
     const p = newProgress(); p.crates = 2;
     expect(nextSpawn(p).kind).toBe("crate");
     expect(p.crates).toBe(1);
@@ -77,8 +97,7 @@ describe("return hooks", () => {
     expect(crateGold(p, seq(0.01, 0.5)).jackpot).toBe(true);
   });
   it("the daily item appears every few spawns until crushed today", () => {
-    const p: Progress = newProgress();
-    const day = new Date(2026, 10, 27);
+    const p = newProgress(), day = new Date(2026, 10, 27);
     let daily = 0;
     for (let i = 0; i < DAILY_EVERY * 2; i++) if (nextSpawn(p, undefined, day, () => 0.9).kind === "daily") daily++;
     expect(daily).toBe(2);
@@ -89,7 +108,7 @@ describe("return hooks", () => {
 });
 
 describe("save", () => {
-  it("round-trips and migrates old saves", () => {
+  it("round-trips, and old saves keep what still exists", () => {
     const p = newProgress();
     p.money = 42; p.found.add(foundKey(1, "duck")); p.zone = 2; p.crates = 3;
     const back = deserialize(serialize(p));
@@ -97,9 +116,8 @@ describe("save", () => {
     expect(back.found.has("1:duck")).toBe(true);
     expect(back.zone).toBe(2);
     expect(back.crates).toBe(3);
-    const old = deserialize('{"money":5,"found":["duck","nope"]}');
-    expect(old.found.has("0:duck")).toBe(true);
-    expect(old.found.size).toBe(1);
+    const old = deserialize('{"money":5,"pow":30,"found":["duck","0:gpeach","nope"]}');
+    expect([...old.found]).toEqual(["0:duck"]);
     expect(deserialize("not json").money).toBe(0);
   });
 });

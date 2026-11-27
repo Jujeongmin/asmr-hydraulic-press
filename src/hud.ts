@@ -1,7 +1,11 @@
-// DOM HUD: gold, collection, item gauge, zone, upgrades, control lever, settings, first-run tutorial.
-// Updated only when values change (never re-rendered every frame). Little text: icons and numbers first.
-import { ITEMS, PER_ZONE, ZONES, cost, foundKey, maxLevel, zoneFoundCount, zoneItems, type ItemDef, type Progress, type UpgradeKey } from "./economy";
-import { getLang, setLang, short, t, variantName, zoneName, type Lang } from "./i18n";
+// DOM HUD: gold, collection, item name, zone, two small upgrades, "next zone" button, control lever,
+// settings, first-run tutorial. Updated only when values change (never re-rendered every frame).
+// Little text: icons and numbers first (players are as young as 10).
+import {
+  ITEMS, PER_ZONE, ZONES, canOpenNext, cost, foundKey, maxLevel, nextPrice, zoneCleared, zoneFoundCount, zoneItems,
+  type ItemDef, type Progress, type UpgradeKey,
+} from "./economy";
+import { getLang, setLang, short, t, worldName, zoneName, type Lang } from "./i18n";
 import { storage } from "./platform";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -10,11 +14,12 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const PULL_MS = 170; // a tap animates the lever down this fast, then the press starts
 const TUT_KEY = "hydraulic-press-tutorial"; // "0" new player, "1" lever learned, "2" upgrade learned
 
-export type Badge = "new" | "boss" | "today" | "crate" | null;
+export type Badge = "new" | "boss" | "today" | null;
 export type HudHandlers = {
   canPull: () => boolean;
   onPull: (slamMul: number) => void;
   onBuy: (key: UpgradeKey) => boolean;   // true if bought
+  onNext: () => boolean;                 // open the next zone; true if opened
   onFirstGesture: () => void;            // unlock audio
   onLangChange: () => void;
   icon: (def: ItemDef, cycle: number) => string; // data URL
@@ -22,10 +27,11 @@ export type HudHandlers = {
 
 export function createHud(h: HudHandlers) {
   const el = {
-    money: $("money"), dex: $("dex"), dexMax: $("dexMax"), name: $("objName"), meta: $("objMeta"), badge: $("objBadge"),
+    money: $("money"), dex: $("dex"), dexMax: $("dexMax"), name: $("objName"), badge: $("objBadge"),
     zone: $("zoneLbl"), meter: $("meter"), lever: $("lever"), knob: $("knob"), sheet: $("sheet"),
     tut: $("tut"), tutSpot: $("tutSpot"), tutHand: $("tutHand"), tutText: $("tutText"),
     book: $("book"), bookGrid: $("bookGrid"), bookTitle: $("bookTitle"),
+    next: $<HTMLButtonElement>("nextBtn"), nextSub: $("nextSub"),
   };
   el.dexMax.textContent = String(ITEMS.length);
   let lastP: Progress | null = null;
@@ -33,7 +39,7 @@ export function createHud(h: HudHandlers) {
   // ---- first-run tutorial ----
   let tutDone = Number(storage.get(TUT_KEY) ?? "0") || 0;
   let tutStep: "lever" | "upgrade" | null = null;
-  const tutTarget = () => (tutStep === "lever" ? el.lever : tutStep === "upgrade" ? $("upPow") : null);
+  const tutTarget = () => (tutStep === "lever" ? el.lever : tutStep === "upgrade" ? $("upInc") : null);
   function placeTutorial() {
     const target = tutTarget();
     if (!target) return;
@@ -57,13 +63,15 @@ export function createHud(h: HudHandlers) {
     tutStep = null; el.tut.hidden = true;
   }
 
-  // ---- upgrades ----
-  const rows: [string, UpgradeKey][] = [["Pow", "pow"], ["Spd", "spd"], ["Inc", "inc"]];
+  // ---- upgrades and the next-zone button ----
+  const rows: [string, UpgradeKey][] = [["Spd", "spd"], ["Inc", "inc"]];
   for (const [k, key] of rows) {
     const b = $("up" + k);
     b.addEventListener("pointerdown", (e) => { e.stopPropagation(); h.onFirstGesture(); });
     b.addEventListener("click", (e) => { e.stopPropagation(); if (h.onBuy(key) && tutStep === "upgrade") finishTutorial(2); });
   }
+  el.next.addEventListener("pointerdown", (e) => { e.stopPropagation(); h.onFirstGesture(); });
+  el.next.addEventListener("click", (e) => { e.stopPropagation(); h.onNext(); });
 
   // ---- lever: tap it, or pull the knob down ----
   const travel = () => el.lever.clientHeight - 64;
@@ -80,7 +88,7 @@ export function createHud(h: HudHandlers) {
     locked = true; el.lever.classList.add("locked");
     if (tutStep === "lever") finishTutorial(1);
     setKnob(travel(), "pull");
-    if (fromTap) setTimeout(() => h.onPull(mul), PULL_MS); // lever reaches the stop, then the press moves
+    if (fromTap) setTimeout(() => h.onPull(mul), PULL_MS); // the lever reaches its stop, then the press moves
     else h.onPull(mul);
   };
   el.lever.addEventListener("pointerdown", (e) => {
@@ -128,8 +136,8 @@ export function createHud(h: HudHandlers) {
     const p = lastP;
     if (!p) return;
     const job = ++bookJob;
-    const vn = variantName(p.cycle);
-    el.bookTitle.textContent = (vn ? vn + " · " : "") + t("dex") + " " + p.found.size + "/" + ITEMS.length;
+    const wn = worldName(p.cycle);
+    el.bookTitle.textContent = (wn ? wn + " " : "") + t("dex") + " " + ITEMS.filter((o) => p.found.has(foundKey(p.cycle, o.id))).length + "/" + ITEMS.length;
     el.bookGrid.innerHTML = "";
     const cells: { img: HTMLImageElement; def: ItemDef }[] = [];
     for (let z = 0; z < ZONES; z++) {
@@ -148,9 +156,8 @@ export function createHud(h: HudHandlers) {
         cells.push({ img, def });
       }
     }
-    // bake icons a few at a time so the book opens instantly
     let i = 0;
-    const step = () => {
+    const step = () => { // bake icons a few at a time so the book opens instantly
       if (job !== bookJob || el.book.hidden) return;
       for (let n = 0; n < 4 && i < cells.length; n++, i++) cells[i].img.src = h.icon(cells[i].def, p.cycle);
       if (i < cells.length) setTimeout(step, 16);
@@ -161,20 +168,20 @@ export function createHud(h: HudHandlers) {
   $("bookClose").addEventListener("click", () => { el.book.hidden = true; });
   el.book.addEventListener("click", (e) => { if (e.target === el.book) el.book.hidden = true; });
 
-  let shown: { title: () => string; meta: () => string; badge: Badge } | null = null;
-  const badgeText = (b: Badge) => (b === "new" ? t("isNew") : b === "boss" ? t("boss") : b === "today" ? t("today") : b === "crate" ? "📦" : "");
+  let shown: { title: () => string; badge: Badge } | null = null;
+  const badgeText = (b: Badge) => (b === "new" ? t("isNew") : b === "boss" ? t("boss") : b === "today" ? t("today") : "");
 
   const api = {
     applyLang(p: Progress) {
       document.documentElement.lang = getLang();
       $("coinLbl").textContent = t("coins"); $("dexLbl").textContent = t("dex");
-      $("tPow").textContent = t("power"); $("tSpd").textContent = t("speed"); $("tInc").textContent = t("income");
+      $("tSpd").textContent = t("speed"); $("tInc").textContent = t("income"); $("tNext").textContent = t("next");
       $("leverTag").textContent = t("go"); el.lever.setAttribute("aria-label", t("leverAria"));
       $("sheetTitle").textContent = t("settings"); $("langLbl").textContent = t("language");
       $("sheetClose").setAttribute("aria-label", t("close")); $("gear").setAttribute("aria-label", t("settings"));
       $("bookClose").setAttribute("aria-label", t("close"));
       for (const b of document.querySelectorAll<HTMLButtonElement>(".lang")) b.setAttribute("aria-pressed", String(b.dataset.lang === getLang()));
-      if (shown) api.showItem(shown.title, shown.meta, shown.badge);
+      if (shown) api.showItem(shown.title, shown.badge);
       api.refresh(p);
       placeTutorial();
       if (!el.book.hidden) renderBook();
@@ -183,8 +190,8 @@ export function createHud(h: HudHandlers) {
       lastP = p;
       el.money.textContent = short(p.money);
       el.dex.textContent = String(ITEMS.filter((o) => p.found.has(foundKey(p.cycle, o.id))).length);
-      const vn = variantName(p.cycle);
-      el.zone.textContent = (vn ? vn + " · " : "") + zoneName(p.zone) + "  " + zoneFoundCount(p, p.zone) + "/" + PER_ZONE;
+      const wn = worldName(p.cycle);
+      el.zone.textContent = (wn ? wn + " " : "") + zoneName(p.zone) + "  " + zoneFoundCount(p, p.zone) + "/" + PER_ZONE;
       for (const [k, key] of rows) {
         $("lv" + k).textContent = "Lv." + p[key];
         const maxed = p[key] >= maxLevel[key];
@@ -192,17 +199,22 @@ export function createHud(h: HudHandlers) {
         $("c" + k).textContent = maxed ? t("max") : short(c);
         ($("up" + k) as HTMLButtonElement).disabled = maxed || p.money < c;
       }
-      if (tutDone === 1 && !tutStep && p.money >= cost.pow(p)) showTutorial("upgrade");
+      // next zone: locked until the zone's finale is crushed, then it shows its price
+      const cleared = zoneCleared(p);
+      el.next.classList.toggle("locked", !cleared);
+      el.nextSub.textContent = cleared ? short(nextPrice(p)) : "🔒 " + zoneFoundCount(p, p.zone) + "/" + PER_ZONE;
+      el.next.disabled = !canOpenNext(p);
+      el.next.classList.toggle("ready", canOpenNext(p));
+      if (tutDone === 1 && !tutStep && p.money >= cost.inc(p)) showTutorial("upgrade");
     },
     startTutorial(p: Progress) {
       if (tutDone === 0 && p.found.size === 0) showTutorial("lever");
       else if (tutDone === 0) finishTutorial(1);
     },
-    /** title/meta are functions so a language switch re-renders them. */
-    showItem(title: () => string, meta: () => string, badge: Badge) {
-      shown = { title, meta, badge };
+    /** title is a function so a language switch re-renders it. */
+    showItem(title: () => string, badge: Badge) {
+      shown = { title, badge };
       el.name.textContent = title();
-      el.meta.textContent = meta();
       el.badge.textContent = badgeText(badge);
       el.badge.hidden = !badge;
       el.badge.dataset.kind = badge ?? "";
@@ -212,10 +224,16 @@ export function createHud(h: HudHandlers) {
       if (drag) return;
       locked = false; el.lever.classList.remove("locked"); setKnob(0, "spring");
     },
+    /** Keep the lever bolted beside the press's right pillar (screen position comes from the 3D camera). */
     placeLever(sx: number, sy: number, w: number, hgt: number) {
-      const lw = el.lever.offsetWidth, lh = el.lever.offsetHeight, gut = 16;
-      el.lever.style.left = clamp(sx + 12, gut, w - lw - gut) + "px";
-      el.lever.style.top = clamp(sy - lh + 24, 110, hgt - lh - 96) + "px";
+      const lw = el.lever.offsetWidth, lh = el.lever.offsetHeight, gut = 12;
+      const left = clamp(sx + 10, gut, w - lw - gut);
+      // stay above the bottom buttons only where the lever would actually sit over them (not in landscape)
+      const bu = $("bottomUi").firstElementChild!.getBoundingClientRect();
+      const over = left < bu.right && left + lw > bu.left;
+      const maxTop = hgt - lh - (over ? hgt - bu.top + 8 : gut);
+      el.lever.style.left = left + "px";
+      el.lever.style.top = clamp(sy - lh + 24, Math.min(104, Math.max(8, maxTop)), Math.max(8, maxTop)) + "px";
       setKnob(locked ? travel() : 0, "none");
       placeTutorial();
     },

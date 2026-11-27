@@ -2,12 +2,9 @@
 // (no second WebGL context) and cached as a data URL. Geometry made for the icon is disposed right away.
 import * as THREE from "three";
 import type { ItemDef } from "./economy";
-import { BUILDERS } from "./items3d";
-import { variantFor, withVariant } from "./scene";
+import { BUILDERS } from "./items";
 
-const SIZE = 96;
-
-export function createIconBaker(renderer: THREE.WebGLRenderer, env: THREE.Texture | null) {
+export function createIconBaker(renderer: THREE.WebGLRenderer, env: THREE.Texture | null, SIZE = 96) {
   const scene = new THREE.Scene();
   scene.environment = env;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x404040, 1.2));
@@ -19,19 +16,19 @@ export function createIconBaker(renderer: THREE.WebGLRenderer, env: THREE.Textur
   const ctx = canvas.getContext("2d")!;
   let rt: THREE.WebGLRenderTarget | null = null;
 
-  function bake(def: ItemDef, cycle: number): string {
-    const key = def.id + "@" + variantFor(cycle);
-    const hit = cache.get(key);
+  /** Items look the same in every world, so the world (cycle) does not change the icon. */
+  function bake(def: ItemDef, _cycle = 0): string {
+    const hit = cache.get(def.id);
     if (hit) return hit;
     if (!rt) { rt = new THREE.WebGLRenderTarget(SIZE, SIZE); rt.texture.colorSpace = THREE.SRGBColorSpace; }
     const g = new THREE.Group();
-    withVariant(variantFor(cycle), () => BUILDERS[def.id](g));
+    BUILDERS[def.id](g);
     scene.add(g);
     g.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(g);
     const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
     const r = Math.max(s.x, s.y, s.z) * 0.62;
-    cam.position.set(c.x + r * 0.6, c.y + r * 0.7, c.z + r * 3.2);
+    cam.position.set(c.x + r * 0.6, c.y + r * 0.9, c.z + r * 3.2); // close to the game's viewing angle
     cam.lookAt(c);
     const prevTarget = renderer.getRenderTarget();
     const prevAlpha = renderer.getClearAlpha();
@@ -48,7 +45,7 @@ export function createIconBaker(renderer: THREE.WebGLRenderer, env: THREE.Textur
     for (let y = 0; y < SIZE; y++) img.data.set(pixels.subarray((SIZE - 1 - y) * SIZE * 4, (SIZE - y) * SIZE * 4), y * SIZE * 4); // flip Y
     ctx.putImageData(img, 0, 0);
     const url = canvas.toDataURL();
-    cache.set(key, url);
+    cache.set(def.id, url);
     return url;
   }
 
