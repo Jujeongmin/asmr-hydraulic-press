@@ -26,13 +26,16 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   items are welcome. No real brands or characters.
 - Reasons to come back, without attendance rewards: collection silhouettes, a daily special, delivery boxes
   earned while away (1 per hour, up to 8).
-- The catalogue has 200 items in 20 zones plus 9 daily specials; every item has its own recorded clip
+- The catalogue has 400 items in 40 zones plus 9 daily specials; every item has its own recorded clip
   (`public/sfx/crush-<id>.mp3`). New zones: a file in `src/items/`, rows in `economy.ts`, names in `i18n.ts`.
-- Pacing (simulated, player who watches no ads): the first world lasts about 2.5 hours, zones grow from about
-  2 minutes to about 12. Every item earns up to three stars by being crushed again (1, 5, 15 crushes). The next
-  zone needs the finale crushed, enough stars in the zone (12, rising by 2 per zone to 24 of 30) and gold; the
-  gold price curves upward so it becomes the longer wait in the late zones. Never slow or harden the crush
-  itself to stretch playtime. Re-run a pacing simulation before changing these numbers (`economy.ts`).
+- Pacing: what keeps a player going is something new arriving all the time, not a longer wait. A zone hands out
+  its ten items one by one (three at the start, each further one after 2 to 30 crushes, the finale last) and the
+  Next button always shows the next arrival as a silhouette with a filling bar. Stars (1, 5, 15 crushes) pay x2
+  and x3. 30% of spawns are guests from earlier zones, paid at the current zone's rate. One spawn in ten of a
+  well-known item is a row of three (x3 gold). Gate, Speed price, zone-clear bonus, delivery boxes and the daily
+  special all come from one curve in `economy.ts`, so upgrades and ads cannot skip the arrivals.
+  A pacing bot in `economy.test.ts` fails if the first world (no ads) leaves 3.5 to 6 hours, if zone 1 takes
+  over 2.5 minutes or any zone over 25. Never slow or harden the crush itself to stretch playtime.
 - Break effects reach the screen for every kind of item: juice on the lens for anything juicy, flying bits
   for anything brittle, a crack across the lens for glass (the owner liked the egg burst and asked for more).
 - No "gold" word next to the counter; the coin icon is enough.
@@ -45,7 +48,7 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 - English by default, Korean in Settings. Do not show material words (soft/hard) or weights in the UI.
 
 ## Deploy
-- This folder is the **Verse8 original**. Remote `origin` = `gitlab.verse8.io/anjshdkdl99/game-pb52`, branch `develop`.
+- This folder (Desktop/hydraulic-press, the game at its top level) is the **Verse8 original**. Remote `origin` = `gitlab.verse8.io/anjshdkdl99/game-pb52`, branch `develop`.
 - The owner's process: **pushing to `develop` deploys.** Run the checklist below first.
 - Not verified from here: the Verse8 MCP tool reports this clone as "unattached" and says a push alone does not
   deploy. Ask the owner before running `verse8_attach` (it installs hooks and changes the commit workflow).
@@ -66,7 +69,10 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 4. Changing a file in `public/` (e.g. a sound): give it a **new file name** (`-v2`); the deploy server caches by name.
 
 ## Dev
-- `npm run dev` (port 5291 by default).
+- `npm run dev` (port 5291 by default). The preview launcher uses port 8771; if the page looks stale, check that
+  no dev server from an old copy of the project still holds the port.
+- The UI language follows the browser (Korean or English) until the player picks one in Settings.
+- `?preview=<itemId>&x3` shows the row-of-three serving.
 - `?preview=<itemId>` shows one item over and over; `?sheet` shows every item as an icon grid. Neither saves.
 - Safe-area insets are not used (the game runs inside the Verse8 iframe).
 

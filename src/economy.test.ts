@@ -136,6 +136,18 @@ describe("stars", () => {
   });
 });
 
+describe("surprises", () => {
+  it("a well-known item sometimes comes as a row of three and pays three times; new items and finales never do", () => {
+    const p = noDaily(newProgress()); findAll(p, 0, true, 5);
+    const triple = nextSpawn(p, undefined, day, seq(0.3, 0.4, 0.01)); // two picks (no guests in the first zone), then under the triple share
+    expect(triple.count).toBe(3);
+    expect(triple.value).toBe(itemValue(triple.def, 0) * 3);
+    expect(triple.def.boss).toBeFalsy();
+    const q = noDaily(newProgress());
+    for (let i = 0; i < 30; i++) { const s = nextSpawn(q, undefined, day, () => 0.01); if (countOf(q, s.def) < 2) expect(s.count ?? 1).toBe(1); recordBreak(q, s, day); }
+  });
+});
+
 describe("reasons to come back", () => {
   it("delivery boxes: 1 per hour away, capped", () => {
     const p = newProgress();

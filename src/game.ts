@@ -49,7 +49,7 @@ type Live = {
   dents: number;    // metal and crumbly things: buckling steps applied so far
   oozed: number;    // juice: progress at the last spurt
   puddle: THREE.Mesh | null; puddleR: number;
-  eyes: Eyes | null;
+  eyes: Eyes[];     // one pair per copy on the plate (empty once they have popped off)
   smug: number;     // seconds left of looking pleased with itself (after surviving a press)
   wob: number;      // seconds since it landed on the plate (-1: settled)
 };
@@ -79,7 +79,7 @@ export function startGame(stage: HTMLElement) {
   const save = () => { if (reviewMode) return; P.lastSeen = Date.now(); storage.set(SAVE_KEY, serialize(P)); };
   const arrived = reviewMode ? 0 : collectAway(P, Date.now());
   const next = (prevId?: string): Spawn =>
-    previewDef ? { def: previewDef, cycle: 0, value: 1, kind: previewDef.zone >= 0 ? "world" : "daily" } : nextSpawn(P, prevId);
+    previewDef ? { def: previewDef, cycle: 0, value: 1, kind: previewDef.zone >= 0 ? "world" : "daily", count: params.has("x3") ? 3 : 1 } : nextSpawn(P, prevId);
   const look = () => setTier(P.zone + P.cycle * ZONES);
   const warmZone = () => sound.prefetch([...zoneItems(P.zone).map((o) => o.sfx), dailyFor(dateKey()).sfx, CRATE.sfx]);
 
@@ -208,17 +208,29 @@ export function startGame(stage: HTMLElement) {
     const light = new THREE.Color(j).lerp(new THREE.Color(0xffffff), 0.45).getHex();
     return [j, j, j, light];
   };
-  const titleOf = (s: Spawn) => () => (s.kind === "world" && s.cycle > 0 ? worldName(s.cycle) + " " : "") + s.def.names[getLang()];
+  const titleOf = (s: Spawn) => () =>
+    (s.kind === "world" && s.cycle > 0 ? worldName(s.cycle) + " " : "") + s.def.names[getLang()] + ((s.count ?? 1) > 1 ? " ×" + s.count : "");
 
   function spawn(s: Spawn, x = 0): Live {
     const slot = new THREE.Group(); slot.position.x = x;
     const g = new THREE.Group();
-    BUILDERS[s.def.id](g);
     slot.add(g); scene.add(slot);
+    const copies: THREE.Object3D[] = [];
+    const n = s.count ?? 1;
+    if (n > 1) { // a row of copies side by side, shrunk so the row still fits the plate
+      for (let i = 0; i < n; i++) { const c = new THREE.Group(); BUILDERS[s.def.id](c); g.add(c); copies.push(c); }
+      copies[0].updateMatrixWorld(true);
+      const b1 = new THREE.Box3().setFromObject(copies[0]), w1 = b1.max.x - b1.min.x;
+      const k = Math.min(0.8, 2.3 / (n * w1 + 0.2)), step = w1 * k + 0.06, mid = ((b1.min.x + b1.max.x) / 2) * k;
+      copies.forEach((c, i) => {
+        c.scale.multiplyScalar(k);
+        c.position.set((i - (n - 1) / 2) * step - mid, 0, i % 2 ? -0.05 : 0.04); // a little out of line, like things set down by hand
+      });
+    } else { BUILDERS[s.def.id](g); copies.push(g); }
     g.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(g);
-    const eyes = createEyes(slot, g, bb);
-    eyes.tick(0, "idle", 0, 1, 1);
+    const eyes = copies.map((c) => createEyes(slot, g, c === g ? bb : new THREE.Box3().setFromObject(c), c));
+    for (const e of eyes) e.tick(0, "idle", 0, 1, 1);
     sound.prepare(s.def.sfx);
     return {
       s, slot, g, h: bb.max.y, w: Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z), t: 0, hit: 0, sy: 1, xz: 1, dents: 0, oozed: 0,
@@ -254,12 +266,12 @@ export function startGame(stage: HTMLElement) {
   }
   /** The eyes shoot off toward the camera, bounce and roll away. */
   function popEyes(o: Live) {
-    if (!o.eyes) return;
+    if (!o.eyes.length) return;
     const toCam = tmpV.copy(camera.position).setY(0).normalize();
-    for (const e of o.eyes.release(scene)) {
+    for (const e of o.eyes.flatMap((pair) => pair.release(scene))) {
       fx.toss(e, new THREE.Vector3(toCam.x * rand(2.4, 4.2) + rand(-1.4, 1.4), rand(3.2, 5.4), toCam.z * rand(2.4, 4.2) + rand(-0.8, 0.8)), e.scale.x * 0.5);
     }
-    o.eyes = null;
+    o.eyes = [];
   }
   /** A few of the item's own colours (for the bits that fly at the screen). */
   function tonesOf(o: Live): number[] {
@@ -515,8 +527,8 @@ export function startGame(stage: HTMLElement) {
     // eyes: calm while waiting, alarmed when the press starts down, bulging while squeezed
     if (o.smug > 0) o.smug -= rdt;
     const mood: Mood = phase !== "ready" ? "idle" : holding ? (contact ? "squeeze" : "alarm") : o.smug > 0 ? "smug" : "idle";
-    o.eyes?.tick(rdt, mood, o.t, o.xz, o.sy);
-    if (old?.eyes) old.eyes.tick(rdt, "idle", 0, old.xz, old.sy);
+    for (const e of o.eyes) e.tick(rdt, mood, o.t, o.xz, o.sy);
+    if (old) for (const e of old.eyes) e.tick(rdt, "idle", 0, old.xz, old.sy);
 
     for (const it of old ? [cur, old] : [cur]) {
       if (it.puddle) it.puddle.scale.setScalar(it.puddle.scale.x + (it.puddleR - it.puddle.scale.x) * (1 - Math.exp(-dt * 6)));

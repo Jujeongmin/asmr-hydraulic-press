@@ -624,7 +624,9 @@ export function buy(p: Progress, key: UpgradeKey): boolean {
 }
 
 /** A spawn = which item, in which world, and what it pays. */
-export type Spawn = { def: ItemDef; cycle: number; value: number; kind: "world" | "daily" | "crate" };
+export type Spawn = { def: ItemDef; cycle: number; value: number; kind: "world" | "daily" | "crate"; count?: number };
+/** Now and then an item the player already knows (two or more crushes, never a finale) comes as a row of three and pays three times. */
+export const TRIPLE_SHARE = 0.1;
 
 export function dateKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -655,15 +657,19 @@ export function nextSpawn(p: Progress, prevId?: string, now = new Date(), rnd: (
   const pick = (pool: ItemDef[]) => pool[Math.floor(rnd() * pool.length)];
   /** Of two random picks, the one crushed less: stars fill evenly without a task list. */
   const lessCrushed = (pool: ItemDef[]) => { const a = pick(pool), b = pick(pool); return countOf(p, a) <= countOf(p, b) ? a : b; };
+  const served = (def: ItemDef, value: number): Spawn => {
+    const count = !def.boss && countOf(p, def) >= 2 && rnd() < TRIPLE_SHARE ? 3 : 1;
+    return { def, cycle: p.cycle, value: value * count, kind: "world", count };
+  };
   const older = ITEMS.filter((o) => o.zone < p.zone && o.id !== prevId);
   if (older.length && rnd() < GUEST_SHARE) {
     // a guest from an earlier zone is paid at this zone's rate for its place in the line: no crush is a loss
     const def = lessCrushed(older), slot = zoneItems(def.zone).indexOf(def);
-    return { def, cycle: p.cycle, value: itemValue(zone[slot], p.cycle), kind: "world" };
+    return served(def, itemValue(zone[slot], p.cycle));
   }
   const seen = here.filter((o) => o.id !== prevId);
   const def = lessCrushed(seen.length ? seen : here);
-  return { def, cycle: p.cycle, value: itemValue(def, p.cycle), kind: "world" };
+  return served(def, itemValue(def, p.cycle));
 }
 
 /** What a crush pays: Gold level, and for items of this world their stars (x2 with two, x3 with three). */

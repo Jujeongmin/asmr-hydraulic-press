@@ -32,25 +32,25 @@ function makeEye() {
 }
 
 /** Where two eyes fit: spots given by the model (kit.eyesAt), or found by looking at the model from the front. */
-function findSpots(g: THREE.Object3D, box: THREE.Box3): { r: number; spots: Spot[] } {
+function findSpots(g: THREE.Object3D, box: THREE.Box3, scope: THREE.Object3D): { r: number; spots: Spot[] } {
   let marked: THREE.Object3D | null = null;
-  g.traverse((o) => { if (!marked && o.userData.eyes) marked = o; });
+  scope.traverse((o) => { if (!marked && o.userData.eyes) marked = o; });
+  const toLocal = m4.copy(g.matrixWorld).invert();
   if (marked) {
     const src = marked as THREE.Object3D, e = src.userData.eyes as { r: number; pts: number[][] };
-    return { r: e.r, spots: e.pts.map((q) => ({
+    return { r: e.r * src.getWorldScale(v2).x, spots: e.pts.map((q) => ({ // spots are given in the frame of the part that carries them
       p: g.worldToLocal(src.localToWorld(new THREE.Vector3(q[0], q[1], q[2]))),
-      n: q.length > 5 ? new THREE.Vector3(q[3], q[4], q[5]).normalize() : Z.clone(),
+      n: (q.length > 5 ? new THREE.Vector3(q[3], q[4], q[5]) : Z.clone()).transformDirection(src.matrixWorld).transformDirection(toLocal),
     })) };
   }
   const w = Math.max(box.max.x - box.min.x, 0.2), h = Math.max(box.max.y - box.min.y, 0.1), mid = (box.min.x + box.max.x) / 2;
   const r = clamp(0.1 * Math.min(w, h * 1.4) + 0.025, 0.06, 0.13), gap = r * 1.12;
-  const toLocal = m4.copy(g.matrixWorld).invert();
   let best: Spot[] | null = null, bestScore = -1e9;
   search: for (const fy of [0.6, 0.48, 0.72, 0.36]) for (const fx of [0, -0.16, 0.16, -0.3, 0.3]) {
     const cx = mid + fx * w, y = box.min.y + fy * h, hits: THREE.Intersection[] = [];
     for (const s of [-1, 1]) {
       ray.set(v1.set(cx + s * gap, y, box.max.z + 1), BACK);
-      const hit = ray.intersectObject(g, true)[0];
+      const hit = ray.intersectObject(scope, true)[0];
       if (hit && hit.face) hits.push(hit);
     }
     if (hits.length < 2) continue;
@@ -71,10 +71,11 @@ function findSpots(g: THREE.Object3D, box: THREE.Box3): { r: number; spots: Spot
 
 /**
  * Stick two eyes on item `g`. They are added to `parent` (the item's unscaled holder), not to the item itself,
- * so squashing the item moves them without flattening them. `box` is the item's bounding box in world space.
+ * so squashing the item moves them without flattening them. `box` is the bounding box in world space of the
+ * part that gets the eyes: `scope`, which is the whole item unless several copies share one plate.
  */
-export function createEyes(parent: THREE.Object3D, g: THREE.Object3D, box: THREE.Box3) {
-  const { r, spots } = findSpots(g, box);
+export function createEyes(parent: THREE.Object3D, g: THREE.Object3D, box: THREE.Box3, scope: THREE.Object3D = g) {
+  const { r, spots } = findSpots(g, box, scope);
   const eyes: Eye[] = spots.map((s, i) => {
     const e = makeEye();
     parent.add(e.root);
