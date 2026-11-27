@@ -7,10 +7,12 @@
 import * as THREE from "three";
 import { sound } from "./audio";
 import { createPressCam } from "./camera";
+import { AD, canFreeUpgrade, canInterstitial, clearBonus, goldMul, newAdState, noteAd, noteFreeUpgrade, speedMul, startGolden, tickGolden } from "./adrules";
+import { createAdUi } from "./adui";
 import { createEffects, crumple } from "./effects";
 import {
-  CRATE, DAILY, ITEMS, ZONES, buy, collectAway, crateGold, dailyFor, dateKey, deserialize, isFound, nextSpawn, openNext, recordBreak,
-  resists, reward, serialize, speed, zoneItems, type ItemDef, type Progress, type Spawn, type UpgradeKey,
+  CRATE, DAILY, ITEMS, ZONES, buy, collectAway, cost, crateGold, dailyFor, dateKey, deserialize, grantLevel, isFound, maxLevel, nextPrice, nextSpawn, openNext, recordBreak,
+  clearSeconds, pace, resists, reward, serialize, speed, swapSeconds, zoneItems, type ItemDef, type Progress, type Spawn, type UpgradeKey,
 } from "./economy";
 import { createEyes, type Eyes, type Mood } from "./eyes";
 import { createHud, type Badge } from "./hud";
@@ -18,7 +20,7 @@ import { getLang, short, t, worldName, zoneName, type TextKey } from "./i18n";
 import { createIconBaker } from "./icons";
 import { BUILDERS } from "./items";
 import { createJuice } from "./juice";
-import { onVisibilityChange, storage, vibrate } from "./platform";
+import { ads, onVisibilityChange, storage, vibrate } from "./platform";
 import { M, REST, SHARED, buildWorld, createRenderer } from "./scene";
 
 const SAVE_KEY = "hydraulic-press-v1";
@@ -60,7 +62,7 @@ export function startGame(stage: HTMLElement) {
     stage.innerHTML = `<p class="err">${t("noGL")}</p>`;
     throw e;
   }
-  const { scene, press, setTier, follow } = buildWorld(renderer);
+  const { scene, press, setTier, setGolden, follow } = buildWorld(renderer);
   const fx = createEffects(scene);
   const icons = createIconBaker(renderer, scene.environment);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
@@ -91,24 +93,113 @@ export function startGame(stage: HTMLElement) {
   const hud = createHud({
     onFirstGesture: () => sound.init(),
     onBuy(key: UpgradeKey) {
-      if (!buy(P, key)) return false;
+      if (paused || !buy(P, key)) return false;
+      lastBuyAt = nowS();
       save(); hud.refresh(P); sound.upgrade();
       return true;
     },
     onNext() {
+      if (paused) return false;                               // an ad is playing
+      if (P.bonus > 0) { openClearCard(); return false; }     // the bonus of this zone is still waiting
       const r = openNext(P);
       if (!r) return false;
-      save(); look(); warmZone(); sound.upgrade();
-      hud.toast((r.newCycle ? worldName(P.cycle) + " " : "") + zoneName(r.zone) + " " + t("zoneOpen"), true);
-      juice.confetti(innerWidth / 2, innerHeight * 0.34, 50);
-      hud.refresh(P);
+      save(); warmZone(); hud.refresh(P);
+      const arrive = () => {
+        look(); sound.upgrade();
+        hud.toast((r.newCycle ? worldName(P.cycle) + " " : "") + zoneName(r.zone) + " " + t("zoneOpen"), true);
+        juice.confetti(innerWidth / 2, innerHeight * 0.34, 50);
+        if (!reviewMode) adui.offerGolden();
+      };
+      // the one place an interstitial may show: between two zones, with the press idle, and only if no ad ran recently
+      if (!reviewMode && !holding && phase === "ready" && ads.usable() && canInterstitial(adState, nowS())) {
+        noteAd(adState, nowS());
+        paused = true; adui.busy(true); sound.suspend();
+        ads.interstitial("zone-open").then(() => {
+          noteAd(adState, nowS()); // the gap counts from the end of the ad
+          paused = false; adui.busy(false); last = performance.now();
+          if (running) sound.resume();
+          adsGone(); arrive();
+        });
+      } else arrive();
       return true;
     },
-    canPull: () => !holding && phase === "ready",
+    // not right after a purchase: the button must never turn into an ad button under the finger
+    // and only on one button at a time (the cheaper upgrade), so the row never turns into a wall of ads
+    freeOk: (key) => !reviewMode && ads.usable() && P[key] < maxLevel[key] && canFreeUpgrade(adState, nowS()) && nowS() - lastBuyAt > 2
+      && key === (P.spd < maxLevel.spd && cost.spd(P) <= cost.inc(P) ? "spd" : "inc"),
+    async onFree(key) {
+      if (!(await watch("free-upgrade"))) return;
+      if (grantLevel(P, key)) { noteFreeUpgrade(adState, nowS()); save(); hud.refresh(P); sound.upgrade(); }
+    },
+    canPull: () => !holding && phase === "ready" && !paused && !adui.resultOpen(),
     onPull(mul) { holding = true; slamMul = mul; sound.lever(true); cam.toItem(cur.w, cur.h); },
-    onLangChange() { hud.applyLang(P); },
+    onLangChange() { hud.applyLang(P); adui.applyLang(); },
     icon: (def, cycle) => icons.bake(def, cycle),
   });
+  // ---- ads: always the player's choice, never in the way (rules in adrules.ts, SDK in platform.ts) ----
+  const nowS = () => performance.now() / 1000;
+  const adState = newAdState(nowS());
+  let paused = false;       // an ad is on screen: the game and its sound wait
+  let crateGain = 0;        // what the last delivery box paid (an ad can pay it once more)
+  let lastBuyAt = -Infinity;
+  /** Zone clear: the bonus (kept in the save until it is claimed), plain or tripled by an ad. */
+  const openClearCard = () => { if (P.bonus > 0 && !adui.resultOpen()) adui.openResult(zoneName(P.zone) + " " + t("cleared"), P.bonus); };
+  /** Gold arrives as coins flying from (x, y) to the counter; the number rises as they land. */
+  function payGold(gain: number, x: number, y: number, n: number) {
+    if (gain <= 0) return;
+    if (reviewMode) { juice.coins(x, y, hud.moneyTarget(), n, () => {}); return; }
+    P.money += gain;
+    hud.holdGold(gain);
+    let left = gain;
+    juice.coins(x, y, hud.moneyTarget(), n, (i) => {
+      const part = i === n - 1 ? left : Math.min(left, Math.floor(gain / n));
+      left -= part;
+      hud.landGold(part);
+    });
+    save(); hud.refresh(P);
+  }
+  const adsGone = () => { if (!ads.usable()) { adui.hideAds(); hud.refresh(P); } };
+  /** Play a rewarded ad. Call it straight from a tap. True only if it was watched to the end. */
+  async function watch(placement: string): Promise<boolean> {
+    if (paused || ads.busy()) return false;
+    paused = true; adui.busy(true); sound.suspend();
+    const out = await ads.rewarded(placement);
+    paused = false; adui.busy(false); last = performance.now();
+    if (running) sound.resume();
+    if (out !== "unavailable") noteAd(adState, nowS());
+    if (out === "rewarded") return true;
+    hud.toast(t(out === "dismissed" ? "adFull" : "adNone"));
+    adsGone();
+    return false;
+  }
+  const adui = createAdUi({
+    onClaim() {
+      const b = P.bonus; P.bonus = 0;
+      adui.closeResult();
+      payGold(b, innerWidth / 2, innerHeight / 2, 10);
+    },
+    async onTriple() {
+      if (!(await watch("zone-clear-x3"))) return; // the plain Claim button is still there
+      const b = P.bonus * AD.clearAdMul; P.bonus = 0;
+      adui.closeResult();
+      payGold(b, innerWidth / 2, innerHeight / 2, 16);
+      juice.confetti(innerWidth / 2, innerHeight / 2, 40);
+    },
+    async onGolden() {
+      adui.hideGoldenOffer();
+      if (!(await watch("golden-press"))) return;
+      startGolden(adState);
+      sound.upgrade();
+      juice.confetti(innerWidth / 2, innerHeight * 0.4, 30);
+    },
+    async onCrate() {
+      adui.hideCrate();
+      const g = crateGain; crateGain = 0;
+      if (g <= 0 || !(await watch("crate-x2"))) return;
+      payGold(g * (AD.crateAdMul - 1), innerWidth / 2, innerHeight / 2, 10);
+    },
+  });
+
 
   const big = (s: Spawn) => !!s.def.boss || s.kind === "daily";
   // mostly the colour of the item itself, with a lighter tint of it for highlights (no plain white balls)
@@ -279,24 +370,19 @@ export function startGame(stage: HTMLElement) {
     let gain = 0, jackpot = false;
     if (s.kind === "crate") { const c = crateGold(P); gain = c.gold; jackpot = c.jackpot; }
     else gain = reward(P, s);
+    gain *= goldMul(adState); // golden press
     const showy = big(s) || jackpot;
-    if (!reviewMode) P.money += gain;
     sound.coins(showy);
     if (!resists(s.def)) vibrate(20);
-    // the gold flies to the counter as coins; the number goes up as they land
-    const at = screenOf(0, 0.35), n = showy ? 14 : 6;
-    let left = gain;
-    if (!reviewMode) hud.holdGold(gain);
-    juice.coins(at.x, at.y, hud.moneyTarget(), n, (i) => {
-      const part = i === n - 1 ? left : Math.min(left, Math.floor(gain / n));
-      left -= part;
-      if (!reviewMode) hud.landGold(part);
-    });
+    const at = screenOf(0, 0.35);
+    payGold(gain, at.x, at.y, showy ? 14 : 6);
     setTimeout(() => hud.popup("+" + short(gain), at.x, at.y - 46, showy), 60);
     if (jackpot) hud.toast(t("jackpot"), true);
+    if (s.kind === "crate" && !reviewMode) { crateGain = gain; adui.offerCrate(at.x, at.y + 40); }
     if (!reviewMode) {
       const res = recordBreak(P, s);
-      if (res.cleared) { hud.toast(zoneName(P.zone) + " " + t("cleared"), true); juice.confetti(innerWidth / 2, innerHeight * 0.34, 60); }
+      // zone finished: a bonus waits in the result card (it opens once the mess is cleared away)
+      if (res.cleared) { P.bonus = clearBonus(nextPrice(P)); juice.confetti(innerWidth / 2, innerHeight * 0.34, 60); }
       // a newly found item: its picture flies into the collection book
       if (res.firstTime) setTimeout(() => juice.flyIcon(icons.bake(s.def), at.x, at.y, hud.dexTarget(), () => hud.bumpDex()), 380);
     }
@@ -309,6 +395,7 @@ export function startGame(stage: HTMLElement) {
     cur = spawn(next(old.s.def.id), 3.4);
     show(cur);
     cam.home();
+    openClearCard();
     save();
   }
 
@@ -317,27 +404,37 @@ export function startGame(stage: HTMLElement) {
   cur = spawn(next());
   show(cur);
   hud.applyLang(P);
+  adui.applyLang();
   sound.preload();
   warmZone();
-  if (arrived > 0) setTimeout(() => hud.toast("×" + arrived + " " + t("cratesArrived"), true), 600);
+  if (reviewMode) adui.hideAds(); // art review pages never offer ads
+  if (arrived > 0) setTimeout(() => { hud.toast("×" + arrived + " " + t("cratesArrived"), true); adui.offerGolden(); }, 600);
+  if (P.bonus > 0) setTimeout(openClearCard, 900); // a bonus left unclaimed last time
   save();
 
-  let running = true;
+  let running = true, rafId = 0;
   let last = performance.now();
   onVisibilityChange((visible) => {
     running = visible;
     if (visible) {
       const add = reviewMode ? 0 : collectAway(P, Date.now());
-      if (add > 0) hud.toast("×" + add + " " + t("cratesArrived"), true);
-      last = performance.now(); sound.resume(); requestAnimationFrame(frame);
+      if (add > 0) { hud.toast("×" + add + " " + t("cratesArrived"), true); adui.offerGolden(); }
+      last = performance.now();
+      if (!paused) sound.resume(); // an ad may still be playing
+      cancelAnimationFrame(rafId); rafId = requestAnimationFrame(frame); // never two loops
     } else { save(); sound.suspend(); }
   });
   setInterval(() => { if (running) save(); }, 20000); // keeps lastSeen fresh for delivery boxes
 
   function frame(now: number) {
     if (!running) return;
-    requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frame);
+    if (paused) { last = now; return; } // an ad is on screen
     const rdt = Math.min(0.05, (now - last) / 1000); last = now;
+    // pc: how fast the machine works around the crush (Speed upgrade, golden press). The crush itself is never rushed.
+    if (!adui.resultOpen()) tickGolden(adState, rdt); // the golden minute only runs while the player can play
+    const boost = speedMul(adState), pressSpeed = speed(P) * boost, pc = pace(P) * boost;
+    adui.golden(adState.golden); setGolden(adState.golden > 0);
     let dt = rdt;
     if (hitstop > 0) { hitstop -= rdt; dt = rdt * 0.04; }
     else if (slowmo > 0) { slowmo -= rdt; dt = rdt * 0.35; }
@@ -347,7 +444,7 @@ export function startGame(stage: HTMLElement) {
     if (phase === "ready") {
       if (holding) {
         if (!contact) {
-          headY = Math.max(o.h, headY - speed(P) * slamMul * dt);
+          headY = Math.max(o.h, headY - pressSpeed * slamMul * dt);
           if (!reduceMotion) o.slot.position.x = rand(-0.006, 0.006); // it sees the press coming and trembles
           if (headY <= o.h + 1e-4) onContact(o);
         } else {
@@ -362,17 +459,17 @@ export function startGame(stage: HTMLElement) {
           if (o.g.visible) headY = o.h * o.sy; // the head rides the top of whatever is left
           hud.meter(Math.min(1, (o.hit + o.t) / hits));
         }
-      } else headY = Math.min(REST, headY + (2.2 + speed(P)) * dt);
+      } else headY = Math.min(REST, headY + (2.2 + pressSpeed) * dt);
     } else if (phase === "broken") {
       phaseT += dt;
       const top = o.g.visible ? o.h * o.sy : 0;
       if (phaseT < (o.g.visible ? 0.35 : 0.5)) headY = Math.max(top, headY - 9 * dt); // follow through, then lift
-      else headY = Math.min(REST, headY + 6 * dt);
-      if (phaseT > (big(o.s) ? 1.6 : 1.0)) startSwap();
+      else headY = Math.min(REST, headY + 6 * pc * dt);
+      if (phaseT > clearSeconds(pc, big(o.s))) startSwap();
     } else {
       phaseT += dt;
-      headY = Math.min(REST, headY + 6 * dt);
-      const tt = clamp(phaseT / 0.55, 0, 1);
+      headY = Math.min(REST, headY + 6 * pc * dt);
+      const tt = clamp(phaseT / swapSeconds(pc), 0, 1);
       old!.slot.position.x = -3.8 * tt * tt;                 // what is left gets swept off
       cur.slot.position.x = 3.4 * (1 - tt) * (1 - tt);       // the next one hops in: one arc, then a small bounce
       cur.slot.position.y = tt < 0.72 ? 0.42 * Math.sin((tt / 0.72) * Math.PI) : 0.1 * Math.sin(((tt - 0.72) / 0.28) * Math.PI);
@@ -437,5 +534,5 @@ export function startGame(stage: HTMLElement) {
     document.body.appendChild(wrap);
     bigIcons.dispose();
   }
-  requestAnimationFrame(frame);
+  rafId = requestAnimationFrame(frame);
 }

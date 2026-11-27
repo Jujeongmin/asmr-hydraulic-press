@@ -22,6 +22,8 @@ export type HudHandlers = {
   onNext: () => boolean;                 // open the next zone; true if opened
   onFirstGesture: () => void;            // unlock audio
   onLangChange: () => void;
+  freeOk: (key: UpgradeKey) => boolean;  // a watched ad may give this upgrade for free right now
+  onFree: (key: UpgradeKey) => void;
   icon: (def: ItemDef, cycle: number) => string; // data URL
 };
 
@@ -68,7 +70,11 @@ export function createHud(h: HudHandlers) {
   for (const [k, key] of rows) {
     const b = $("up" + k);
     b.addEventListener("pointerdown", (e) => { e.stopPropagation(); h.onFirstGesture(); });
-    b.addEventListener("click", (e) => { e.stopPropagation(); if (h.onBuy(key) && tutStep === "upgrade") finishTutorial(2); });
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (b.classList.contains("free")) { h.onFree(key); return; }
+      if (h.onBuy(key) && tutStep === "upgrade") finishTutorial(2);
+    });
   }
   el.next.addEventListener("pointerdown", (e) => { e.stopPropagation(); h.onFirstGesture(); });
   el.next.addEventListener("click", (e) => { e.stopPropagation(); h.onNext(); });
@@ -119,6 +125,7 @@ export function createHud(h: HudHandlers) {
   el.lever.addEventListener("keydown", (e) => { if (e.code === "Enter") { h.onFirstGesture(); pull(1.3, true); } });
   addEventListener("keydown", (e) => {
     if (!el.sheet.hidden || !el.book.hidden) { if (e.code === "Escape") { el.sheet.hidden = true; el.book.hidden = true; } return; }
+    if (!$("result").hidden) return; // the zone-clear card has the keyboard (Space presses its focused button)
     if (e.code === "Space" || e.code === "ArrowDown") { h.onFirstGesture(); pull(1.4, true); e.preventDefault(); }
   });
 
@@ -209,8 +216,12 @@ export function createHud(h: HudHandlers) {
         $("lv" + k).textContent = "Lv." + p[key];
         const maxed = p[key] >= maxLevel[key];
         const c = cost[key](p);
-        $("c" + k).textContent = maxed ? t("max") : short(c);
-        ($("up" + k) as HTMLButtonElement).disabled = maxed || p.money < c;
+        // short of gold: now and then the button offers the level for a watched ad instead
+        const free = tutDone >= 2 && !maxed && p.money < c && h.freeOk(key); // never while the tutorial points here
+        const btn = $("up" + k) as HTMLButtonElement;
+        btn.classList.toggle("free", free);
+        $("c" + k).textContent = maxed ? t("max") : free ? t("ad") + " · " + t("free") : short(c);
+        btn.disabled = maxed || (p.money < c && !free);
       }
       // next zone: locked until the zone's finale is crushed, then it shows its price
       const cleared = zoneCleared(p);

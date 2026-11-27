@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@agent8/gameserver": "^2.0.1",
+    "@verse8/ads": "^0.5.1",
     "three": "^0.160.0"
   },
   "devDependencies": {

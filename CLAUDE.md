@@ -26,7 +26,14 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   items are welcome. No real brands or characters.
 - Reasons to come back, without attendance rewards: collection silhouettes, a daily special, delivery boxes
   earned while away (1 per hour, up to 8).
-- The catalogue is meant to grow to 200+ items (currently 50 + 8 daily). Add zones of 10 as new files in `src/items/`.
+- The catalogue has 200 items in 20 zones plus 9 daily specials; every item has its own recorded clip
+  (`public/sfx/crush-<id>.mp3`). New zones: a file in `src/items/`, rows in `economy.ts`, names in `i18n.ts`.
+- Speed upgrade: 20 levels; it speeds up everything around the crush (travel, lift, clearing, next item), never
+  the crush itself. It must stay worth buying (tested in `economy.test.ts`).
+- Ads (rules in `src/adrules.ts`): rewarded ads are always opt-in, labelled AD, and never block play: zone-clear
+  bonus x3, golden press (60 s of x3 gold, faster press), a free upgrade level when gold is short, delivery box
+  x2. One interstitial slot only: when the next zone opens, never in the first 2 minutes, 3 minutes after any ad.
+  Checked against the Verse8 ads docs and the YouTube Playables monetization requirements (2026-11-27).
 - English by default, Korean in Settings. Do not show material words (soft/hard) or weights in the UI.
 
 ## Deploy
@@ -64,6 +71,8 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 - `src/camera.ts` the press cam: wide shot at rest, pushes in and drifts round the item, kicks on impact.
 - `src/eyes.ts` googly eyes: placed by a ray from the front (or `kit.eyesAt` spots), moods, pop-off.
 - `src/juice.ts` DOM effects over the 3D view: flying coins, lens splats, flash, rays, comic words, confetti.
+- `src/adrules.ts` pure ad rules (tested); `src/adui.ts` result card, golden press offer, crate button;
+  the SDK call itself lives in `src/platform.ts` (`ads`). `?ads=mock` on the dev server pretends ads were watched.
 - `src/audio.ts` recorded clips only: lazy loading with a small LRU, motor loop, tension loops.
 - `src/items/kit.ts` model helpers and code-drawn textures; `src/items/<zone>.ts` one file per zone; `index.ts` merges them.
 - `src/scene.ts` renderer, press model, per-zone studio colours (sky dome + fog), shared caches (never disposed).

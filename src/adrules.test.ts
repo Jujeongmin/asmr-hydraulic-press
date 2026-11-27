@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { AD, canFreeUpgrade, canInterstitial, clearBonus, goldMul, newAdState, noteAd, noteFreeUpgrade, speedMul, startGolden, tickGolden } from "./adrules";
+import { grantLevel, maxLevel, newProgress, SPD_MAX } from "./economy";
+
+describe("interstitials", () => {
+  it("never in the first two minutes", () => {
+    const s = newAdState(50); // the session clock does not start at zero
+    expect(canInterstitial(s, 50 + AD.firstInterstitialAfter - 1)).toBe(false);
+    expect(canInterstitial(s, 50 + AD.firstInterstitialAfter)).toBe(true);
+  });
+  it("keeps three minutes after any ad, rewarded ones included", () => {
+    const s = newAdState(0);
+    noteAd(s, 300);
+    expect(canInterstitial(s, 300 + AD.gap - 1)).toBe(false);
+    expect(canInterstitial(s, 300 + AD.gap)).toBe(true);
+  });
+});
+
+describe("rewarded", () => {
+  it("golden press: triple gold and a faster press for a minute, stacking when watched again", () => {
+    const s = newAdState(0);
+    expect(goldMul(s)).toBe(1);
+    startGolden(s);
+    tickGolden(s, AD.goldenSeconds - 1);
+    expect(goldMul(s)).toBe(AD.goldenGold);
+    expect(speedMul(s)).toBe(AD.goldenSpeed);
+    tickGolden(s, 5); // only play time is passed in, so an ad or a hidden tab never eats the minute
+    expect(goldMul(s)).toBe(1);
+    expect(s.golden).toBe(0);
+    startGolden(s); startGolden(s);
+    expect(s.golden).toBe(2 * AD.goldenSeconds);
+  });
+  it("a free level stops at the cap", () => {
+    const p = newProgress();
+    expect(grantLevel(p, "inc")).toBe(true);
+    expect(p.inc).toBe(2);
+    p.spd = SPD_MAX;
+    expect(grantLevel(p, "spd")).toBe(false);
+    expect(p.spd).toBe(maxLevel.spd);
+  });
+  it("free upgrade has a cooldown", () => {
+    const s = newAdState(0);
+    expect(canFreeUpgrade(s, AD.firstFreeUpgradeAfter - 1)).toBe(false); // not in the first minute and a half
+    expect(canFreeUpgrade(s, AD.firstFreeUpgradeAfter)).toBe(true);
+    noteFreeUpgrade(s, 100);
+    expect(canFreeUpgrade(s, 100 + AD.freeUpgradeGap - 1)).toBe(false);
+    expect(canFreeUpgrade(s, 100 + AD.freeUpgradeGap)).toBe(true);
+  });
+  it("zone-clear bonus is a fifth of the next price, at least 1", () => {
+    expect(clearBonus(1000)).toBe(200);
+    expect(clearBonus(1)).toBe(1);
+  });
+});

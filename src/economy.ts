@@ -125,7 +125,7 @@ export const ITEMS: ItemDef[] = [
   I("gumballs", 7, "hard", 0.5, "Gumballs", "풍선껌 볼", "crush-gumballs", K),
   I("jellybeans", 7, "hard", 0.6, "Jelly Bean Jar", "젤리빈 병", "crush-jellybeans", G),
   I("candyapple", 7, "hard", 0.6, "Candy Apple", "사과 사탕", "crush-candyapple", { juice: 0xff3b3b, ...G }),
-  I("rockcandy", 7, "hard", 0.5, "Rock Candy", "얼음 사탕", "crush-rockcandy", G),
+  I("tanghulu", 7, "hard", 0.45, "Tanghulu", "탕후루", "crush-tanghulu", { juice: 0xff2d55, ...G }),
   I("caramel", 7, "soft", 1.5, "Caramels", "캐러멜", "crush-caramel", { juice: 0xc8791a }),
   I("gumballmachine", 7, "hard", 1.0, "Gumball Machine", "껌볼 기계", "crush-gumballmachine", { boss: true, ...G }),
   // 8 Bath Time: soap, foam and bottles
@@ -274,6 +274,7 @@ export const DAILY: ItemDef[] = [
   I("rainbow", -1, "soft", 1.3, "Rainbow Squishy", "무지개 말랑이", "crush-rainbow-squishy"),
   I("snowman", -1, "soft", 1.2, "Snowman", "눈사람", "crush-snow", { juice: 0xffffff }),
   I("melon", -1, "liquid", 0.7, "Watermelon", "수박", "crush-watermelon", { juice: 0xe8344a, burst: true, strain: "wet" }),
+  I("rockcandy", -1, "hard", 0.5, "Rock Candy", "얼음 사탕", "crush-rockcandy", G),
 ];
 export const CRATE: ItemDef = I("crate", -1, "soft", 1.1, "Delivery Box", "택배 상자", "crush-cardboard");
 
@@ -291,22 +292,39 @@ export type Progress = {
   crates: number;            // delivery boxes waiting
   lastSeen: number;          // ms timestamp, for delivery boxes
   spawns: number;            // items spawned, to space out the daily item
+  bonus: number;             // zone-clear bonus gold not yet claimed (survives a reload)
 };
 export type UpgradeKey = "spd" | "inc";
 
-export const SPD_MAX = 8;
+export const SPD_MAX = 20;
 export const CRATE_HOURS_MAX = 8;
 export const DAILY_EVERY = 6; // the daily item shows up every 6th spawn until crushed
 
-/** Press travel speed only. The crush itself always keeps the item's natural pace. */
-export const speed = (p: Progress) => 1.5 * Math.pow(1.12, p.spd - 1);
+/**
+ * How fast the machine works around the crush: travel down, lifting, clearing the mess away, bringing the next
+ * item. Each Speed level adds 6%. The crush itself always keeps the natural pace of the item.
+ */
+export const pace = (p: Progress) => Math.pow(1.06, p.spd - 1);
+export const speed = (p: Progress) => 1.5 * pace(p);
+/** Seconds the result stays on the plate before it is cleared away (finales stay longer). */
+export const clearSeconds = (pc: number, finale: boolean) => Math.max(finale ? 0.8 : 0.55, (finale ? 1.6 : 1.0) / pc);
+/** Seconds for the old item to leave and the next to hop in. */
+export const swapSeconds = (pc: number) => Math.max(0.28, 0.55 / pc);
+/** Rough length of one whole cycle for an item that takes `crush` seconds (for balance checks). */
+export const cycleSeconds = (p: Progress, crush: number) => 2 / (speed(p) * 1.3) + crush + clearSeconds(pace(p), false) + swapSeconds(pace(p));
 export const incomeMul = (p: Progress) => 1 + 0.15 * (p.inc - 1);
 export const cost: Record<UpgradeKey, (p: Progress) => number> = {
-  spd: (p) => Math.round(15 * Math.pow(1.7, p.spd - 1)),
+  spd: (p) => Math.round(15 * Math.pow(1.5, p.spd - 1)),
   inc: (p) => Math.round(25 * Math.pow(1.45, p.inc - 1)),
 };
 export const maxLevel: Record<UpgradeKey, number> = { spd: SPD_MAX, inc: Infinity };
 export const canBuy = (p: Progress, key: UpgradeKey) => p[key] < maxLevel[key] && p.money >= cost[key](p);
+/** One level for free (the reward for a watched ad). */
+export function grantLevel(p: Progress, key: UpgradeKey): boolean {
+  if (p[key] >= maxLevel[key]) return false;
+  p[key]++;
+  return true;
+}
 export function buy(p: Progress, key: UpgradeKey): boolean {
   if (!canBuy(p, key)) return false;
   p.money -= cost[key](p);
@@ -409,7 +427,7 @@ export function collectAway(p: Progress, nowMs: number): number {
 }
 
 export const newProgress = (): Progress => ({
-  money: 0, spd: 1, inc: 1, zone: 0, cycle: 0, found: new Set(), daily: "", crates: 0, lastSeen: 0, spawns: 0,
+  money: 0, spd: 1, inc: 1, zone: 0, cycle: 0, found: new Set(), daily: "", crates: 0, lastSeen: 0, spawns: 0, bonus: 0,
 });
 
 export function serialize(p: Progress): string {
@@ -429,6 +447,7 @@ export function deserialize(raw: string | null): Progress {
     p.crates = Math.min(CRATE_HOURS_MAX, Math.floor(num(d.crates, 0)));
     p.lastSeen = num(d.lastSeen, 0);
     p.spawns = Math.floor(num(d.spawns, 0));
+    p.bonus = Math.floor(num(d.bonus, 0));
     p.daily = typeof d.daily === "string" ? d.daily : "";
     if (Array.isArray(d.found)) {
       for (const k of d.found) {

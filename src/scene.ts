@@ -165,11 +165,20 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
   };
 
   /** The press frame and the studio change colour with every zone, so progress is visible at a glance. */
-  const setTier = (tier: number) => {
-    const s = STAGES[tier % STAGES.length];
-    paint.color.setHex(s.press);
-    const metal = s.press === GOLD_PRESS; // the gold one looks like metal
+  let tierNow = 0, golden = false;
+  const paintPress = () => {
+    const c = golden ? GOLD_PRESS : STAGES[tierNow % STAGES.length].press;
+    paint.color.setHex(c);
+    const metal = c === GOLD_PRESS; // the gold one looks like metal
     paint.metalness = metal ? 0.8 : 0.25; paint.roughness = metal ? 0.3 : 0.45;
+    paint.emissive.setHex(golden ? 0x6a4300 : 0x000000);
+  };
+  /** Golden press (a rewarded-ad boost): the frame turns to glowing gold until it ends. */
+  const setGolden = (on: boolean) => { if (golden !== on) { golden = on; paintPress(); } };
+  const setTier = (tier: number) => {
+    tierNow = tier;
+    const s = STAGES[tier % STAGES.length];
+    paintPress();
     floorMat.color.setHex(s.floor);
     fog.color.set(s.bottom);
     hemi.groundColor.setHex(s.floor).lerp(new THREE.Color(0xffffff), 0.3);
@@ -191,7 +200,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
     spot.intensity = 1.5 * closeness;
   };
   const machine: Press = { head, place };
-  return { scene, press: machine, setTier, follow };
+  return { scene, press: machine, setTier, setGolden, follow };
 }
 
 /** Fit the whole press in view for any aspect (portrait or landscape). */

@@ -17,7 +17,7 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 const FOV = 40;
 const HOME_Y = 1.45;   // the wide shot looks at the middle of the press
-const NEAR = 2.3;      // never closer than this to the item
+const NEAR = 4;        // never closer than this to the item
 
 /** `calm` (reduced motion): the camera stays on the wide shot and only shakes a little. */
 export function createPressCam(camera: THREE.PerspectiveCamera, calm: boolean) {
@@ -65,7 +65,7 @@ export function createPressCam(camera: THREE.PerspectiveCamera, calm: boolean) {
     track(p: number, top: number, wide: number) {
       if (mode !== "item") return;
       fy.goal = Math.max(0.2, top * 0.5 + 0.08);
-      dist.goal = fit(wide * 1.15 + 0.45, top + 0.9);
+      dist.goal = fit(wide * 1.6 + 1.0, top + 3.0); // a medium shot: the item, the head above it and the plate around it
       az.goal = side * (0.32 + 0.45 * p);
       el.goal = 0.15 + 0.05 * p;
       fov.goal = FOV - 4 * p;

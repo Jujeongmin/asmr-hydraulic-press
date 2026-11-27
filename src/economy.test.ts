@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CRATE, CRATE_HOURS_MAX, DAILY, DAILY_EVERY, ITEMS, PER_ZONE, ZONES, buy, canOpenNext, collectAway, cost, crateGold, dailyFor, dateKey,
-  deserialize, foundKey, itemValue, newProgress, nextPrice, nextSpawn, openNext, recordBreak, resists, serialize, zoneCleared, zoneItems,
+  cycleSeconds, deserialize, foundKey, itemValue, SPD_MAX, newProgress, nextPrice, nextSpawn, openNext, recordBreak, resists, serialize, zoneCleared, zoneItems,
   type Progress,
 } from "./economy";
 import { BUILDERS } from "./items";
@@ -71,6 +71,13 @@ describe("progression", () => {
     expect(openNext(p)).toEqual({ zone: 0, newCycle: true });
     expect(p.cycle).toBe(1);
     expect(nextSpawn(p).cycle).toBe(1);
+  });
+  it("the Speed upgrade is worth buying: a maxed machine gets through items much faster", () => {
+    const slow = newProgress(), fast = newProgress(); fast.spd = SPD_MAX;
+    expect(cycleSeconds(fast, 1) / cycleSeconds(slow, 1)).toBeLessThan(0.65);       // a 1 second crush: at least 1.5x the items
+    expect(cycleSeconds(fast, 1)).toBeGreaterThan(1 + 0.5);                          // but never faster than the crush itself
+    const step = newProgress(); step.spd = 2;
+    expect(cycleSeconds(step, 1)).toBeLessThan(cycleSeconds(slow, 1));               // every level is felt
   });
   it("buys an upgrade only with enough gold", () => {
     const p = newProgress();

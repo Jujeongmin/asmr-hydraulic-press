@@ -56,7 +56,7 @@
 
     <div class="ui top">
       <div class="bar">
-        <div class="money"><span id="money">0</span><small id="coinLbl">gold</small></div>
+        <div class="money"><span id="money">0</span><small id="coinLbl">gold</small><span class="golden" id="golden" hidden>×3 <b id="goldenT">60</b></span></div>
         <div class="right">
           <button class="dex" id="dexBtn" type="button"><span id="dexLbl">Collection</span> <b id="dex">0</b> / <span id="dexMax">50</span></button>
           <button class="gear" id="gear" type="button" aria-label="Settings">
@@ -101,6 +101,20 @@
         <button class="up next" id="nextBtn" type="button" disabled><span class="t" id="tNext">Next</span><span class="l">▶</span><span class="c" id="nextSub">0/10</span></button>
       </div>
     </div>
+
+    <!-- zone clear: bonus gold; an optional ad triples it (the plain button always works) -->
+    <div class="sheet" id="result" hidden>
+      <div class="card result" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+        <div class="result-title" id="resultTitle"></div>
+        <div class="result-sub" id="resultSub"></div>
+        <div class="result-gold"><i class="coin-ico"></i> +<span id="resultGold">0</span></div>
+        <button class="up ad" id="resultAd" type="button"><span class="t"><i class="adtag" data-ad>AD</i>×3</span><span class="c" id="resultAdGold"></span></button>
+        <button class="plain" id="resultClaim" type="button">Claim</button>
+      </div>
+    </div>
+    <!-- rewarded-ad offers that come and go: golden press, double delivery box -->
+    <button class="offer" id="goldenOffer" type="button" hidden><i class="adtag" data-ad>AD</i><span id="goldenOfferT">Golden Press</span><small>×3 · 60s</small></button>
+    <button class="offer mini" id="crateAd" type="button" hidden><i class="adtag" data-ad>AD</i>×2</button>
 
     <div class="sheet" id="sheet" hidden>
       <div class="card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
