@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { sound } from "./audio";
 import { createEffects, crumple } from "./effects";
 import {
+  CRATE, DAILY, ITEMS,
   buy, collectAway, crateGold, deserialize, isFound, itemKg, nextSpawn, power, recordBreak, reward, serialize, speed,
   type Progress, type Spawn, type UpgradeKey,
 } from "./economy";
@@ -39,9 +40,16 @@ export function startGame(stage: HTMLElement) {
   const camTarget = new THREE.Vector3(0, 1.45, 0);
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // ?preview=<itemId> (optionally &cycle=N) shows one item over and over without touching the save.
+  const params = new URLSearchParams(location.search);
+  const previewDef = [...ITEMS, ...DAILY, CRATE].find((o) => o.id === params.get("preview"));
+  const previewCycle = Math.max(0, Number(params.get("cycle")) || 0);
+  const previewSpawn = (): Spawn => ({ def: previewDef!, cycle: previewCycle, hp: power(P) * 1.5, value: 1, kind: previewDef!.zone >= 0 ? "world" : "daily" });
+
   const P: Progress = deserialize(storage.get(SAVE_KEY));
-  const save = () => { P.lastSeen = Date.now(); storage.set(SAVE_KEY, serialize(P)); };
-  const arrived = collectAway(P, Date.now());
+  const save = () => { if (previewDef) return; P.lastSeen = Date.now(); storage.set(SAVE_KEY, serialize(P)); };
+  const arrived = previewDef ? 0 : collectAway(P, Date.now());
+  const next = (prevId?: string) => (previewDef ? previewSpawn() : nextSpawn(P, prevId));
 
   // ---- state ----
   let phase: "ready" | "broken" | "swap" = "ready";
@@ -158,14 +166,14 @@ export function startGame(stage: HTMLElement) {
     phase = "swap"; phaseT = 0;
     holding = false; // the next item needs a new lever pull
     old = cur;
-    cur = spawn(nextSpawn(P, old.s.def.id), 3.4);
+    cur = spawn(next(old.s.def.id), 3.4);
     show(cur);
     save();
   }
 
   // ---- boot ----
   setTier(Math.floor((P.pow - 1) / 10));
-  cur = spawn(nextSpawn(P));
+  cur = spawn(next());
   show(cur);
   hud.applyLang(P);
   sound.preload();
@@ -259,6 +267,6 @@ export function startGame(stage: HTMLElement) {
   }
   addEventListener("resize", resize);
   resize();
-  hud.startTutorial(P);
+  if (!previewDef) hud.startTutorial(P);
   requestAnimationFrame(frame);
 }

@@ -61,6 +61,52 @@ const starShape = (r1: number, r2: number, n = 5) => {
   return s;
 };
 
+// ---- soft-food helpers: rounded silhouettes + surface texture are what make food read as food ----
+
+/** Pillow-like cylinder: rounded top/bottom edges and a slight belly. Bottom sits at y = 0. */
+function pillowCyl(r: number, h: number, fillet: number, belly = 0.04, seg = 48) {
+  const pts: THREE.Vector2[] = [new THREE.Vector2(0, 0)];
+  const N = 8;
+  for (let i = 0; i <= N; i++) { const a = -Math.PI / 2 + (i / N) * (Math.PI / 2); pts.push(new THREE.Vector2(r - fillet + Math.cos(a) * fillet, fillet + Math.sin(a) * fillet)); }
+  for (let i = 1; i < 6; i++) { const t = i / 6; pts.push(new THREE.Vector2(r + Math.sin(t * Math.PI) * belly * r, fillet + t * (h - 2 * fillet))); }
+  for (let i = 0; i <= N; i++) { const a = (i / N) * (Math.PI / 2); pts.push(new THREE.Vector2(r - fillet + Math.cos(a) * fillet, h - fillet + Math.sin(a) * fillet)); }
+  pts.push(new THREE.Vector2(0, h));
+  return new THREE.LatheGeometry(pts, seg);
+}
+/** Soft dome that sags out at the bottom like a mochi resting on a plate. */
+function mochiDome(r: number, h: number, seg = 48) {
+  const pts: THREE.Vector2[] = [new THREE.Vector2(0, 0)];
+  const N = 22;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;                                       // 0 bottom -> 1 top
+    const a = t * Math.PI / 2;
+    const sag = Math.exp(-t * 7) * 0.12 * r;               // bulge near the plate
+    pts.push(new THREE.Vector2(Math.max(0.0001, Math.cos(a) * r + sag - (t < 0.06 ? (0.06 - t) * 1.5 * r : 0)), Math.sin(a) * h));
+  }
+  pts.push(new THREE.Vector2(0, h));
+  return new THREE.LatheGeometry(pts, seg);
+}
+/** Powdery speckle texture (rice flour, sugar dust). */
+const dustTex = (key: string, base: string, dots: string[], density = 1600) => canvasTex(key, 256, 256, (c, w, h) => {
+  c.fillStyle = base; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < density; i++) {
+    c.fillStyle = dots[i % dots.length]; c.globalAlpha = 0.25 + Math.random() * 0.5;
+    const s = 0.6 + Math.random() * 1.6; c.fillRect(Math.random() * w, Math.random() * h, s, s);
+  }
+  c.globalAlpha = 1;
+});
+/** Vertical colour fade (e.g. toasted edges, pink tint toward the top). */
+const fadeTex = (key: string, stops: [number, string][]) => canvasTex(key, 8, 256, (c, w, h) => {
+  const gr = c.createLinearGradient(0, h, 0, 0);
+  for (const [o, col] of stops) gr.addColorStop(o, col);
+  c.fillStyle = gr; c.fillRect(0, 0, w, h);
+  c.globalAlpha = 0.35;
+  for (let i = 0; i < 260; i++) { c.fillStyle = Math.random() < 0.5 ? "#ffffff" : "#e8dccf"; c.fillRect(Math.random() * w, Math.random() * h, 1, 1); }
+  c.globalAlpha = 1;
+});
+const softMat = (key: string, map: THREE.Texture, sheen = 0xffffff) =>
+  M(key, { map, roughness: 0.85, metalness: 0, sheen: 0.35, sheenColor: sheen, sheenRoughness: 0.8 }, Phys);
+
 const duck = (g: G) => {
   const y = mat("duck", 0xffcf1f, 0.35);
   S(g, 0.42, y, 0, 0.34, 0, 1.15, 0.8, 0.95);
@@ -79,8 +125,43 @@ export const BUILDERS: Record<string, (g: G) => void> = {
     C(g, 0.36, 0.36, 0.07, mat("caramel", 0x8a4b12, 0.15), 0, 0.53, 0);
     S(g, 0.08, mat("cherry", 0xd1102a, 0.2), 0, 0.64, 0);
   },
-  marshmallow(g) { C(g, 0.3, 0.3, 0.55, mat("mallow", 0xfff1f4, 0.95), 0, 0.275, 0, 28, 4); },
-  mochi(g) { S(g, 0.42, mat("mochi", 0xf7f2ec, 0.85), 0, 0.29, 0, 1.2, 0.7, 1.2); S(g, 0.12, mat("mochiFill", 0xb98ad8, 0.6), 0, 0.5, 0, 1.4, 0.25, 1.4); },
+  // Three fat pastel marshmallows, sugar-dusted, stacked a little crooked like a real pile.
+  marshmallow(g) {
+    const kinds: [string, string, string[]][] = [
+      ["mallowWhite", "#f7f1ea", ["#ffffff", "#e4dbd0"]],
+      ["mallowPink", "#ff9fc0", ["#ffd3e2", "#f282a8"]],
+      ["mallowMint", "#8fe0c0", ["#d2f5e7", "#6fcfaa"]],
+    ];
+    let y = 0;
+    kinds.forEach(([key, base, dots], i) => {
+      const h = 0.4 - i * 0.02, r = 0.32 - i * 0.02;
+      const m = add(g, pillowCyl(r, h, 0.1, 0.06), softMat(key, dustTex(key + "Tex", base, dots), 0xfff6f0), (i - 1) * 0.05, y, (i % 2 ? -1 : 1) * 0.03);
+      m.rotation.set((i - 1) * 0.06, i * 0.7, (1 - i) * 0.05);
+      y += h - 0.02;
+    });
+  },
+  // Strawberry daifuku: flour-dusted soft dome sagging onto the plate, a strawberry peeking out,
+  // and a small pink sakura mochi leaning on it.
+  mochi(g) {
+    const flour = dustTex("mochiFlourTex", "#f6f1ea", ["#ffffff", "#e6ddd1", "#fffdf8"], 2600);
+    add(g, mochiDome(0.42, 0.52), softMat("mochiSkin", flour), -0.08, 0, -0.05);
+    // a real strawberry shape (wide shoulders, pointed tip) pushed tip-up through the top
+    const berryGeo = new THREE.LatheGeometry([[0, 0], [0.06, 0.02], [0.11, 0.08], [0.13, 0.15], [0.12, 0.21], [0.07, 0.25], [0, 0.26]].map(([x, y]) => new THREE.Vector2(x, y)), 24);
+    berryGeo.rotateX(Math.PI); berryGeo.translate(0, 0.26, 0);
+    const berry = add(g, berryGeo, mat("mochiBerry", 0xe0233f, 0.3), -0.06, 0.36, -0.04);
+    berry.rotation.z = 0.12;
+    const seed = mat("berrySeed", 0xffe28a, 0.5);
+    for (let i = 0; i < 9; i++) { const a = i * 0.7; S(g, 0.011, seed, -0.06 + Math.cos(a) * 0.105, 0.45 + (i % 3) * 0.045, -0.04 + Math.sin(a) * 0.105, 1, 1.5, 1, 6, 4); }
+    // sakura mochi in front, wrapped in a pickled cherry leaf
+    const pink = dustTex("sakuraTex", "#ff9fbe", ["#ffd0df", "#f27ea4"], 1800);
+    add(g, mochiDome(0.25, 0.3), softMat("sakuraSkin", pink), 0.36, 0, 0.32);
+    const leaf = S(g, 0.2, mat("sakuraLeaf", 0x5f8f3a, 0.55), 0.36, 0.1, 0.32, 1.35, 0.55, 1.05, 20, 12);
+    leaf.scale.set(1.33, 0.6, 1.02); // sits around the lower half like a wrapper
+    const vein = mat("leafVein", 0x86b35a, 0.6);
+    B(g, 0.02, 0.01, 0.36, vein, 0.36, 0.2, 0.32).rotation.x = -0.4;
+    const dust = add(g, new THREE.CircleGeometry(0.62, 40), M("flourPile", { map: flour, roughness: 1, transparent: true, opacity: 0.55 }), 0.1, 0.004, 0.05);
+    dust.rotation.x = -Math.PI / 2; dust.castShadow = false;
+  },
   jelly(g) { B(g, 0.7, 0.65, 0.7, M("jellyBlue", { color: 0x3fd0ff, roughness: 0.1, transparent: true, opacity: 0.75, clearcoat: 1 }, Phys), 0, 0.325, 0, 3); },
   butter(g) {
     B(g, 0.82, 0.24, 0.52, mat("foil", 0xe8e2d0, 0.35, 0.4), 0, 0.12, 0, 2);
