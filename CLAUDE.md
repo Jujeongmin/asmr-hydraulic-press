@@ -28,6 +28,14 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   earned while away (1 per hour, up to 8).
 - The catalogue has 200 items in 20 zones plus 9 daily specials; every item has its own recorded clip
   (`public/sfx/crush-<id>.mp3`). New zones: a file in `src/items/`, rows in `economy.ts`, names in `i18n.ts`.
+- Pacing (simulated, player who watches no ads): the first world lasts about 2.5 hours, zones grow from about
+  2 minutes to about 12. Every item earns up to three stars by being crushed again (1, 5, 15 crushes). The next
+  zone needs the finale crushed, enough stars in the zone (12, rising by 2 per zone to 24 of 30) and gold; the
+  gold price curves upward so it becomes the longer wait in the late zones. Never slow or harden the crush
+  itself to stretch playtime. Re-run a pacing simulation before changing these numbers (`economy.ts`).
+- Break effects reach the screen for every kind of item: juice on the lens for anything juicy, flying bits
+  for anything brittle, a crack across the lens for glass (the owner liked the egg burst and asked for more).
+- No "gold" word next to the counter; the coin icon is enough.
 - Speed upgrade: 20 levels; it speeds up everything around the crush (travel, lift, clearing, next item), never
   the crush itself. It must stay worth buying (tested in `economy.test.ts`).
 - Ads (rules in `src/adrules.ts`): rewarded ads are always opt-in, labelled AD, and never block play: zone-clear

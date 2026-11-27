@@ -11,7 +11,7 @@ import { AD, canFreeUpgrade, canInterstitial, clearBonus, goldMul, newAdState, n
 import { createAdUi } from "./adui";
 import { createEffects, crumple } from "./effects";
 import {
-  CRATE, DAILY, ITEMS, ZONES, buy, collectAway, cost, crateGold, dailyFor, dateKey, deserialize, grantLevel, isFound, maxLevel, nextPrice, nextSpawn, openNext, recordBreak,
+  CRATE, DAILY, ITEMS, ZONES, buy, collectAway, cost, crateGold, dailyFor, dateKey, deserialize, grantLevel, isFound, itemStars, maxLevel, starProgress, nextPrice, nextSpawn, openNext, recordBreak,
   clearSeconds, pace, resists, reward, serialize, speed, swapSeconds, zoneItems, type ItemDef, type Progress, type Spawn, type UpgradeKey,
 } from "./economy";
 import { createEyes, type Eyes, type Mood } from "./eyes";
@@ -234,6 +234,7 @@ export function startGame(stage: HTMLElement) {
     const s = o.s;
     const badge: Badge = s.kind === "daily" ? "today" : s.kind === "crate" ? null : !isFound(P, s.def) ? "new" : null;
     hud.showItem(titleOf(s), badge);
+    hud.stars(s.kind === "world" ? { n: itemStars(P, s.def), next: starProgress(P, s.def) } : null);
     hud.meter(0);
   }
   function puddle(o: Live, radius: number) {
@@ -260,6 +261,18 @@ export function startGame(stage: HTMLElement) {
     }
     o.eyes = null;
   }
+  /** A few of the item's own colours (for the bits that fly at the screen). */
+  function tonesOf(o: Live): number[] {
+    const out: number[] = [];
+    o.g.traverse((m) => {
+      const mesh = m as THREE.Mesh;
+      if (!mesh.isMesh || out.length >= 5) return;
+      const mt = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.MeshStandardMaterial;
+      const c = mt.color ? mt.color.getHex() : 0xffffff;
+      if (!out.includes(c)) out.push(c);
+    });
+    return out;
+  }
   /** The show at the moment something gives way: camera kick, shock ring, flash, juice on the lens, a comic word. */
   function impact(o: Live, strength: number, flashy: boolean) {
     const d = o.s.def, isBig = big(o.s), at = screenOf(0, Math.max(0.25, o.h * o.sy * 0.5));
@@ -267,8 +280,14 @@ export function startGame(stage: HTMLElement) {
     fx.ring(Math.max(0.35, o.w * 0.5 * o.xz));
     if (flashy || isBig) juice.flash(at.x, at.y, isBig ? 0.75 : 0.4);
     if (isBig) { juice.rays(at.x, at.y); juice.confetti(at.x, at.y, 26); }
-    if (d.burst) juice.lens(d.juice ?? 0xffffff, isBig ? 6 : 4);
-    else if (d.mat === "liquid") juice.lens(d.juice ?? 0xffffff, isBig ? 3 : 1);
+    // everything that gives way reaches the screen: juice for the juicy, flying bits for the brittle, a crack for glass
+    if (d.burst) juice.lens(d.juice ?? 0xffffff, isBig ? 7 : 5);
+    else if (d.mat === "liquid") juice.lens(d.juice ?? 0xffffff, isBig ? 4 : 2);
+    else if (flashy && d.juice !== undefined) juice.lens(d.juice, isBig ? 4 : 3);
+    if (flashy || d.crumble) {
+      juice.debris(at.x, at.y, tonesOf(o), d.crumble ? 10 : isBig ? 24 : 15);
+      if (d.strain === "glass" && !d.crumble) juice.crack(at.x, at.y);
+    }
     stampSide = -stampSide;
     const word = wordOf(d);
     juice.stamp(t(word), at.x + stampSide * innerWidth * 0.2, at.y - innerHeight * 0.1, WORD_COLOR[word] ?? 0xff8a1f);
@@ -354,7 +373,7 @@ export function startGame(stage: HTMLElement) {
       fx.spray(jc, Math.round(clamp(60 + 160 * o.w, 80, 250)), 1.5, o.h * 0.4, { up: 1.7, radius: o.w * 0.4 });
       fx.spray(jc, 80, 2.2, o.h * 0.5, { up: 1.2, size: 0.45 });
       puddle(o, o.w * 1.05);
-    } else if (d.juice) fx.spray(jc, isBig ? 90 : 55, 1.0, o.h * 0.3, { up: 1.2, radius: o.w * 0.35 });
+    } else if (d.juice) fx.spray(jc, isBig ? 130 : 85, 1.25, o.h * 0.3, { up: 1.4, radius: o.w * 0.35 });
     if (d.powder) fx.spray([0xffffff, 0xdff4ff], 160, 1.9, o.h * 0.4, { up: 1.3, size: 0.4 }); // glass dust
     sound.crush(d.sfx, isBig);
     vibrate(isBig ? [60, 40, 120] : 35);
@@ -381,6 +400,11 @@ export function startGame(stage: HTMLElement) {
     if (s.kind === "crate" && !reviewMode) { crateGain = gain; adui.offerCrate(at.x, at.y + 40); }
     if (!reviewMode) {
       const res = recordBreak(P, s);
+      // every crush of an item fills its next star
+      if (s.kind === "world") {
+        hud.stars({ n: itemStars(P, s.def), next: starProgress(P, s.def) }, res.star);
+        if (res.star > 1) setTimeout(() => hud.popup("★", at.x, at.y - 96, true), 200);
+      }
       // zone finished: a bonus waits in the result card (it opens once the mess is cleared away)
       if (res.cleared) { P.bonus = clearBonus(nextPrice(P)); juice.confetti(innerWidth / 2, innerHeight * 0.34, 60); }
       // a newly found item: its picture flies into the collection book

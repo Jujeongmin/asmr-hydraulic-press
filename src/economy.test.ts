@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   CRATE, CRATE_HOURS_MAX, DAILY, DAILY_EVERY, ITEMS, PER_ZONE, ZONES, buy, canOpenNext, collectAway, cost, crateGold, dailyFor, dateKey,
-  cycleSeconds, deserialize, foundKey, itemValue, SPD_MAX, newProgress, nextPrice, nextSpawn, openNext, recordBreak, resists, serialize, zoneCleared, zoneItems,
+  cycleSeconds, deserialize, foundKey, itemValue, SPD_MAX, STAR_AT, MAX_STARS, starsNeeded, itemStars, zoneStars, countOf, newProgress, nextPrice, nextSpawn, openNext, recordBreak, resists, serialize, zoneCleared, zoneItems,
   type Progress,
 } from "./economy";
 import { BUILDERS } from "./items";
 
 const seq = (...v: number[]) => { let i = 0; return () => v[i++ % v.length]; };
-const findAll = (p: Progress, z: number, boss = true) => { for (const o of zoneItems(z)) if (boss || !o.boss) p.found.add(foundKey(p.cycle, o.id)); };
+// every item of the zone crushed `times` times (5 = two stars each = enough stars to pass)
+const findAll = (p: Progress, z: number, boss = true, times = 5) => {
+  for (const o of zoneItems(z)) if (boss || !o.boss) { p.found.add(foundKey(p.cycle, o.id)); p.counts[foundKey(p.cycle, o.id)] = times; }
+};
 
 describe("items", () => {
   it("has zones of 10 with one finale at the end of each", () => {
@@ -54,8 +57,22 @@ describe("progression", () => {
     findAll(p, 0, false);
     expect(nextSpawn(p, undefined, day, () => 0.1).def.id).toBe("gsquishy");
   });
+  it("a zone also needs stars: finding everything once is not enough", () => {
+    const p = newProgress(); findAll(p, 0, true, 1);
+    expect(zoneStars(p, 0)).toBe(PER_ZONE);
+    expect(zoneCleared(p)).toBe(false);
+    p.money = 1e9;
+    expect(canOpenNext(p)).toBe(false);
+    const s = { def: zoneItems(0)[0], cycle: 0, value: 1, kind: "world" as const };
+    let fired = 0;
+    for (let i = 0; i < 400 && !zoneCleared(p); i++) { const def = zoneItems(0)[i % PER_ZONE]; if (recordBreak(p, { ...s, def }).cleared) fired++; }
+    expect(zoneStars(p, 0)).toBe(starsNeeded(0));
+    expect(fired).toBe(1); // the clear moment fires exactly once, when the last needed star arrives
+    expect(recordBreak(p, s).cleared).toBe(false);
+  });
   it("crushing the finale clears the zone; gold opens the next one", () => {
-    const p = newProgress(); findAll(p, 0, false);
+    const p = newProgress(); findAll(p, 0, false, 1);
+    for (const o of zoneItems(0).slice(0, 3)) p.counts[foundKey(0, o.id)] = 5; // enough stars, but the finale is still to come
     const boss = zoneItems(0)[PER_ZONE - 1];
     expect(zoneCleared(p)).toBe(false);
     expect(recordBreak(p, { def: boss, cycle: 0, value: 1, kind: "world" }).cleared).toBe(true);
@@ -67,7 +84,7 @@ describe("progression", () => {
     expect(zoneCleared(p)).toBe(false);
   });
   it("after the last zone the world repeats and never ends", () => {
-    const p = newProgress(); p.zone = ZONES - 1; findAll(p, ZONES - 1); p.money = nextPrice(p);
+    const p = newProgress(); p.zone = ZONES - 1; findAll(p, ZONES - 1, true, 15); p.money = nextPrice(p);
     expect(openNext(p)).toEqual({ zone: 0, newCycle: true });
     expect(p.cycle).toBe(1);
     expect(nextSpawn(p).cycle).toBe(1);
@@ -85,6 +102,25 @@ describe("progression", () => {
     p.money = cost.inc(p);
     expect(buy(p, "inc")).toBe(true);
     expect(p.inc).toBe(2);
+  });
+});
+
+describe("stars", () => {
+  it("an item earns its stars at 1, 5 and 15 crushes, and the save keeps the count", () => {
+    const p = newProgress(), def = ITEMS[0], s = { def, cycle: 0, value: 1, kind: "world" as const };
+    const earned: number[] = [];
+    for (let i = 1; i <= 16; i++) { const r = recordBreak(p, s); if (r.star) earned.push(i); }
+    expect(earned).toEqual(STAR_AT);
+    expect(itemStars(p, def)).toBe(MAX_STARS);
+    expect(zoneStars(p, 0)).toBe(MAX_STARS);
+    const back = deserialize(serialize(p));
+    expect(countOf(back, def)).toBe(16);
+    expect(countOf(deserialize('{"found":["0:pudding"]}'), def)).toBe(1); // old saves: found means crushed once
+  });
+  it("once everything in the zone is found, items that still lack stars come up first", () => {
+    const p = newProgress(), day = new Date(2026, 0, 1); p.daily = dateKey(day);
+    for (const o of zoneItems(0)) p.counts[foundKey(0, o.id)] = o.id === "mochi" ? 1 : 15, p.found.add(foundKey(0, o.id));
+    for (let i = 0; i < 20; i++) expect(nextSpawn(p, undefined, day, () => 0.5).def.id).toBe("mochi");
   });
 });
 

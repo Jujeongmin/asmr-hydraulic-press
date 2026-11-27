@@ -2,7 +2,7 @@
 // settings, first-run tutorial. Updated only when values change (never re-rendered every frame).
 // Little text: icons and numbers first (players are as young as 10).
 import {
-  ITEMS, PER_ZONE, ZONES, canOpenNext, cost, foundKey, maxLevel, nextPrice, zoneCleared, zoneFoundCount, zoneItems,
+  ITEMS, MAX_STARS, PER_ZONE, ZONES, starsNeeded, canOpenNext, cost, foundKey, itemStars, maxLevel, nextPrice, zoneCleared, zoneFoundCount, zoneItems, zoneStars,
   type ItemDef, type Progress, type UpgradeKey,
 } from "./economy";
 import { getLang, setLang, short, t, worldName, zoneName, type Lang } from "./i18n";
@@ -149,7 +149,7 @@ export function createHud(h: HudHandlers) {
     const cells: { img: HTMLImageElement; def: ItemDef }[] = [];
     for (let z = 0; z < ZONES; z++) {
       const head = document.createElement("div"); head.className = "book-zone";
-      head.textContent = `${zoneName(z)}  ${zoneFoundCount(p, z)}/${PER_ZONE}`;
+      head.textContent = `${zoneName(z)}  ${zoneFoundCount(p, z)}/${PER_ZONE}  ★ ${zoneStars(p, z)}/${PER_ZONE * MAX_STARS}`;
       el.bookGrid.appendChild(head);
       for (const def of zoneItems(z)) {
         const found = p.found.has(foundKey(p.cycle, def.id));
@@ -158,6 +158,11 @@ export function createHud(h: HudHandlers) {
         cell.title = found ? def.names[getLang()] : "?";
         const img = document.createElement("img"); img.alt = found ? def.names[getLang()] : "?";
         cell.appendChild(img);
+        if (found) { // its stars so far
+          const row = document.createElement("div"); row.className = "stars";
+          for (let k = 0; k < MAX_STARS; k++) { const st = document.createElement("i"); st.style.setProperty("--p", k < itemStars(p, def) ? "100%" : "0%"); row.appendChild(st); }
+          cell.appendChild(row);
+        }
         if (!found) { const q = document.createElement("span"); q.className = "q"; q.textContent = "?"; cell.appendChild(q); }
         el.bookGrid.appendChild(cell);
         cells.push({ img, def });
@@ -194,7 +199,7 @@ export function createHud(h: HudHandlers) {
   const api = {
     applyLang(p: Progress) {
       document.documentElement.lang = getLang();
-      $("coinLbl").textContent = t("coins"); $("dexLbl").textContent = t("dex");
+      $("dexLbl").textContent = t("dex");
       $("tSpd").textContent = t("speed"); $("tInc").textContent = t("income"); $("tNext").textContent = t("next");
       $("leverTag").textContent = t("go"); el.lever.setAttribute("aria-label", t("leverAria"));
       $("sheetTitle").textContent = t("settings"); $("langLbl").textContent = t("language");
@@ -211,7 +216,9 @@ export function createHud(h: HudHandlers) {
       showMoney();
       el.dex.textContent = String(ITEMS.filter((o) => p.found.has(foundKey(p.cycle, o.id))).length);
       const wn = worldName(p.cycle);
-      el.zone.textContent = (wn ? wn + " " : "") + zoneName(p.zone) + "  " + zoneFoundCount(p, p.zone) + "/" + PER_ZONE;
+      // first the ten to find, then the stars still to earn
+      const foundHere = zoneFoundCount(p, p.zone), starsHere = zoneStars(p, p.zone);
+      el.zone.textContent = (wn ? wn + " " : "") + zoneName(p.zone) + "  " + (foundHere < PER_ZONE ? foundHere + "/" + PER_ZONE : "★ " + Math.min(starsHere, starsNeeded(p.zone)) + "/" + starsNeeded(p.zone));
       for (const [k, key] of rows) {
         $("lv" + k).textContent = "Lv." + p[key];
         const maxed = p[key] >= maxLevel[key];
@@ -226,7 +233,7 @@ export function createHud(h: HudHandlers) {
       // next zone: locked until the zone's finale is crushed, then it shows its price
       const cleared = zoneCleared(p);
       el.next.classList.toggle("locked", !cleared);
-      el.nextSub.textContent = cleared ? short(nextPrice(p)) : "🔒 " + zoneFoundCount(p, p.zone) + "/" + PER_ZONE;
+      el.nextSub.textContent = cleared ? short(nextPrice(p)) : foundHere < PER_ZONE ? "🔒 " + foundHere + "/" + PER_ZONE : "★ " + starsHere + "/" + starsNeeded(p.zone);
       el.next.disabled = !canOpenNext(p);
       el.next.classList.toggle("ready", canOpenNext(p));
       if (tutDone === 1 && !tutStep && p.money >= cost.inc(p)) showTutorial("upgrade");
@@ -236,6 +243,17 @@ export function createHud(h: HudHandlers) {
       else if (tutDone === 0) finishTutorial(1);
     },
     /** title is a function so a language switch re-renders it. */
+    /** Stars of the item on the plate: n earned, and how far the next one is (0..1). null hides the row. */
+    stars(st: { n: number; next: number } | null, pop = 0) {
+      const row = $("objStars");
+      row.hidden = !st;
+      if (!st) return;
+      [...row.children].forEach((c, k) => {
+        const star = c as HTMLElement;
+        star.style.setProperty("--p", k < st.n ? "100%" : k === st.n ? Math.round(st.next * 100) + "%" : "0%");
+        if (pop && k === pop - 1) { star.classList.remove("pop"); void star.offsetWidth; star.classList.add("pop"); }
+      });
+    },
     showItem(title: () => string, badge: Badge) {
       shown = { title, badge };
       el.name.textContent = title();

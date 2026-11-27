@@ -293,10 +293,13 @@ export type Progress = {
   lastSeen: number;          // ms timestamp, for delivery boxes
   spawns: number;            // items spawned, to space out the daily item
   bonus: number;             // zone-clear bonus gold not yet claimed (survives a reload)
+  counts: Record<string, number>; // "cycle:id" -> how many times it has been crushed (stars come from this)
+  cleared: number;           // how many zones have paid their clear bonus (cycle * ZONES + zone + 1 of the latest)
 };
 export type UpgradeKey = "spd" | "inc";
 
 export const SPD_MAX = 20;
+export const SPD_COST_GROWTH = 1.75; // steep, so the last Speed levels are still something to save for in the late zones
 export const CRATE_HOURS_MAX = 8;
 export const DAILY_EVERY = 6; // the daily item shows up every 6th spawn until crushed
 
@@ -314,7 +317,7 @@ export const swapSeconds = (pc: number) => Math.max(0.28, 0.55 / pc);
 export const cycleSeconds = (p: Progress, crush: number) => 2 / (speed(p) * 1.3) + crush + clearSeconds(pace(p), false) + swapSeconds(pace(p));
 export const incomeMul = (p: Progress) => 1 + 0.15 * (p.inc - 1);
 export const cost: Record<UpgradeKey, (p: Progress) => number> = {
-  spd: (p) => Math.round(15 * Math.pow(1.5, p.spd - 1)),
+  spd: (p) => Math.round(15 * Math.pow(SPD_COST_GROWTH, p.spd - 1)),
   inc: (p) => Math.round(25 * Math.pow(1.45, p.inc - 1)),
 };
 export const maxLevel: Record<UpgradeKey, number> = { spd: SPD_MAX, inc: Infinity };
@@ -337,12 +340,37 @@ export const foundKey = (cycle: number, id: string) => `${cycle}:${id}`;
 export const isFound = (p: Progress, def: ItemDef) => p.found.has(foundKey(p.cycle, def.id));
 export const zoneItems = (z: number) => ITEMS.filter((o) => o.zone === z);
 export const zoneFoundCount = (p: Progress, z: number) => zoneItems(z).filter((o) => isFound(p, o)).length;
-/** The zone is finished once its finale (boss) has been crushed. */
-export const zoneCleared = (p: Progress) => zoneItems(p.zone).some((o) => o.boss && isFound(p, o));
+
+// ---- stars: an item is worth crushing again ----
+/** Crushes of one item needed for its 1st, 2nd and 3rd star. */
+export const STAR_AT = [1, 5, 15];
+export const MAX_STARS = STAR_AT.length;
+export const starsFor = (count: number) => STAR_AT.filter((n) => count >= n).length;
+export const countOf = (p: Progress, def: ItemDef) => p.counts[foundKey(p.cycle, def.id)] ?? 0;
+export const itemStars = (p: Progress, def: ItemDef) => starsFor(countOf(p, def));
+/** How far along the item is to its next star, 0..1 (1 when it has them all). */
+export function starProgress(p: Progress, def: ItemDef) {
+  const c = countOf(p, def), s = starsFor(c);
+  if (s >= MAX_STARS) return 1;
+  const from = s === 0 ? 0 : STAR_AT[s - 1];
+  return (c - from) / (STAR_AT[s] - from);
+}
+export const zoneStars = (p: Progress, z: number) => zoneItems(z).reduce((n, o) => n + itemStars(p, o), 0);
+/**
+ * Stars a zone needs (out of 30) before the next one can be opened. The first zone asks for little so a new
+ * player moves on quickly; later zones want most items crushed several times.
+ */
+export const starsNeeded = (zone: number) => Math.min(STARS_MAX_NEED, STARS_FIRST_NEED + STARS_NEED_STEP * zone);
+export const STARS_FIRST_NEED = 12, STARS_NEED_STEP = 2, STARS_MAX_NEED = 24;
+export const finaleFound = (p: Progress) => zoneItems(p.zone).some((o) => o.boss && isFound(p, o));
+/** The zone is finished once its finale has been crushed and it has enough stars. */
+export const zoneCleared = (p: Progress) => finaleFound(p) && zoneStars(p, p.zone) >= starsNeeded(p.zone);
 /** Gold needed to open what comes next (the next zone, or the next world after the last zone). */
+/** How many crushes of a middle item the gate costs: it grows with every zone, so each zone lasts longer than the last. */
+export const GATE_FIRST = 20, GATE_STEP = 30, GATE_CURVE = 5;
 export function nextPrice(p: Progress) {
   const typical = ladder(PER_ZONE * p.zone + 4.5, p.cycle); // a middle item of the zone just finished
-  return Math.round(typical * Math.min(60, 24 + 2 * p.zone));           // 24 crushes at first, never more than 60
+  return Math.round(typical * (GATE_FIRST + GATE_STEP * p.zone + GATE_CURVE * p.zone * p.zone));
 }
 export const canOpenNext = (p: Progress) => zoneCleared(p) && p.money >= nextPrice(p);
 export function openNext(p: Progress): { zone: number; newCycle: boolean } | null {
@@ -385,8 +413,9 @@ export function nextSpawn(p: Progress, prevId?: string, now = new Date(), rnd: (
   if (fresh.length && (p.found.size === 0 || rnd() < 0.65)) def = fresh[0];
   else {
     const seenHere = zone.filter((o) => isFound(p, o) && o.id !== prevId);
+    const unfinished = seenHere.filter((o) => itemStars(p, o) < MAX_STARS); // items that still have a star to earn come first
     const older = ITEMS.filter((o) => o.zone < p.zone && o.id !== prevId);
-    const pool = older.length && rnd() < 0.3 ? older : seenHere.length ? seenHere : fresh.length ? [fresh[0]] : zone;
+    const pool = older.length && rnd() < 0.12 ? older : unfinished.length ? unfinished : seenHere.length ? seenHere : fresh.length ? [fresh[0]] : zone;
     def = pool[Math.floor(rnd() * pool.length)];
   }
   return { def, cycle: p.cycle, value: itemValue(def, p.cycle), kind: "world" };
@@ -401,17 +430,23 @@ export function crateGold(p: Progress, rnd: () => number = Math.random) {
   return { gold, jackpot };
 }
 
-export type BreakResult = { firstTime: boolean; cleared: boolean };
+/** star: the star just earned by this crush (1..3), or 0. */
+export type BreakResult = { firstTime: boolean; cleared: boolean; star: number };
 
 /** Record a crushed item. `cleared` is true the moment the current zone's finale is crushed for the first time. */
 export function recordBreak(p: Progress, s: Spawn, now = new Date()): BreakResult {
-  const res: BreakResult = { firstTime: false, cleared: false };
+  const res: BreakResult = { firstTime: false, cleared: false, star: 0 };
   if (s.kind === "daily") { p.daily = dateKey(now); return res; }
   if (s.kind !== "world") return res;
   const key = foundKey(s.cycle, s.def.id);
   res.firstTime = !p.found.has(key);
   p.found.add(key);
-  res.cleared = res.firstTime && !!s.def.boss && s.def.zone === p.zone && s.cycle === p.cycle;
+  const before = p.counts[key] ?? 0;
+  p.counts[key] = before + 1;
+  if (starsFor(before + 1) > starsFor(before)) res.star = starsFor(before + 1);
+  // the moment the current zone is finished (finale crushed and enough stars), once per zone
+  const zoneNo = s.cycle * ZONES + s.def.zone + 1;
+  if (s.def.zone === p.zone && s.cycle === p.cycle && p.cleared < zoneNo && zoneCleared(p)) { res.cleared = true; p.cleared = zoneNo; }
   return res;
 }
 
@@ -427,7 +462,7 @@ export function collectAway(p: Progress, nowMs: number): number {
 }
 
 export const newProgress = (): Progress => ({
-  money: 0, spd: 1, inc: 1, zone: 0, cycle: 0, found: new Set(), daily: "", crates: 0, lastSeen: 0, spawns: 0, bonus: 0,
+  money: 0, spd: 1, inc: 1, zone: 0, cycle: 0, found: new Set(), daily: "", crates: 0, lastSeen: 0, spawns: 0, bonus: 0, counts: {}, cleared: 0,
 });
 
 export function serialize(p: Progress): string {
@@ -448,7 +483,14 @@ export function deserialize(raw: string | null): Progress {
     p.lastSeen = num(d.lastSeen, 0);
     p.spawns = Math.floor(num(d.spawns, 0));
     p.bonus = Math.floor(num(d.bonus, 0));
+    p.cleared = Math.floor(num(d.cleared, p.cycle * ZONES + p.zone)); // older saves: every zone before this one is done
     p.daily = typeof d.daily === "string" ? d.daily : "";
+    if (d.counts && typeof d.counts === "object") {
+      for (const [k, v] of Object.entries(d.counts)) {
+        const id = k.split(":")[1];
+        if (typeof v === "number" && v > 0 && isFinite(v) && ITEMS.some((o) => o.id === id)) p.counts[k] = Math.floor(v);
+      }
+    }
     if (Array.isArray(d.found)) {
       for (const k of d.found) {
         if (typeof k !== "string") continue;
@@ -456,6 +498,8 @@ export function deserialize(raw: string | null): Progress {
         if (ITEMS.some((o) => o.id === id)) p.found.add(foundKey(Number(c) || 0, id));
       }
     }
+    for (const k of p.found) if (!p.counts[k]) p.counts[k] = 1; // saves from before stars: found = crushed once
+    for (const k of Object.keys(p.counts)) p.found.add(k);
   } catch {
     /* corrupted save: start fresh */
   }
