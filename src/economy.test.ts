@@ -183,6 +183,13 @@ describe("stars", () => {
     expect(countOf(deserialize(serialize(p)), def)).toBe(16);
     expect(countOf(deserialize('{"found":["0:pudding"]}'), def)).toBe(1); // old saves: found means crushed once
   });
+  it("a pinned item from the book keeps coming, earns its stars and still fills the Next bar", () => {
+    const p = noDaily(newProgress()); p.zone = 3; findAll(p, 0); findAll(p, 3); p.open = START_OPEN; p.arrive = 0;
+    const pin = zoneItems(0)[1], before = itemStars(p, pin), bar = p.arrive + p.open * 1000;
+    for (let i = 0; i < 8; i++) { const s = nextSpawn(p, undefined, day, Math.random, pin); expect(s.def).toBe(pin); recordBreak(p, s, day); }
+    expect(itemStars(p, pin)).toBeGreaterThan(before);
+    expect(p.arrive + p.open * 1000).toBeGreaterThan(bar);
+  });
   it("only the current zone's items come onto the plate: no guests from earlier zones", () => {
     const p = noDaily(newProgress()); p.zone = 3; findAll(p, 3);
     let prev: string | undefined;

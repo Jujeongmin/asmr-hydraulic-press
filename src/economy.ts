@@ -664,10 +664,17 @@ export const pressParts = (spd: number, inc: number) => ({
   inc: PRESS_TIERS.inc.filter((l) => inc >= l).length,
 });
 const SPD_ZONES_PER_LEVEL = 2.2;
+const SPD_SMOOTH_TO = 5;
 export const cost: Record<UpgradeKey, (p: Progress) => number> = {
   // Speed level L costs a slice of the gate 2.2 zones further on for each level, so there is one to buy every
   // couple of zones and the last one comes near the end of the world (zone 36 for the pacing bot).
-  spd: (p) => Math.max(8, Math.round(0.14 * gateOf(SPD_ZONES_PER_LEVEL * (p.spd - 1)))),
+  spd: (p) => {
+    // levels 2-4 sit evenly (same ratio each time) between level 1 (8) and the curve at level 5: the curve alone
+    // jumped 8 -> 101 at the first step (owner, 2026-11-30)
+    const curve = (spd: number) => Math.max(8, Math.round(0.14 * gateOf(SPD_ZONES_PER_LEVEL * (spd - 1))));
+    if (p.spd >= SPD_SMOOTH_TO || p.spd <= 1) return curve(p.spd);
+    return Math.round(8 * Math.pow(curve(SPD_SMOOTH_TO) / 8, (p.spd - 1) / (SPD_SMOOTH_TO - 1)));
+  },
   inc: (p) => Math.round(25 * Math.pow(1.45, p.inc - 1)),
 };
 export const maxLevel: Record<UpgradeKey, number> = { spd: Infinity, inc: Infinity }; // no top level for either
