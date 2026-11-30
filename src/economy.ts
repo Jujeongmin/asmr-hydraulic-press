@@ -58,10 +58,10 @@ export const ITEMS: ItemDef[] = [
   I("cookie", 1, "hard", 0.8, "Cookies", "쿠키", "crush-cookie", { crumble: true }),
   I("macaron", 1, "hard", 0.7, "Macarons", "마카롱", "crush-macaron", { crumble: true }),
   I("dalgona", 1, "hard", 0.25, "Dalgona", "달고나", "crush-toffee", K),
-  I("chocolate", 1, "hard", 0.35, "Chocolate", "초콜릿", "crush-chocolate", K),
+  I("chocolate", 1, "hard", 0.35, "Chocolate", "초콜릿", "crush-chocolate-v2", K),
   I("candy", 1, "hard", 0.5, "Peppermints", "박하사탕", "crush-hard-candy", G),
   I("lollipop", 1, "hard", 0.6, "Lollipop", "막대사탕", "crush-lollipop", G),
-  I("brulee", 1, "hard", 0.15, "Creme Brulee", "크렘 브륄레", "crush-creme-brulee", { juice: 0xf6d98a, ...K }),
+  I("brulee", 1, "hard", 0.15, "Creme Brulee", "크렘 브륄레", "crush-creme-brulee-v2", { juice: 0xf6d98a, ...K }),
   I("chocegg", 1, "hard", 0.7, "Giant Choco Egg", "거대 초콜릿 알", "crush-chocolate-egg", { boss: true, ...K }),
   // 2 Glass Fruit: holds, creaks, then bursts into shards and juice
   I("gstrawberry", 2, "hard", 0.5, "Glass Strawberry", "유리 딸기", "crush-glass-fruit", { juice: 0xff2d55, ...G }),

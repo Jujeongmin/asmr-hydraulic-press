@@ -19,7 +19,8 @@ export type FxClip = (typeof FX)[number];
 // The file is the intro plus one pass of the loop; the loop points come from PixelLab ("Cat Trio cafe theme (loop)").
 const BGM = `${import.meta.env.BASE_URL}bgm/bgm-calm.mp3`;
 const BGM_LOOP_START = 53.847, BGM_LOOP_END = 117.11;
-const BGM_GAIN = 0.16; // well under the item clips: the item is the ASMR
+const BGM_GAIN = 0.12; // well under the item clips: the item is the ASMR (0.16 until 2026-11-30: players found the sounds too quiet next to it)
+const SFX_GAIN = 1.5;  // every clip goes through one bus, raised against the music (owner, 2026-11-30); the compressor keeps peaks from clipping
 
 type Loop = { s: AudioBufferSourceNode; g: GainNode };
 type PlayOpts = { gain?: number; rate?: number; delay?: number; fit?: number };
@@ -33,6 +34,7 @@ class Sound {
   private pinned = new Set<string>([...CORE, MOTOR, ...STRAINS.map(strainFile), ...FX]);
   private bgm: HTMLAudioElement | null = null;
   private bgmGain: GainNode | null = null;
+  private sfx: GainNode | null = null; // bus for every clip (items, press, coins, fx): the music bypasses it
   private order: string[] = []; // item clips, oldest first
   private motor: Loop | null = null;
   private strainLoop: (Loop & { kind: Strain; step: number }) | null = null;
@@ -104,6 +106,7 @@ class Sound {
     comp.threshold.value = -12; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.25;
     this.master = c.createGain(); this.master.gain.value = 0.95;
     this.master.connect(comp); comp.connect(c.destination);
+    this.sfx = c.createGain(); this.sfx.gain.value = SFX_GAIN; this.sfx.connect(this.master);
     this.preload(); // retries anything that could not be decoded earlier
     this.startMotor();
     this.startBgm();
@@ -131,15 +134,15 @@ class Sound {
 
   private startMotor() {
     const c = this.ctx, b = this.buf.get(MOTOR);
-    if (!c || !b || !this.master || this.motor) return;
+    if (!c || !b || !this.sfx || this.motor) return;
     const s = c.createBufferSource(); s.buffer = b; s.loop = true;
     const g = c.createGain(); g.gain.value = 0;
-    s.connect(g); g.connect(this.master); s.start();
+    s.connect(g); g.connect(this.sfx); s.start();
     this.motor = { s, g };
   }
   private play(name: string, { gain = 1, rate = 1, delay = 0, fit }: PlayOpts = {}) {
     const c = this.ctx, b = this.buf.get(name);
-    if (!c || !b || !this.master) return false;
+    if (!c || !b || !this.sfx) return false;
     // a context stuck in "suspended" or "interrupted" keeps every started source waiting: never queue without bound
     if (c.state === "running") this.queued = 0; else if (++this.queued > 6) return false;
     this.touch(name);
@@ -147,7 +150,7 @@ class Sound {
     // fit: stretch or squeeze the recording slightly so it lasts about as long as the squash on screen
     s.playbackRate.value = fit ? Math.max(0.8, Math.min(1.25, b.duration / fit)) * rate : rate;
     const g = c.createGain(); g.gain.value = gain;
-    s.connect(g); g.connect(this.master); s.start(c.currentTime + delay);
+    s.connect(g); g.connect(this.sfx); s.start(c.currentTime + delay);
     return true;
   }
 
@@ -180,7 +183,7 @@ class Sound {
       if (!b) return;
       const s = c.createBufferSource(); s.buffer = b; s.loop = true;
       const g = c.createGain(); g.gain.value = 0;
-      s.connect(g); g.connect(this.master); s.start(0, Math.random() * Math.max(0, b.duration - 0.2));
+      s.connect(g); g.connect(this.sfx); s.start(0, Math.random() * Math.max(0, b.duration - 0.2));
       this.strainLoop = { s, g, kind, step: -1 };
     }
     const step = Math.round(level * 16); // called every frame while something resists: schedule only real changes

@@ -60,7 +60,10 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   items too, in one press), the machine runs 10x, taps made while it is busy are kept, the lever does not dim.
   This is the one deliberate exception to "the crush is never sped up". Design: `docs/superpowers/specs/2026-11-30-surprise-fever-design.md`. Press evolution is in (below).
 - Background music: `public/bgm/bgm-calm.mp3` (PixelLab "Cat Trio cafe theme (loop)", intro + one loop pass,
-  looped by hand at 53.847 s / 117.11 s in `audio.ts`), streamed through an `<audio>` element at low volume.
+  looped by hand at 53.847 s / 117.11 s in `audio.ts`), streamed through an `<audio>` element at low volume (0.12; every
+  clip goes through an SFX bus at 1.5, raised on 2026-11-30 because players found the sounds too quiet next to the music).
+  Clips mixed from several library clips (`crush-chocolate-v2`: snap + crumbling bits; `crush-creme-brulee-v2`: short crust
+  crack + creamy squelch, after players said they only heard a bowl breaking) are still recordings, not synthesis.
   Surprise/fever clips were taken from the owner's PixelLab library (new PixelLab sound/music needs a tier 2 plan):
   `surprise-reveal` (gacha capsule pop), `coins-fountain` (coin shower), `fever-start` (sparkle burst),
   `fever-end` (soft night chime).
