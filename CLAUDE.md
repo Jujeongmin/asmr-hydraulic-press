@@ -107,7 +107,7 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 - `npm run dev` (port 5291 by default). The preview launcher uses port 8771; if the page looks stale, check that
   no dev server from an old copy of the project still holds the port.
 - The UI language follows the browser (Korean or English) until the player picks one in Settings.
-- Test menu (`src/debugkeys.ts`): D key, ` key or the small TEST button bottom-left. Jump to any zone of world 1 or 2,
+- Test menu (`src/debugkeys.ts`): D key, ` key or the small TEST button bottom-left. Jump to any zone (grouped by world) of round ★1 or ★2,
   all items arrive, gold, Speed max, Gold levels, all stars, fever one crush away, chest next, reset. Quick keys N (next zone), A, M.
   It is ON IN THE SHIPPED BUILD for now (owner, 2026-11-27, to test on Verse8); set `DEBUG_IN_BUILD = false` when
   the owner says to take it out.

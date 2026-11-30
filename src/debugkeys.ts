@@ -1,11 +1,11 @@
 // Test menu for the owner. ON IN THE SHIPPED BUILD TOO, for now: the owner asked on 2026-11-27 to be able to test on
 // the deployed Verse8 page and will say when to take it out (then set DEBUG_IN_BUILD to false).
-// Open it with the D key (or ` ) or the small TEST button in the corner (for phones). Inside: pick any zone of world 1
+// Open it with the D key (or ` ) or the small TEST button in the corner (for phones). Inside: pick any zone of round ★1
 // or 2, make all ten items arrive, add gold, max Speed, add Gold levels, fever, a chest, give this zone's items
 // all their stars, reset. Quick keys without the menu: N next zone, A all items, M gold.
 // Earlier zones are filled in as crushed once, so guests, the book and the prices look like a real save.
 // The page reloads after a change so the stage, HUD and items start clean.
-import { PER_ZONE, SPD_MAX, STAR_AT, START_OPEN, ZONES, foundKey, newProgress, nextPrice, serialize, zoneItems, type Progress, FEVER_FILL } from "./economy";
+import { PER_ZONE, SPD_MAX, STAR_AT, START_OPEN, ZONES, foundKey, newProgress, nextPrice, serialize, zoneItems, type Progress, FEVER_FILL, startsWorld, worldOf } from "./economy";
 import { getLang, zoneName } from "./i18n";
 import { storage } from "./platform";
 
@@ -54,11 +54,11 @@ export function installDebugKeys(P: Progress, saveKey: string, enabled: boolean)
   css(box, { background: "#171b23", color: "#fff", borderRadius: "14px", width: "min(560px, 100%)", maxHeight: "100%", overflowY: "auto", padding: "12px", boxShadow: "0 8px 30px rgba(0,0,0,0.5)", font: "13px system-ui, sans-serif" });
   root.appendChild(box);
   root.addEventListener("pointerdown", (e) => { if (e.target === root) close(); });
-  let world = P.cycle;
+  let round = P.cycle; // replay round (★1 = the first run); the worlds of 10 zones are headers in the list
   const render = () => {
     box.innerHTML = "";
     const head = document.createElement("div"); css(head, { display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px" });
-    const title = document.createElement("b"); title.textContent = ko ? `테스트 메뉴  ·  지금: ${P.cycle + 1}세계 ${P.zone + 1}지역` : `TEST MENU  ·  now: world ${P.cycle + 1}, zone ${P.zone + 1}`; css(title, { flex: "1", fontSize: "14px" });
+    const title = document.createElement("b"); title.textContent = ko ? `테스트 메뉴  ·  지금: ★${P.cycle + 1}회차 · 월드 ${worldOf(P.zone) + 1} · ${P.zone + 1}지역` : `TEST MENU  ·  now: round ★${P.cycle + 1}, world ${worldOf(P.zone) + 1}, zone ${P.zone + 1}`; css(title, { flex: "1", fontSize: "14px" });
     head.append(title, btn(L("Close", "닫기"), close));
     box.appendChild(head);
     const acts = document.createElement("div"); css(acts, { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: "6px" });
@@ -72,18 +72,23 @@ export function installDebugKeys(P: Progress, saveKey: string, enabled: boolean)
     box.appendChild(acts);
     const sep = document.createElement("div"); css(sep, { height: "1px", background: "#333a48", margin: "10px 0" }); box.appendChild(sep);
     const tabs = document.createElement("div"); css(tabs, { display: "flex", gap: "6px", marginBottom: "8px" });
-    for (const w of [0, 1]) { const t = btn(ko ? `${w + 1}세계` : `World ${w + 1}`, () => { world = w; render(); }); if (w === world) css(t, { background: "#e8b21a", color: "#1a1406", borderColor: "#e8b21a" }); tabs.appendChild(t); }
+    for (const r of [0, 1]) { const t = btn(ko ? `★${r + 1}회차` : `Round ★${r + 1}`, () => { round = r; render(); }); if (r === round) css(t, { background: "#e8b21a", color: "#1a1406", borderColor: "#e8b21a" }); tabs.appendChild(t); }
     box.appendChild(tabs);
     const grid = document.createElement("div"); css(grid, { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(118px, 1fr))", gap: "6px" });
     for (let z = 0; z < ZONES; z++) {
-      const here = world === P.cycle && z === P.zone;
-      const b = btn(`${z + 1}. ${zoneName(z)}`, () => goTo(world * ZONES + z));
+      if (startsWorld(z)) { // WORLD 1 ... WORLD 4 headers across the grid
+        const wh = document.createElement("div"); wh.textContent = L(`WORLD ${worldOf(z) + 1}`, `월드 ${worldOf(z) + 1}`);
+        css(wh, { gridColumn: "1 / -1", font: "700 12px system-ui, sans-serif", color: "#e8b21a", marginTop: z ? "6px" : "0" });
+        grid.appendChild(wh);
+      }
+      const here = round === P.cycle && z === P.zone;
+      const b = btn(`${z + 1}. ${zoneName(z)}`, () => goTo(round * ZONES + z));
       if (here) css(b, { background: "#2f9bff", borderColor: "#2f9bff" });
       grid.appendChild(b);
     }
     box.appendChild(grid);
   };
-  const open = () => { world = P.cycle; render(); css(root, { display: "flex" }); };
+  const open = () => { round = P.cycle; render(); css(root, { display: "flex" }); };
   const close = () => css(root, { display: "none" });
   document.body.appendChild(root);
 
