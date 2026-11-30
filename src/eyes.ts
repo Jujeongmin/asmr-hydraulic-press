@@ -87,7 +87,9 @@ export function createEyes(parent: THREE.Object3D, g: THREE.Object3D, box: THREE
 
   return {
     /** k = how far the squeeze has gone (0..1); xz and sy = how squashed the item is right now. */
-    tick(rdt: number, mood: Mood, k: number, xz: number, sy: number) {
+    /** `map`: for an item pressed flat from the top (game.ts pressFlat), where a point of the item is now; otherwise the
+     *  eyes ride a plain squash by xz / sy about the pivot. */
+    tick(rdt: number, mood: Mood, k: number, xz: number, sy: number, map?: (p: THREE.Vector3) => THREE.Vector3) {
       const goalGrow = mood === "squeeze" ? 1.2 + 0.8 * k : mood === "alarm" ? 1.2 : 1;
       grow += (goalGrow - grow) * (1 - Math.exp(-rdt * 14));
       if (mood === "idle" || mood === "smug") {
@@ -103,7 +105,8 @@ export function createEyes(parent: THREE.Object3D, g: THREE.Object3D, box: THREE
       for (const e of eyes) {
         // ride on the item surface as it squashes; lean out a little as the eye bulges
         v2.copy(e.n).applyQuaternion(g.quaternion);
-        e.root.position.copy(e.at).sub(pv).multiply(v1.set(xz, sy, xz)).add(pv).applyQuaternion(g.quaternion).add(g.position).addScaledVector(v2, (grow - 1) * r * 0.35);
+        if (map) map(e.root.position.copy(e.at)); else e.root.position.copy(e.at).sub(pv).multiply(v1.set(xz, sy, xz)).add(pv);
+        e.root.position.applyQuaternion(g.quaternion).add(g.position).addScaledVector(v2, (grow - 1) * r * 0.35);
         bx.crossVectors(UP, v2); if (bx.lengthSq() < 1e-4) bx.set(1, 0, 0); bx.normalize();
         by.crossVectors(v2, bx);
         e.root.quaternion.setFromRotationMatrix(m4.makeBasis(bx, by, v2));

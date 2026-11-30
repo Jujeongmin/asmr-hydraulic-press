@@ -47,7 +47,7 @@ describe("items", () => {
   it("things that resist have a tension sound; brittle piles crunch down instead of holding", () => {
     for (const o of [...ITEMS, ...DAILY]) if (resists(o)) expect(o.strain, o.id).toBeTruthy();
     for (const id of ["chips", "cookie", "macaron"]) expect(resists(ITEMS.find((o) => o.id === id)!), id).toBe(false);
-    expect(ITEMS.find((o) => o.id === "rupert")!.hits).toBeGreaterThanOrEqual(3); // survives full presses before it breaks
+    expect(ITEMS.find((o) => o.id === "rupert")!.hits).toBe(2); // survives one full press, breaks on the second (owner, 2026-11-30)
   });
   it("later items pay more, and the next world continues the same curve", () => {
     const plain = ITEMS.filter((o) => !o.boss);

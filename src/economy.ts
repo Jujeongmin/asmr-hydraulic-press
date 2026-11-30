@@ -76,7 +76,7 @@ export const ITEMS: ItemDef[] = [
   I("gpineapple", 2, "hard", 0.8, "Glass Pineapple", "유리 파인애플", "crush-gpineapple", { juice: 0xffd23f, ...G }),
   I("gmelon", 2, "hard", 1.0, "Glass Watermelon", "유리 수박", "crush-glass-watermelon", { juice: 0xff3b5c, ...G }),
   // the toughest thing in the game: it shrugs off two full presses and only gives up on the third
-  I("rupert", 2, "hard", 2.2, "Prince Rupert's Drop", "루퍼트 왕자의 눈물", "crush-rupert-drop", { boss: true, powder: true, hits: 3, ...G }),
+  I("rupert", 2, "hard", 2.2, "Prince Rupert's Drop", "루퍼트 왕자의 눈물", "crush-rupert-drop", { boss: true, powder: true, hits: 2, ...G }),
   // 3 Keycaps & Toys: plastic creaks, then snaps
   I("keycap", 3, "hard", 0.5, "Keycap", "키캡", "crush-keycap-v2", P),
   I("crayons", 3, "hard", 0.3, "Crayons", "크레파스", "crush-crayons-v2", P),

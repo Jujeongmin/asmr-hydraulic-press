@@ -256,7 +256,7 @@ export function createHud(h: HudHandlers) {
         if (!found) { const q = document.createElement("span"); q.className = "q"; q.textContent = "?"; cell.appendChild(q); }
         // an item of another zone can be picked: it keeps coming onto the plate until "this zone" is tapped (in play only
         // earlier zones are found; the test menu can open the whole book)
-        if (found && z !== p.zone) {
+        if (found) {
           cell.classList.add("pick"); cell.tabIndex = 0; cell.setAttribute("role", "button");
           const pick = () => { el.book.hidden = true; bookSeen?.disconnect(); h.onPick(def); };
           cell.addEventListener("click", pick);

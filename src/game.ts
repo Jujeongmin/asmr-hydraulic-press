@@ -45,6 +45,11 @@ const WORD_COLOR: Partial<Record<TextKey, number>> = {
   boom: 0xe5372b, splat: 0x2f9bff, squish: 0xff4fa3, clang: 0x5b7aa8, crunch: 0xff8a1f, crash: 0x20b8d8, crack: 0x8a52e8,
 };
 
+/** An item pressed flat from the top: every vertex is kept in the item's own space, and whatever is above the head is
+ *  pushed down to it and out to the sides; whatever is lower stays as it is until the head gets there. Before this the
+ *  whole item was squashed as one (scale y), so a low piece in front (the hotteok halves) flattened without being
+ *  touched (owner, 2026-11-30). */
+type PressFlat = { parts: { geo: THREE.BufferGeometry; orig: Float32Array; m: THREE.Matrix4; inv: THREE.Matrix4 }[]; cx: number; cz: number; spread: number; lastH: number };
 type Live = {
   s: Spawn; slot: THREE.Group; g: THREE.Group; h: number; w: number;
   t: number;        // 0..1: progress of the squash, or of the hold before it breaks
@@ -56,6 +61,7 @@ type Live = {
   puddle: THREE.Mesh | null; puddleR: number;
   eyes: Eyes[];     // one pair per copy on the plate (empty once they have popped off)
   row: { c: THREE.Object3D; base: THREE.Vector3 }[] | null; // a row of copies: each one squashes in place (null: one item)
+  flat: PressFlat | null;   // soft and juicy single items: pressed flat from the top instead of squashed as a whole
   outer: number; cw: number; // centre of the outermost copy (0 for one item) and the width of one copy
   smug: number;     // seconds left of looking pleased with itself (after surviving a press)
   wob: number;      // seconds since it landed on the plate (-1: settled)
@@ -75,7 +81,7 @@ export function startGame(stage: HTMLElement) {
   const { scene, press, setTier, setGolden, follow, shine, tickShine, setParts, tickParts, setSpeedLook } = buildWorld(renderer);
   const fx = createEffects(scene);
   const icons = createIconBaker(renderer, scene.environment);
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.3, 200); // near 0.3 (was 0.1): three times the depth precision, less flicker where surfaces nearly touch
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cam = createPressCam(camera, reduceMotion);
   const juice = createJuice(reduceMotion);
@@ -324,11 +330,70 @@ export function startGame(stage: HTMLElement) {
       cw = Math.max(...bs.map((b) => Math.max(b.max.x - b.min.x, b.max.z - b.min.z)));
       outer = Math.max(...bs.map((b) => Math.abs((b.min.x + b.max.x) / 2 - (bb.min.x + bb.max.x) / 2)));
     }
+    const d = s.def;
+    // everything that gives way under the head (not the tough ones that hold out and break) is pressed from the top,
+    // so a straw or a bow gives way before the cup or the box under it (owner, 2026-11-30)
+    const flat = n === 1 && !resists(d) && !g.userData.hinge ? makeFlat(g, bb, SPREAD[d.crumble ? "crumb" : (d.mat as "soft" | "liquid" | "metal")]) : null;
     slot.position.x = x; // now out to where it hops in from
     return {
       s, slot, g, h: bb.max.y, w, t: 0, hit: 0, sy: 1, xz: 1, dents: 0, oozed: 0, squirted: 0,
-      puddle: null, puddleR: 0, eyes, smug: 0, wob: -1, row, outer, cw,
+      puddle: null, puddleR: 0, eyes, smug: 0, wob: -1, row, outer, cw, flat,
     };
+  }
+  /** Keep every vertex of the item (in the item's own space) so it can be pressed flat from the top (PressFlat). A
+   *  geometry used twice, or a shared one, gets its own copy first: its vertices are about to be moved. */
+  function makeFlat(g: THREE.Object3D, bb: THREE.Box3, spread: number): PressFlat {
+    g.updateMatrixWorld(true);
+    const toItem = g.matrixWorld.clone().invert(), used = new Set<THREE.BufferGeometry>();
+    const parts: PressFlat["parts"] = [];
+    g.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      if (mesh.geometry.userData.shared || used.has(mesh.geometry)) { mesh.geometry = mesh.geometry.clone(); mesh.geometry.userData = {}; }
+      const geo = mesh.geometry;
+      used.add(geo);
+      const m = toItem.clone().multiply(mesh.matrixWorld);
+      parts.push({ geo, orig: Float32Array.from(geo.attributes.position.array as ArrayLike<number>), m, inv: m.clone().invert() });
+    });
+    return { parts, cx: (bb.min.x + bb.max.x) / 2, cz: (bb.min.z + bb.max.z) / 2, spread, lastH: Infinity };
+  }
+  /** Where a point of the item (its own space) is with the head at height H. Below the knee (half of H) nothing moves;
+   *  from the knee up to the top of the item everything is packed evenly into knee..H and pushed out to the sides by
+   *  how far it came down. Packing evenly keeps every layer in its order with a gap: pushing everything above H to H
+   *  laid lids, ribbons and bands on one plane, and they flickered (the giant gift, owner 2026-11-30). */
+  function flatPoint(f: PressFlat, h: number, H: number, p: THREE.Vector3) {
+    if (H >= h - 1e-6) return p;
+    const knee = H * 0.5;
+    if (p.y <= knee) return p;
+    const y = knee + ((H - knee) * (p.y - knee)) / Math.max(1e-6, h - knee);
+    const k = 1 + (f.spread * (p.y - y)) / Math.max(0.05, h);
+    p.y = y;
+    p.x = f.cx + (p.x - f.cx) * k; p.z = f.cz + (p.z - f.cz) * k;
+    return p;
+  }
+  const flatV = new THREE.Vector3();
+  /** Dents for metal and crumbly items. A pressed-flat item takes them in its kept shape, then is pressed again. */
+  function crumpleItem(o: Live, amp: number, seed: number) {
+    if (!o.flat) { crumple(o.g, amp, seed); return; }
+    for (const q of o.flat.parts) (q.geo.attributes.position.array as Float32Array).set(q.orig);
+    crumple(o.g, amp, seed);
+    for (const q of o.flat.parts) q.orig.set(q.geo.attributes.position.array as Float32Array);
+    o.flat.lastH = Infinity; pressFlat(o);
+  }
+  function pressFlat(o: Live) {
+    const f = o.flat!, H = o.h * o.sy;
+    if (Math.abs(H - f.lastH) < 1e-4) return;
+    f.lastH = H;
+    for (const q of f.parts) {
+      const pos = q.geo.attributes.position as THREE.BufferAttribute, a = pos.array as Float32Array, src = q.orig;
+      for (let i = 0; i < src.length; i += 3) {
+        flatV.set(src[i], src[i + 1], src[i + 2]).applyMatrix4(q.m);
+        flatPoint(f, o.h, H, flatV).applyMatrix4(q.inv);
+        a[i] = flatV.x; a[i + 1] = flatV.y; a[i + 2] = flatV.z;
+      }
+      pos.needsUpdate = true;
+      q.geo.computeVertexNormals();
+    }
   }
   function disposeSlot(o: Live) {
     scene.remove(o.slot);
@@ -358,6 +423,7 @@ export function startGame(stage: HTMLElement) {
   const tmpS = new THREE.Vector3();
   /** Squash the item to o.xz / o.sy: one item about the plate centre, a row copy by copy in place (never out past the pillars). */
   function shape(o: Live) {
+    if (o.flat) { pressFlat(o); return; } // pressed from the top: the item keeps its size, its vertices move
     if (!o.row) { o.g.scale.set(o.xz, o.sy, o.xz); return; }
     for (const q of o.row) q.c.scale.copy(q.base).multiply(tmpS.set(o.xz, o.sy, o.xz));
   }
@@ -434,7 +500,8 @@ export function startGame(stage: HTMLElement) {
     const nozzle = !o.row ? (o.g.userData.nozzle as { at: number[]; dir: number[] } | undefined) : undefined;
     if (nozzle && r > 0.08 && r - o.squirted > 0.05) {
       o.squirted = r;
-      const at = tmpV.set(nozzle.at[0] * o.xz, nozzle.at[1] * o.sy, nozzle.at[2] * o.xz).applyQuaternion(o.g.quaternion).add(o.slot.position);
+      const at = (o.flat ? flatPoint(o.flat, o.h, o.h * o.sy, tmpV.set(nozzle.at[0], nozzle.at[1], nozzle.at[2])) : tmpV.set(nozzle.at[0] * o.xz, nozzle.at[1] * o.sy, nozzle.at[2] * o.xz))
+        .applyQuaternion(o.g.quaternion).add(o.slot.position);
       const dir = new THREE.Vector3(nozzle.dir[0], nozzle.dir[1], nozzle.dir[2]).applyQuaternion(o.g.quaternion).normalize();
       fx.jet(juiceOf(o.s), 7, at, dir, 1.6 + r * 1.6);
     }
@@ -442,7 +509,7 @@ export function startGame(stage: HTMLElement) {
     if (m === "metal" || m === "crumb") {
       const want = Math.floor(r * (m === "metal" ? 4 : 6));
       while (o.dents < want) {
-        crumple(o.g, m === "metal" ? 0.035 : 0.03, o.dents); o.dents++;
+        crumpleItem(o, m === "metal" ? 0.035 : 0.03, o.dents); o.dents++;
         if (m === "crumb") fx.shatter(o.g, o.w * o.xz, o.h * o.sy, { crumbs: true, count: 7 }); // bits break off as it crunches down
       }
       o.g.position.x = rand(-0.005, 0.005);
@@ -694,8 +761,9 @@ export function startGame(stage: HTMLElement) {
     // eyes: calm while waiting, alarmed when the press starts down, bulging while squeezed
     if (o.smug > 0) o.smug -= rdt;
     const mood: Mood = phase !== "ready" ? "idle" : holding ? (contact ? "squeeze" : "alarm") : o.smug > 0 ? "smug" : "idle";
-    for (const e of o.eyes) e.tick(rdt, mood, o.t, o.xz, o.sy);
-    if (old) for (const e of old.eyes) e.tick(rdt, "idle", 0, old.xz, old.sy);
+    const eyeMap = (q: Live) => (q.flat ? (p: THREE.Vector3) => flatPoint(q.flat!, q.h, q.h * q.sy, p) : undefined);
+    for (const e of o.eyes) e.tick(rdt, mood, o.t, o.xz, o.sy, eyeMap(o));
+    if (old) for (const e of old.eyes) e.tick(rdt, "idle", 0, old.xz, old.sy, eyeMap(old));
 
     for (const it of old ? [cur, old] : [cur]) {
       if (it.puddle) { // grows toward puddleR (kept in scale.z, which a flat disc ignores), never past the plate (2.9 x 1.9)
