@@ -99,10 +99,15 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   sides, so a straw, a bow or a standing pancake gives way before the cup, box or pieces under it, and lids and ribbons
   keep their order (no flicker). Metal and crumbly items take their dents in the kept shape. Tough items that hold out
   and rows of three still squash as a whole. Camera near plane 0.3 for depth precision.
-- Backdrop (owner, 2026-11-30: "every zone different"): a themed wall behind the press with two shelves showing the
-  zone's 10 items (`src/backdrop.ts`, `THEMES[40]`: pattern + colours per zone). Unfound items are dark silhouettes and
-  turn to colour on their first crush. Shelf items stay out of the press frame (`SLOT_X` from 2.5). One 1024x512 canvas
-  texture, repainted on zone change; icons come from `bakeLater`. Dev: `__wall(zone)` shows any zone's wall, all found.
+- Backdrop (owner, 2026-11-30: "every zone a different place"; a painted AI picture was tried and turned down as not
+  fitting, a 2D code-drawn stall was too flat): every zone has a 3D shop set behind the press (`src/sets.ts` `buildShop`,
+  looks in `PLACES` in `src/backdrop.ts`: roof kind (awning, board, valance, icicles, pipes, thatch, leaves), what hangs
+  under it, counter front, colours, the wall pattern behind and the table surface the press stands on). The zone's 10
+  items stand on the stalls' shelves as cut-outs from one atlas: dark silhouettes until found, colour after the first
+  crush. No crates or props under the items (owner). Sets are merged per material (about +11 draw calls, ~+17k
+  triangles); only the zone on screen is built, leaving it disposes the geometry and the table texture (checked: 80
+  zone changes, textures and geometries back to the start). Owner asked about baking sets to 2D for weight: kept 3D for
+  the depth when the camera pushes in; bake only if real phones struggle. Dev: `__wall(zone)` shows any zone's place.
 - Rendering (z-fighting audit, 2026-11-30): two parts whose faces lie on the same plane flicker. Builders run through
   `applyZFix` (items/index.ts) with the table `src/items/zfix.ts`: listed parts are pushed out along their normals by
   1.5 mm per step, the top step also wins by polygonOffset (one material copy per material). **After changing a

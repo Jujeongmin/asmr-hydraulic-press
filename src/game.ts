@@ -901,6 +901,7 @@ export function startGame(stage: HTMLElement) {
   if (import.meta.env.DEV) { // memory audit hook (tools/memtest), development server only: counts that must stay level
     (window as any).__memGame = () => ({
       textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, programs: renderer.info.programs?.length ?? 0,
+      calls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
       sceneChildren: scene.children.length, ...cacheSizes(), audioBuffers: sound.bufferCount(), phase,
       zone: P.cycle * ZONES + P.zone, crushes: Object.values(P.counts).reduce((a, b) => a + b, 0),
     });

@@ -231,7 +231,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
   scene.fog = fog;
   const floorMat = M("floor", { color: 0x4ba3f5, roughness: 0.9 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), floorMat);
-  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.8; floor.receiveShadow = true; scene.add(floor);
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.8; floor.receiveShadow = true; floor.name = "studioFloor"; scene.add(floor);
 
   const press = new THREE.Group(); scene.add(press);
   press.add(box(3.9, 0.5, 2.3, paint, 0, -0.55, 0));
@@ -296,7 +296,8 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
     const s = list[(zone % PER_WORLD) % list.length];
     stars.visible = w === NIGHT;
     paintPress();
-    floorMat.color.setHex(s.floor);
+    floorMat.userData.base = s.floor; // a zone whose place gives the floor a surface (backdrop.ts) keeps it white under that
+    if (!floorMat.map) floorMat.color.setHex(s.floor);
     fog.color.set(s.bottom);
     hemi.groundColor.setHex(s.floor).lerp(new THREE.Color(0xffffff), 0.3);
     const g = skyCv.getContext("2d")!;
