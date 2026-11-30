@@ -126,6 +126,9 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   all items arrive, gold, Speed max, Gold levels, all stars, fever one crush away, chest next, reset. Quick keys N (next zone), A, M.
   Dev server only: the owner had it taken out of the shipped build on 2026-11-30 (`DEBUG_IN_BUILD = false`).
   Set it back to `true` only when the owner asks to test on Verse8 again.
+- Store gameplay video: `npm run build`, `npx vite preview --port 8790 --strictPort`, then
+  `GAME_URL=http://localhost:8790/ npx vite-node tools/video/record.ts` writes `store/video/gameplay-720.mp4` (720x720,
+  ~12 s, game sound, opens on a juicy fruit, ends in a fever; drives the installed Chrome off-screen; not committed).
 - `?preview=<itemId>&x3` shows the row-of-three serving; `&surprise=coins|jump|chest` makes it glow and give that surprise.
 - `?preview=<itemId>` shows one item over and over; `?sheet` shows every item as an icon grid. Neither saves.
 - Safe-area insets are not used (the game runs inside the Verse8 iframe).
