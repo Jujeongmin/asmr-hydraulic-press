@@ -9,6 +9,7 @@ import { sound } from "./audio";
 import { createPressCam } from "./camera";
 import { AD, canFreeUpgrade, canInterstitial, clearBonus, goldMul, newAdState, noteAd, noteFreeUpgrade, speedMul, startGolden, tickGolden } from "./adrules";
 import { createAdUi } from "./adui";
+import { createBackdrop } from "./backdrop";
 import { colourOf, createEffects, crumple, surfaceShares } from "./effects";
 import {
   CHEST, DAILY, FEVER_DRAIN_EVERY, FEVER_IDLE, tickFever, ITEMS, ZONES, buy, crushTime, endsWorld, roundScale, startsWorld, worldOf, drainFever, feverLevel, feverMachine, inFever, cost, dailyFor, dateKey, deserialize, grantLevel, isFound, itemStars, maxLevel, pressParts, starProgress, nextPrice, nextSpawn, openNext, recordBreak,
@@ -81,6 +82,7 @@ export function startGame(stage: HTMLElement) {
   const { scene, press, setTier, setGolden, follow, shine, tickShine, setParts, tickParts, setSpeedLook } = buildWorld(renderer);
   const fx = createEffects(scene);
   const icons = createIconBaker(renderer, scene.environment);
+  const backdrop = createBackdrop(scene); // the zone's wall behind the press, its items on two shelves
   // near 0.3 (was 0.1): three times the depth precision; far 100 (was 200): the sky dome is 70 across the studio
   const camera = new THREE.PerspectiveCamera(40, 1, 0.3, 100);
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -109,7 +111,10 @@ export function startGame(stage: HTMLElement) {
   let pinned: ItemDef | null = null;
   /** Bring the next item in now, if the press is idle (otherwise the pick simply applies to the next item). */
   const swapNowIfIdle = () => { if (phase === "ready" && !holding && !paused && !adui.resultOpen()) { startSwap(); } };
-  const look = () => setTier(P.zone + P.cycle * ZONES);
+  const look = () => {
+    setTier(P.zone + P.cycle * ZONES);
+    if (!params.has("sheet")) backdrop.show(P.zone, zoneItems(P.zone), (d) => isFound(P, d), (d) => icons.bakeLater(d));
+  };
   const warmZone = () => sound.prefetch([...zoneItems(P.zone).map((o) => o.sfx), dailyFor(dateKey()).sfx, CHEST.sfx]);
 
   // ---- state ----
@@ -654,6 +659,7 @@ export function startGame(stage: HTMLElement) {
         }
       }
       // a newly found item: its picture flies into the collection book
+      if (res.firstTime) backdrop.found(P.zone, zoneItems(P.zone), s.def, (d) => icons.bakeLater(d)); // its shelf slot lights up
       if (res.firstTime) { const ready = icons.bakeLater(s.def); setTimeout(() => void ready.then((url) => juice.flyIcon(url, at.x, at.y, hud.dexTarget(), () => hud.bumpDex())), 380); }
     }
     save(); hud.refresh(P);
@@ -868,6 +874,7 @@ export function startGame(stage: HTMLElement) {
     (window as any).__zfight = async (ids?: string[], eps?: number) => (await import("./zfight")).scanItems(ids, false, eps);
     (window as any).__zfightScene = async () => (await import("./zfight")).scanObject(scene);
     (window as any).__scene = scene;
+    (window as any).__wall = (z: number) => backdrop.show(z, zoneItems(z), () => true, (d) => icons.bakeLater(d)); // look at any zone's wall
     (window as any).__zfightTable = async () => {
       const { table, left } = (await import("./zfight")).fixTable();
       const text = Object.entries(table).map(([id, rows]) => `  ${JSON.stringify(id)}: ${JSON.stringify(rows)},`).join(String.fromCharCode(10));

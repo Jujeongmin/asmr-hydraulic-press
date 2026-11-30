@@ -99,6 +99,10 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   sides, so a straw, a bow or a standing pancake gives way before the cup, box or pieces under it, and lids and ribbons
   keep their order (no flicker). Metal and crumbly items take their dents in the kept shape. Tough items that hold out
   and rows of three still squash as a whole. Camera near plane 0.3 for depth precision.
+- Backdrop (owner, 2026-11-30: "every zone different"): a themed wall behind the press with two shelves showing the
+  zone's 10 items (`src/backdrop.ts`, `THEMES[40]`: pattern + colours per zone). Unfound items are dark silhouettes and
+  turn to colour on their first crush. Shelf items stay out of the press frame (`SLOT_X` from 2.5). One 1024x512 canvas
+  texture, repainted on zone change; icons come from `bakeLater`. Dev: `__wall(zone)` shows any zone's wall, all found.
 - Rendering (z-fighting audit, 2026-11-30): two parts whose faces lie on the same plane flicker. Builders run through
   `applyZFix` (items/index.ts) with the table `src/items/zfix.ts`: listed parts are pushed out along their normals by
   1.5 mm per step, the top step also wins by polygonOffset (one material copy per material). **After changing a
