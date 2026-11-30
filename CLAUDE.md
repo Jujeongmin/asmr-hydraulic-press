@@ -42,10 +42,11 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   Also turned down (2026-11-30): a "tomorrow's special" teaser, and an album of collectable press heads.
 - The catalogue has 400 items in 40 zones plus 9 daily specials; every item has its own recorded clip
   (`public/sfx/crush-<id>.mp3`). New zones: a file in `src/items/`, rows in `economy.ts`, names in `i18n.ts`.
-- Pacing (level design pass approved by the owner, 2026-11-27): what keeps a player going is something new arriving
-  all the time, not a longer wait. A zone hands out its ten items one by one (three at the start, the first two
-  further ones quickly, no arrival ever more than 80 crushes away (raised from 30 by the owner on 2026-11-30), the finale last) and the Next button always
-  shows the next arrival as a silhouette with a filling bar. Stars (1, 3, 8 crushes) pay x2 and x3. Only the current zone's
+- Pacing (owner, 2026-11-30, replacing one-by-one arrivals): a zone's ten items are all there from the start and come
+  in random order, each new one once before any repeat, the finale last. The Next button shows a silhouette of the next
+  zone's first item and the zone's Next bar, which fills with crushes in steps (the old arrival gaps, so a zone lasts
+  as long as before; no step more than 80 crushes); the next zone opens when the bar is full, the finale is crushed and
+  the gate is paid. Only the current zone's
   items come onto the plate (owner, 2026-11-30: guests from earlier zones were removed). One spawn in ten of a well-known item is a row of
   three (x3 gold). Chests and the daily special also move the Next bar. Gate, Speed price, zone-clear bonus
   (30% of the next gate), treasure chest (15%), the daily special (30%) all come from one curve in `economy.ts`, so
@@ -100,8 +101,8 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 - Speed upgrade: no top level (owner, 2026-11-30). Levels 1-20 each take the same slice, after that every level takes
   10% less than the one before, towards half a second of machine time per crush; it speeds up everything around the crush (travel, lift, clearing, next item), never
   the crush itself. Every level takes off the same slice, so the start stays calm for players who come for the
-  sounds (owner, 2026-11-30: a front-loaded curve felt too fast early); tested in `economy.test.ts`. It also shows and sounds: the head leaves afterimages as it comes
-  down (stronger with the level) and the motor's pitch follows the machine's pace.
+  sounds (owner, 2026-11-30: a front-loaded curve felt too fast early); tested in `economy.test.ts`. It also sounds: the motor's pitch follows the machine's pace (the white afterimages of the head were
+  removed on 2026-11-30: over the ram they looked like the press shimmering).
 - Ads (rules in `src/adrules.ts`): rewarded ads are always opt-in, labelled AD, and never block play: zone-clear
   bonus x3, golden press (60 s of x3 gold, faster press), a free upgrade level when gold is short. One interstitial slot only: when the next zone opens, never in the first 2 minutes, 3 minutes after any ad.
   Checked against the Verse8 ads docs and the YouTube Playables monetization requirements (2026-11-27).
@@ -134,7 +135,7 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   no dev server from an old copy of the project still holds the port.
 - The UI language follows the browser (Korean or English) until the player picks one in Settings.
 - Test menu (`src/debugkeys.ts`): D key, ` key or the small TEST button bottom-left. Jump to any zone (grouped by world) of round ★1 or ★2,
-  all items arrive, gold, Speed max, Gold levels, all stars, fever one crush away, chest next, reset. Quick keys N (next zone), A, M.
+  Next bar full, gold, Speed max, Gold levels, all stars, fever one crush away, chest next, reset. Quick keys N (next zone), A, M.
   Dev server only: the owner had it taken out of the shipped build on 2026-11-30 (`DEBUG_IN_BUILD = false`).
   Set it back to `true` only when the owner asks to test on Verse8 again.
 - Store gameplay video: `npm run build`, `npx vite preview --port 8790 --strictPort`, then

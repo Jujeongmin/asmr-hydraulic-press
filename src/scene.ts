@@ -482,26 +482,14 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
     sp.visible = false; scene.add(sp);
     return { sp, life: 0, vx: 0 };
   });
-  // Speed look: as the press comes down it leaves afterimages of the head, stronger with every Speed level
-  const ghostMat = Array.from({ length: 3 }, () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false }));
-  const ghostGeo = new THREE.BoxGeometry(2.55, 0.55, 1.65);
-  const ghosts = ghostMat.map((m) => { const g = new THREE.Mesh(ghostGeo, m); g.visible = false; press.add(g); return g; });
-  let ghostK = 0;
-  /** How strong the afterimages are (0 at Speed 1, full at Speed 11 and up). */
-  const setSpeedLook = (spd: number) => { ghostK = Math.min(1, Math.max(0, (spd - 1) / 10)); };
+  // The head used to leave white afterimages as it came down (Speed look). Laid over the ram they read as the press
+  // shimmering, a glitch (owner, 2026-11-30), so they are gone; Speed still shows in the motor's pitch and the parts.
+  const setSpeedLook = (_spd: number) => {};
   let partT = 0, lastHead = REST, puffT = 0, puffNext = 0, needleA = 0.9;
   /** Every frame: parts pop in, lights pulse, the fan spins, the gauge needle and the steam follow the press. */
   const tickParts = (dt: number, headY: number, pressing: boolean) => {
     partT += dt;
     const dy = headY - lastHead; lastHead = headY;
-    const down = dt > 0 ? -dy / dt : 0; // units per second the head is coming down
-    const show = ghostK > 0 && down > 1;
-    ghosts.forEach((g, i) => {
-      g.visible = show;
-      if (!show) return;
-      g.position.set(0, headY + 0.275 + (i + 1) * Math.min(0.4, down * 0.08), 0);
-      ghostMat[i].opacity = (0.12 + ghostK * 0.25) * (1 - i / 3);
-    });
     for (let i = popping.length - 1; i >= 0; i--) {
       const q = popping[i]; q.t = Math.min(1, q.t + dt / 0.5);
       const c = 1.7, k = 1 + (c + 1) * Math.pow(q.t - 1, 3) + c * Math.pow(q.t - 1, 2); // ease out with a little overshoot

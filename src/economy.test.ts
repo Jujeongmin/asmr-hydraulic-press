@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  progressRank,
+  progressRank, zoneCrushes,
   CHEST, CHEST_GATE_SHARE, GAP_MAX, WORLDS, endsWorld, roundScale, startsWorld, worldOf, PRESS_TIERS, pressParts, crushTime, FEVER_SECONDS, tickFever, FEVER_FILL, SURPRISE_COINS, drainFever, feverLevel, inFever, rollSurprise,
   DAILY, DAILY_EVERY, ITEMS, MAX_STARS, PER_ZONE, SPD_EVEN, STAR_AT, START_OPEN, ZONES,
   arrivalGap, buy, canBuy, canOpenNext, cost, countOf, cycleSeconds, dailyFor, dateKey, deserialize, foundKey,
@@ -57,21 +57,21 @@ describe("items", () => {
 });
 
 describe("arrivals", () => {
-  it("a zone starts with three items; the rest arrive one by one and go straight onto the plate", () => {
+  it("all ten items are there at once: each comes once in random order, the finale last; then the Next bar decides", () => {
     const p = noDaily(newProgress()), zone = zoneItems(0);
-    expect(p.open).toBe(START_OPEN);
-    expect(nextSpawn(p, undefined, day).def.id).toBe("pudding");
-    const seen: string[] = [];
-    let prev: string | undefined, arrivals = 0;
-    for (let i = 0; i < 400 && !zoneCleared(p); i++) {
-      const s = nextSpawn(p, prev, day, () => 0.5); prev = s.def.id;
-      if (!seen.includes(s.def.id)) seen.push(s.def.id);
-      expect(zone.indexOf(s.def), s.def.id).toBeLessThan(p.open); // nothing shows up before it has arrived
-      if (recordBreak(p, s, day).arrived) arrivals++;
-    }
-    expect(arrivals).toBe(PER_ZONE - START_OPEN);
-    expect(seen).toEqual(zone.map((o) => o.id));      // in order, the finale last
-    expect(nextArrival(p)).toBe(null);
+    let seed = 3; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const first: string[] = [];
+    let prev: string | undefined;
+    for (let i = 0; i < PER_ZONE; i++) { const s = nextSpawn(p, prev, day, rnd); prev = s.def.id; first.push(s.def.id); recordBreak(p, s, day); }
+    expect([...first].sort()).toEqual(zone.map((o) => o.id).sort()); // every item once before any repeat
+    expect(first[PER_ZONE - 1]).toBe(zone.find((o) => o.boss)!.id);  // the finale last
+    expect(first.slice(0, 3)).not.toEqual(zone.slice(0, 3).map((o) => o.id)); // not in catalogue order
+    // the finale is crushed but the bar is not full yet: the zone is not done; crushing on fills it
+    let n = PER_ZONE;
+    while (!zoneCleared(p) && n < 2000) { const s = nextSpawn(p, prev, day, rnd); prev = s.def.id; recordBreak(p, s, day); n++; }
+    expect(zoneCleared(p)).toBe(true);
+    expect(p.open).toBe(PER_ZONE);
+    expect(n).toBeGreaterThanOrEqual(zoneCrushes(0) - PER_ZONE);
   });
   it("later zones space their arrivals further apart, up to a cap", () => {
     expect(arrivalGap(0)).toBe(2);
@@ -236,7 +236,7 @@ describe("save", () => {
     expect(back.arrive).toBe(1);
     const old = deserialize('{"money":5,"pow":30,"found":["duck","0:gpeach","nope"]}');
     expect([...old.found]).toEqual(["0:duck"]);
-    expect(old.open).toBe(9); // the duck is the ninth item of its zone: a save from before arrivals keeps it
+    expect(old.open).toBe(START_OPEN); // a save from before the Next bar starts its bar empty
     expect(deserialize("not json").money).toBe(0);
   });
   it("a save from a game with fewer zones that had moved on to world 2 goes back to the new zones of world 1", () => {
@@ -252,7 +252,7 @@ describe("save", () => {
     expect(countOf(old, ITEMS[0])).toBe(3); // world-2 crushes add to world 1
     expect(old.money).toBe(99);
     const boss = zoneItems(5).find((o) => o.boss)!;
-    for (const o of zoneItems(5)) if (o !== boss) recordBreak(old, { def: o, cycle: 0, value: 1, kind: "world" });
+    for (let i = 0; old.open < PER_ZONE && i < 2000; i++) recordBreak(old, { def: zoneItems(5).find((o) => o !== boss)!, cycle: 0, value: 1, kind: "world" }); // fill the Next bar
     expect(recordBreak(old, { def: boss, cycle: 0, value: 1, kind: "world" }).cleared).toBe(true);
     // a save of this build in world 2 stays where it is
     const now = newProgress(); now.cycle = 1; now.zone = 3;

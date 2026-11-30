@@ -573,10 +573,13 @@ export const isFound = (p: Progress, def: ItemDef) => p.found.has(foundKey(p.cyc
 export const zoneItems = (z: number) => ITEMS.filter((o) => o.zone === z);
 export const zoneFoundCount = (p: Progress, z: number) => zoneItems(z).filter((o) => isFound(p, o)).length;
 
-// ---- arrivals: a zone hands out its ten items one by one ----
-// Three are there when the zone opens. Each further one arrives after a number of crushes that grows with the
-// zone, and the finale is the last to come. So something new is never far away, and nothing (gold, upgrades,
-// ads) can skip the wait: this is what makes the items last.
+// ---- a zone: ten items at once, and the Next bar ----
+// All ten items are there the moment a zone opens and come in random order (owner, 2026-11-30: one-by-one arrivals
+// made the same three items repeat for minutes). Each new item comes once before any repeat, the finale last.
+// The Next bar fills with crushes in steps (`open` counts the steps, from START_OPEN to 10; one step every
+// arrivalGap crushes, the same counts that used to bring the items), and the next zone opens when the bar is full,
+// the finale has been crushed and the gate is paid. Nothing (gold, upgrades, ads) skips the bar; chests, the daily
+// special and the jump surprise move it like a crush.
 export const START_OPEN = 3;
 /** Inside a zone the first two arrivals come quickly and the later ones a little slower (one entry per arrival, fourth
  *  item to finale). They add up to 7, so a zone is as long as its average says, but it does not open on the same three
@@ -593,7 +596,10 @@ export const arrivalGap = (zone: number, cycle = 0, open?: number) =>
     : Math.max(2, Math.min(GAP_MAX, Math.round(zoneGap(zone, cycle) * ARRIVAL_SHAPE[Math.min(ARRIVAL_SHAPE.length - 1, Math.max(0, open - START_OPEN))])));
 /** The item that arrives next in the current zone (shown as a silhouette), or null when all ten are here. */
 export const nextArrival = (p: Progress): ItemDef | null => (p.open < PER_ZONE ? zoneItems(p.zone)[p.open] : null);
-/** How close the next arrival is, 0..1. */
+/** How full the zone's Next bar is, 0..1 (all its steps together). */
+export const zoneProgress = (p: Progress) =>
+  p.open >= PER_ZONE ? 1 : (p.open - START_OPEN + p.arrive / arrivalGap(p.zone, p.cycle, p.open)) / (PER_ZONE - START_OPEN);
+/** How close the next step of the Next bar is, 0..1. */
 export const arrivalProgress = (p: Progress) => (p.open >= PER_ZONE ? 1 : p.arrive / arrivalGap(p.zone, p.cycle, p.open));
 /** Crushes a zone takes at the very least (before its finale has even arrived). */
 export const zoneCrushes = (zone: number, cycle = 0) => {
@@ -635,7 +641,8 @@ function gateOf(n: number) {
 /** Gold needed to open what comes next (the next zone, or the next world after the last zone). */
 export const nextPrice = (p: Progress) => gateOf(absZone(p));
 /** The zone is finished once its finale (the tenth and last arrival) has been crushed. */
-export const zoneCleared = (p: Progress) => zoneItems(p.zone).some((o) => o.boss && isFound(p, o));
+/** The zone is done: its Next bar is full and its finale has been crushed. */
+export const zoneCleared = (p: Progress) => p.open >= PER_ZONE && zoneItems(p.zone).some((o) => o.boss && isFound(p, o));
 export const canOpenNext = (p: Progress) => zoneCleared(p) && p.money >= nextPrice(p);
 export function openNext(p: Progress): { zone: number; newCycle: boolean } | null {
   if (!canOpenNext(p)) return null;
@@ -746,10 +753,11 @@ export function nextSpawn(p: Progress, prevId?: string, now = new Date(), rnd: (
   if (p.daily !== today && p.spawns % DAILY_EVERY === 0) {
     return { def: dailyFor(today), cycle: p.cycle, value: Math.max(10, Math.round(nextPrice(p) * DAILY_GATE_SHARE)), kind: "daily" };
   }
-  const zone = zoneItems(p.zone), here = zone.slice(0, p.open); // only what has arrived
-  const fresh = here.find((o) => !isFound(p, o));
-  if (fresh) return { def: fresh, cycle: p.cycle, value: itemValue(fresh, p.cycle), kind: "world" }; // a new arrival goes straight onto the plate
+  const zone = zoneItems(p.zone), here = zone; // all ten, from the start
   const pick = (pool: ItemDef[]) => pool[Math.floor(rnd() * pool.length)];
+  // every item of the zone comes once, in random order, before any repeat; the finale after all the others
+  const unseen = here.filter((o) => !isFound(p, o)), fresh = unseen.filter((o) => !o.boss);
+  if (unseen.length) { const def = fresh.length ? pick(fresh) : unseen[0]; return { def, cycle: p.cycle, value: itemValue(def, p.cycle), kind: "world" }; }
   /** Of two random picks, the one crushed less: stars fill evenly without a task list. */
   const lessCrushed = (pool: ItemDef[]) => { const a = pick(pool), b = pick(pool); return countOf(p, a) <= countOf(p, b) ? a : b; };
   const served = (def: ItemDef, value: number): Spawn => {
@@ -798,7 +806,8 @@ export function recordBreak(p: Progress, s: Spawn, now = new Date()): BreakResul
   p.counts[key] = before + 1;
   if (starsFor(before + 1) > starsFor(before)) res.star = starsFor(before + 1);
   const zoneNo = s.cycle * ZONES + s.def.zone + 1;
-  if (res.firstTime && s.def.boss && s.def.zone === p.zone && s.cycle === p.cycle && p.cleared < zoneNo) { res.cleared = true; p.cleared = zoneNo; }
+  // done the moment both are true: the bar filled up (this crush) or the finale crushed (this crush)
+  if (s.cycle === p.cycle && p.cleared < p.cycle * ZONES + p.zone + 1 && zoneCleared(p)) { res.cleared = true; p.cleared = p.cycle * ZONES + p.zone + 1; }
   return res;
 }
 
@@ -860,13 +869,11 @@ export function deserialize(raw: string | null): Progress {
       for (const [k, v] of Object.entries(p.counts)) { const id = k.split(":")[1], k0 = foundKey(0, id); counts[k0] = (counts[k0] ?? 0) + v; }
       p.counts = counts; p.found = new Set(Object.keys(counts));
       p.cycle = 0; p.zone = 0;
-      while (p.zone < ZONES - 1 && zoneCleared(p)) p.zone++;
+      while (p.zone < ZONES - 1 && zoneItems(p.zone).some((o) => o.boss && isFound(p, o))) p.zone++; // its finale crushed
       p.cleared = p.zone; // every zone before this one has paid its clear bonus (in the new numbering)
     }
-    // arrivals: never fewer than the player has already found in this zone (saves from before arrivals)
-    const zone = zoneItems(p.zone);
-    const lastFound = zone.reduce((n, o, i) => (isFound(p, o) ? i + 1 : n), 0);
-    p.open = Math.min(PER_ZONE, Math.max(START_OPEN, lastFound, moved ? 0 : Math.floor(num(d.open, 0))));
+    // the Next bar: as saved (a save from before the bar, or one moved to new zones, starts it empty)
+    p.open = Math.min(PER_ZONE, Math.max(START_OPEN, moved ? 0 : Math.floor(num(d.open, 0))));
     p.arrive = moved ? 0 : Math.min(arrivalGap(p.zone, p.cycle, p.open) - 1, Math.floor(num(d.arrive, 0)));
   } catch {
     /* corrupted save: start fresh */

@@ -27,7 +27,7 @@ export function installDebugKeys(P: Progress, saveKey: string, enabled: boolean)
   // the menu follows the game's language, read every time it is drawn (a switch in Settings must show at once)
   const L = (en: string, kr: string) => (getLang() === "ko" ? kr : en);
   const actions: [() => string, () => void][] = [
-    [() => L("All 10 items here", "이 지역 아이템 10개 전부"), () => { P.open = PER_ZONE; P.arrive = 0; commit(); }],
+    [() => L("Next bar full", "Next 게이지 가득"), () => { P.open = PER_ZONE; P.arrive = 0; commit(); }],
     [() => L("Gold +3 gates", "골드 추가 (다음 지역 3번)"), () => { P.money += nextPrice(P) * 3; commit(); }],
     [() => L("Speed 20", "속도 20"), () => { P.spd = Math.max(P.spd, SPD_EVEN); commit(); }],
     [() => L("Gold level +5", "골드 강화 +5"), () => { P.inc += 5; commit(); }],

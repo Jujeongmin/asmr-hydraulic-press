@@ -2,7 +2,7 @@
 // settings, first-run tutorial. Updated only when values change (never re-rendered every frame).
 // Little text: icons and numbers first (players are as young as 10).
 import {
-  ITEMS, MAX_STARS, PER_ZONE, ZONES, arrivalProgress, nextArrival, canOpenNext, cost, foundKey, itemStars, maxLevel, nextPrice, zoneCleared, zoneFoundCount, zoneItems, zoneStars, ZONES_PER_WORLD, startsWorld, worldOf,
+  ITEMS, MAX_STARS, PER_ZONE, ZONES, zoneProgress, canOpenNext, cost, foundKey, itemStars, maxLevel, nextPrice, zoneCleared, zoneFoundCount, zoneItems, zoneStars, ZONES_PER_WORLD, startsWorld, worldOf,
   type ItemDef, type Progress, type UpgradeKey,
 } from "./economy";
 import { getLang, setLang, short, t, worldLabel, worldName, zoneName, type Lang } from "./i18n";
@@ -329,15 +329,16 @@ export function createHud(h: HudHandlers) {
       // next zone: locked until the zone's finale is crushed, then it shows its price
       const cleared = zoneCleared(p);
       el.next.classList.toggle("locked", !cleared);
-      // until the finale is crushed the button shows what arrives next (a silhouette) and how close it is
+      // until the zone is done the button shows what waits in the next zone (a silhouette) and the zone's Next bar;
+      // with the bar full and the finale still to crush, it shows the finale
       el.nextSub.textContent = cleared ? short(nextPrice(p)) : "";
       el.nextSub.classList.toggle("cost", cleared); // opening the next zone spends gold too
       $("nextComing").hidden = cleared;
       if (!cleared) {
-        const coming = nextArrival(p) ?? zoneItems(p.zone)[PER_ZONE - 1]; // all ten are here: the finale is still to crush
+        const coming = p.open >= PER_ZONE ? zoneItems(p.zone)[PER_ZONE - 1] : zoneItems((p.zone + 1) % ZONES)[0];
         const key = p.cycle + ":" + coming.id;
         if (key !== comingShown) { comingShown = key; bakeComingLater(coming, p.cycle, key); }
-        $("nextBar").style.width = Math.round(arrivalProgress(p) * 100) + "%";
+        $("nextBar").style.width = Math.round(zoneProgress(p) * 100) + "%";
       }
       el.next.setAttribute("aria-disabled", String(!canOpenNext(p)));
       el.next.classList.toggle("ready", canOpenNext(p));
