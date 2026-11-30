@@ -124,7 +124,8 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   sounds (owner, 2026-11-30: a front-loaded curve felt too fast early); tested in `economy.test.ts`. It also sounds: the motor's pitch follows the machine's pace (the white afterimages of the head were
   removed on 2026-11-30: over the ram they looked like the press shimmering).
 - Ads (rules in `src/adrules.ts`): rewarded ads are always opt-in, labelled AD, and never block play: zone-clear
-  bonus x3, golden press (60 s of x3 gold, faster press), a free upgrade level when gold is short. One interstitial slot only: when the next zone opens, never in the first 2 minutes, 3 minutes after any ad.
+  bonus x3, golden press (60 s of x3 gold, faster press), a free upgrade level when gold is short. One interstitial slot only: when the next zone opens, never in the first 2 minutes, 3 minutes after the last
+  interstitial and 1 minute after a rewarded ad (separate clocks, owner 2026-11-30); rewarded ads have no cooldown between them.
   Checked against the Verse8 ads docs and the YouTube Playables monetization requirements (2026-11-27).
 - English by default, Korean in Settings. Do not show material words (soft/hard) or weights in the UI.
 

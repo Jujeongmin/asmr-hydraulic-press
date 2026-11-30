@@ -182,10 +182,10 @@ export function startGame(stage: HTMLElement) {
       };
       // the one place an interstitial may show: between two zones, with the press idle, and only if no ad ran recently
       if (!reviewMode && !holding && phase === "ready" && ads.usable() && canInterstitial(adState, nowS())) {
-        noteAd(adState, nowS());
+        noteAd(adState, nowS(), "interstitial");
         paused = true; adui.busy(true); sound.suspend();
         ads.interstitial("zone-open").then(() => {
-          noteAd(adState, nowS()); // the gap counts from the end of the ad
+          noteAd(adState, nowS(), "interstitial"); // the gap counts from the end of the ad
           paused = false; adui.busy(false); last = performance.now();
           if (running) sound.resume();
           adsGone(); arrive();
@@ -242,7 +242,7 @@ export function startGame(stage: HTMLElement) {
     const out = await ads.rewarded(placement);
     paused = false; adui.busy(false); last = performance.now();
     if (running) sound.resume();
-    if (out !== "unavailable") noteAd(adState, nowS());
+    if (out !== "unavailable") noteAd(adState, nowS(), "rewarded");
     if (out === "rewarded") return true;
     hud.toast(t(out === "dismissed" ? "adFull" : "adNone"));
     adsGone();

@@ -8,11 +8,16 @@ describe("interstitials", () => {
     expect(canInterstitial(s, 50 + AD.firstInterstitialAfter - 1)).toBe(false);
     expect(canInterstitial(s, 50 + AD.firstInterstitialAfter)).toBe(true);
   });
-  it("keeps three minutes after any ad, rewarded ones included", () => {
+  it("keeps three minutes after an interstitial, one minute after a rewarded ad", () => {
     const s = newAdState(0);
-    noteAd(s, 300);
+    noteAd(s, 300, "interstitial");
     expect(canInterstitial(s, 300 + AD.gap - 1)).toBe(false);
     expect(canInterstitial(s, 300 + AD.gap)).toBe(true);
+    const r = newAdState(0);
+    noteAd(r, 300, "rewarded");
+    expect(AD.afterRewarded).toBeLessThan(AD.gap);
+    expect(canInterstitial(r, 300 + AD.afterRewarded - 1)).toBe(false);
+    expect(canInterstitial(r, 300 + AD.afterRewarded)).toBe(true); // not three minutes: rewarded ads have their own clock
   });
 });
 
