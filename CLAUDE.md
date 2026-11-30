@@ -111,6 +111,7 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 - The `GAME_SIZE_RESPONSE` script in `index.html` (the Verse8 iframe asks for the game size)
 - `base: "./"` in `vite.config.ts`
 - Do not add the template's Tailwind/PostCSS config back.
+- `server/` and the `copy-server-dist` plugin in `vite.config.ts` (the account save ships as `dist/server.js`).
 
 ## Before every push
 1. `npm test` and `npm run typecheck`
@@ -149,8 +150,14 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 - `src/scene.ts` renderer, press model, per-zone studio colours (sky dome + fog), shared caches (see Memory rules).
 - `src/icons.ts` collection icons baked once on the main renderer.
 - `src/hud.ts` DOM HUD, lever (tap or pull down), next-zone button, collection book, settings, tutorial.
-- `src/i18n.ts` strings. `src/platform.ts` storage/vibrate/visibility (progress is device-local for now;
-  moving it to Verse8 Global User State is a TODO).
+- `src/i18n.ts` strings. `src/platform.ts` storage/vibrate/visibility and `cloud` (the account save).
+- Account save (2026-11-30): `server/src/server.ts` (`saveProgress(save, rank)`, `loadProgress()`; Global User State, the
+  save string in one field). Only when Verse8 passes an `account` (a guest in a plain browser keeps the device copy).
+  `main.ts` waits up to 2.5 s behind the loading screen for the account's save and takes it if `progressRank` is higher;
+  the server refuses a lower rank, so an old device never overwrites a newer save. Sent at most every 15 s and on hide.
+  `npm run build` compiles the server (`bunx @agent8/gameserver-node build`) and `copy-server-dist` (vite.config.ts) puts
+  it in `dist/server.js`, like cat-trio. `npm test` runs the server tests too (`server/`, needs `npm install` there once).
+- Settings: Music and Sounds sliders (`hydraulic-press-vol-*` on the device) on top of BGM_GAIN / SFX_GAIN.
 
 ## Memory rules
 - Follow `~/.claude/web-game-memory-checklist.md`. Per-item geometry is disposed when the item leaves.
@@ -159,5 +166,9 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   24 spawns is emptied in place and painted again on its next use; an icon bake gives back what only it needed.
   So: always get textures through `canvasTex` and materials through `M` inside the builder, every time it runs;
   never keep one in a module-level variable. Build items for play inside `buildForPlay`, for icons inside `buildForIcon`.
+- First minute on a phone (2026-11-30): shaders compile behind the loading screen (`warmItems` in game.ts builds the
+  zone's items, the daily and the chest out of sight and runs `compileAsync`; again in the background when a zone opens),
+  icons for the Next button and the book fly are drawn with `bakeLater` (parallel compile + pixel buffer readback, no
+  stall). Measure with `tools/perf/firstminute.mjs` (CPU 4x slower, a new save, reports frames over 50 ms and the code in them).
 - Sounds: decoded clips are capped (11 press sounds + 24 item clips). Details and numbers: `MEMORY_REPORT.md`.
   Re-measure with `tools/memtest/run.mjs` (drives the installed Chrome; needs a dev server; not in the build).

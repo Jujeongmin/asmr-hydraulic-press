@@ -161,6 +161,9 @@ export function createJuice(calm: boolean) {
     /** A newly found item: its picture pops up, then flies into the collection button. */
     flyIcon(src: string, x: number, y: number, to: HTMLElement, done: () => void) {
       if (calm) { done(); return; }
+      // decoded before it is shown: decoding the picture on its first frame stalled phones for a quarter of a second
+      const pic = new Image(); pic.src = src;
+      void pic.decode().catch(() => undefined).then(() => {
       const img = node("fly-icon", over, "img") as HTMLImageElement;
       img.src = src; img.style.left = x + "px"; img.style.top = y + "px";
       const r = to.getBoundingClientRect(), tx = r.left + r.width / 2 - x, ty = r.top + r.height / 2 - y;
@@ -170,6 +173,7 @@ export function createJuice(calm: boolean) {
         { transform: "translate(0,-46px) scale(1.15)", opacity: 1, offset: 0.55, easing: "cubic-bezier(.6,0,.8,.4)" },
         { transform: `translate(${tx}px,${ty}px) scale(0.25)`, opacity: 0.9 },
       ], { duration: 1050 }, done);
+      });
     },
   };
 }

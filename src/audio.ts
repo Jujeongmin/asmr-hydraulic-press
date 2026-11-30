@@ -34,6 +34,7 @@ class Sound {
   private pinned = new Set<string>([...CORE, MOTOR, ...STRAINS.map(strainFile), ...FX]);
   private bgm: HTMLAudioElement | null = null;
   private bgmGain: GainNode | null = null;
+  private vol = { music: 1, sfx: 1 }; // the player's sliders (Settings), 0..1 on top of BGM_GAIN / SFX_GAIN
   private sfx: GainNode | null = null; // bus for every clip (items, press, coins, fx): the music bypasses it
   private order: string[] = []; // item clips, oldest first
   private motor: Loop | null = null;
@@ -83,6 +84,12 @@ class Sound {
 
   /** Decoded clips held right now (memory audit: bounded by the pinned set plus MAX_ITEM_CLIPS). */
   bufferCount() { return this.buf.size; }
+  /** The Settings sliders: music and sounds, 0..1 each. */
+  setVolume(kind: "music" | "sfx", v: number) {
+    this.vol[kind] = Math.max(0, Math.min(1, v));
+    if (kind === "music" && this.bgmGain) this.bgmGain.gain.value = BGM_GAIN * this.vol.music;
+    if (kind === "sfx" && this.sfx) this.sfx.gain.value = SFX_GAIN * this.vol.sfx;
+  }
   preload() { for (const n of this.pinned) this.load(n); }
   /** Make sure an item's clip is ready before the press reaches it. */
   prepare(name: string) { return this.load(name); }
@@ -106,7 +113,7 @@ class Sound {
     comp.threshold.value = -12; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.25;
     this.master = c.createGain(); this.master.gain.value = 0.95;
     this.master.connect(comp); comp.connect(c.destination);
-    this.sfx = c.createGain(); this.sfx.gain.value = SFX_GAIN; this.sfx.connect(this.master);
+    this.sfx = c.createGain(); this.sfx.gain.value = SFX_GAIN * this.vol.sfx; this.sfx.connect(this.master);
     this.preload(); // retries anything that could not be decoded earlier
     this.startMotor();
     this.startBgm();
@@ -123,7 +130,7 @@ class Sound {
     el.src = BGM;
     try {
       const src = c.createMediaElementSource(el);
-      this.bgmGain = c.createGain(); this.bgmGain.gain.value = BGM_GAIN;
+      this.bgmGain = c.createGain(); this.bgmGain.gain.value = BGM_GAIN * this.vol.music;
       src.connect(this.bgmGain); this.bgmGain.connect(this.master);
     } catch { return; }
     this.bgm = el;

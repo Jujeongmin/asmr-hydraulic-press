@@ -125,6 +125,8 @@
     <div class="sheet" id="sheet" hidden>
       <div class="card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
         <div class="card-head"><b id="sheetTitle">Settings</b><button class="x" id="sheetClose" type="button" aria-label="Close">×</button></div>
+        <label class="vol"><span class="vol-ico" aria-hidden="true">&#9835;</span><span class="row-lbl" id="musicLbl">Music</span><input type="range" id="volMusic" min="0" max="100" step="5" value="100" /></label>
+        <label class="vol"><span class="vol-ico" aria-hidden="true">&#128266;</span><span class="row-lbl" id="sfxLbl">Sounds</span><input type="range" id="volSfx" min="0" max="100" step="5" value="100" /></label>
         <div class="row-lbl" id="langLbl">Language</div>
         <div class="langs">
           <button class="lang" id="langEn" type="button" data-lang="en">English</button>

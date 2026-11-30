@@ -55,6 +55,7 @@ const texEntry = new WeakMap<THREE.Texture, TexEntry>();
 let scope: "spawn" | "bake" | null = null; // null: asked for by the scene itself (press parts), never emptied
 let spawnNo = 0;
 let borrowed: TexEntry[] = [];   // textures only the icon being baked needed
+const pendingTex = new Set<TexEntry>(), pendingMats = new Set<string>(); // held by icons still being drawn (buildForIconLater)
 let scratchMats: string[] = [];  // materials only the icon being baked needed
 
 function empty(e: TexEntry) {
@@ -69,7 +70,7 @@ function paint(e: TexEntry) {
 }
 function claim(e: TexEntry) {
   if (!e.live) { paint(e); if (scope === "bake") borrowed.push(e); }
-  if (scope === "spawn") e.used = spawnNo;
+  if (scope === "spawn") { e.used = spawnNo; pendingTex.delete(e); } // an item in play took it over from a waiting icon
 }
 
 export function M<T extends THREE.Material = THREE.MeshStandardMaterial>(key: string, opts?: Record<string, unknown>, Ctor: new (o?: any) => T = THREE.MeshStandardMaterial as any): T {
@@ -81,6 +82,7 @@ export function M<T extends THREE.Material = THREE.MeshStandardMaterial>(key: st
     if (Ctor !== (THREE.MeshPhysicalMaterial as any)) { delete o.clearcoat; delete o.transmission; }
   }
   if (!matCache.has(k)) { matCache.set(k, new Ctor(o)); if (scope === "bake") scratchMats.push(k); }
+  else if (scope !== "bake") pendingMats.delete(k); // in play now: a waiting icon must not dispose it
   return matCache.get(k) as T;
 }
 export function canvasTex(key: string, w: number, h: number, draw: Draw) {
@@ -119,6 +121,21 @@ export function buildForIcon<R>(fn: () => R): R {
     for (const k of scratchMats) { matCache.get(k)?.dispose(); matCache.delete(k); }
     scope = prev; borrowed = prevB; scratchMats = prevM;
   }
+}
+/** Like buildForIcon, for an icon that is drawn a little later (icons.ts bakeLater): what only this icon needed is
+ *  given back by `release()`, except what an item in play has started using in the meantime. */
+export function buildForIconLater<R>(fn: () => R): { result: R; release(): void } {
+  const prev = scope, prevB = borrowed, prevM = scratchMats;
+  scope = "bake"; borrowed = []; scratchMats = [];
+  try {
+    const result = fn(), b = borrowed, m = scratchMats;
+    for (const e of b) pendingTex.add(e);
+    for (const k of m) pendingMats.add(k);
+    return { result, release() {
+      for (const e of b) if (pendingTex.delete(e)) empty(e);
+      for (const k of m) if (pendingMats.delete(k)) { matCache.get(k)?.dispose(); matCache.delete(k); }
+    } };
+  } finally { scope = prev; borrowed = prevB; scratchMats = prevM; }
 }
 /** Call when an item has left: empties the textures no recent item used. */
 export function trimTextures() {

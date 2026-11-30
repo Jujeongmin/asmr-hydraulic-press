@@ -13,6 +13,7 @@ import { colourOf, createEffects, crumple, surfaceShares } from "./effects";
 import {
   CHEST, DAILY, FEVER_DRAIN_EVERY, FEVER_IDLE, ITEMS, ZONES, buy, crushTime, endsWorld, roundScale, startsWorld, worldOf, drainFever, feverLevel, feverMachine, inFever, cost, dailyFor, dateKey, deserialize, grantLevel, isFound, itemStars, maxLevel, pressParts, starProgress, nextPrice, nextSpawn, openNext, recordBreak,
   clearSeconds, pace, resists, reward, serialize, speed, swapSeconds, zoneItems, type ItemDef, type Progress, type Spawn, type UpgradeKey,
+  progressRank,
 } from "./economy";
 import { createEyes, type Eyes, type Mood } from "./eyes";
 import { createHud, type Badge } from "./hud";
@@ -21,10 +22,10 @@ import { createIconBaker } from "./icons";
 import { BUILDERS } from "./items";
 import { installDebugKeys } from "./debugkeys";
 import { createJuice } from "./juice";
-import { ads, onVisibilityChange, storage, vibrate } from "./platform";
+import { ads, cloud, onVisibilityChange, storage, vibrate } from "./platform";
 import { M, REST, SHARED, buildForPlay, buildWorld, cacheSizes, claimTextures, createRenderer, trimTextures } from "./scene";
 
-const SAVE_KEY = "hydraulic-press-v1";
+export const SAVE_KEY = "hydraulic-press-v1";
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -57,6 +58,9 @@ type Live = {
   wob: number;      // seconds since it landed on the plate (-1: settled)
 };
 
+/** Resolves once the shaders are compiled and the first frame is drawn (main.ts keeps the loading screen up until then). */
+export let gameReady: Promise<void> = Promise.resolve();
+let warmZoneShaders: (zone: number) => void = () => {};
 export function startGame(stage: HTMLElement) {
   let renderer: THREE.WebGLRenderer;
   try {
@@ -81,7 +85,13 @@ export function startGame(stage: HTMLElement) {
   const reviewMode = !!previewDef || params.has("sheet");
 
   const P: Progress = deserialize(storage.get(SAVE_KEY));
-  const save = () => { if (reviewMode) return; P.lastSeen = Date.now(); storage.set(SAVE_KEY, serialize(P)); };
+  // the device copy at once, the account copy at most every 15 s (at once when the page is hidden)
+  const save = (now = false) => {
+    if (reviewMode) return;
+    P.lastSeen = Date.now();
+    const s = serialize(P);
+    storage.set(SAVE_KEY, s); cloud.save(s, progressRank(P), now);
+  };
   const next = (prevId?: string): Spawn =>
     previewDef ? { def: previewDef, cycle: Math.max(0, Number(params.get("round") ?? 1) - 1), value: 1, kind: previewDef === CHEST ? "chest" : previewDef.zone >= 0 ? "world" : "daily", count: params.has("x3") ? 3 : 1,
       ...(previewSurprise ? { surprise: previewSurprise } : {}) } : nextSpawn(P, prevId);
@@ -139,7 +149,7 @@ export function startGame(stage: HTMLElement) {
       spent(price, "nextBtn");
       save(); warmZone(); hud.refresh(P);
       const arrive = () => {
-        look(); sound.upgrade();
+        look(); sound.upgrade(); warmZoneShaders(r.zone);
         if (startsWorld(r.zone)) { // a new world: a new studio mood, and a big title
           const title = (r.newCycle ? worldName(P.cycle) + " " : "") + worldLabel(worldOf(r.zone));
           juice.rays(innerWidth / 2, innerHeight * 0.34);
@@ -180,6 +190,7 @@ export function startGame(stage: HTMLElement) {
     onPull(mul) { holding = true; slamMul = mul; sound.lever(true); if (!inFever(P)) cam.toItem(cur.w, cur.h); }, // fever: the wide shot stays, no swinging in and out every half second
     onLangChange() { hud.applyLang(P); adui.applyLang(); },
     icon: (def, cycle) => icons.bake(def, cycle),
+    iconLater: (def) => icons.bakeLater(def),
   });
   // ---- ads: always the player's choice, never in the way (rules in adrules.ts, SDK in platform.ts) ----
   const nowS = () => performance.now() / 1000;
@@ -530,7 +541,7 @@ export function startGame(stage: HTMLElement) {
         }
       }
       // a newly found item: its picture flies into the collection book
-      if (res.firstTime) setTimeout(() => juice.flyIcon(icons.bake(s.def), at.x, at.y, hud.dexTarget(), () => hud.bumpDex()), 380);
+      if (res.firstTime) { const ready = icons.bakeLater(s.def); setTimeout(() => void ready.then((url) => juice.flyIcon(url, at.x, at.y, hud.dexTarget(), () => hud.bumpDex())), 380); }
     }
     save(); hud.refresh(P);
   }
@@ -569,7 +580,7 @@ export function startGame(stage: HTMLElement) {
       last = performance.now();
       if (!paused) sound.resume(); // an ad may still be playing
       cancelAnimationFrame(rafId); rafId = requestAnimationFrame(frame); // never two loops
-    } else { save(); sound.suspend(); }
+    } else { save(true); sound.suspend(); }
   });
   setInterval(() => { if (running) save(); }, 20000);
 
@@ -713,8 +724,29 @@ export function startGame(stage: HTMLElement) {
     document.body.appendChild(wrap);
     bigIcons.dispose();
   }
-  rafId = requestAnimationFrame(frame);
+  // Shaders are compiled the first time something is drawn with them, and on a phone that froze the game 0.1-0.4 s at
+  // each first effect and each new kind of item material (tools/perf/firstminute.mjs). So the items of a zone are built
+  // once out of sight and everything is compiled in parallel (compileAsync) before it is needed: at the start behind the
+  // loading screen (with one frame drawn, so the shadow shaders compile too), and in the background when a zone opens.
+  async function warmItems(defs: ItemDef[], atStart: boolean) {
+    const g = new THREE.Group();
+    if (!atStart) g.visible = false; // compiled all the same (compile walks hidden objects too)
+    scene.add(g);
+    for (const d of defs) {
+      if (!atStart) await new Promise((r) => setTimeout(r, 150)); // one item at a time, between frames
+      buildForPlay(() => { const c = new THREE.Group(); BUILDERS[d.id](c); claimTextures(c); g.add(c); });
+    }
+    await Promise.race([renderer.compileAsync(scene, camera).catch(() => undefined), new Promise((r) => setTimeout(r, 4000))]);
+    if (atStart) renderer.render(scene, camera); // still behind the loading screen
+    scene.remove(g);
+    g.traverse((m) => { const mesh = m as THREE.Mesh; if (mesh.isMesh && !mesh.geometry.userData.shared) mesh.geometry.dispose(); });
+  }
+  warmZoneShaders = (zone) => void warmItems(zoneItems(zone), false);
+  gameReady = (reviewMode ? Promise.resolve() : warmItems([...zoneItems(P.zone), dailyFor(dateKey()), CHEST], true)).catch(() => undefined).then(() => { rafId = requestAnimationFrame(frame); });
 
+  if (import.meta.env.DEV) { // shader programs in use (tools/perf/firstminute.mjs reports which ones appear after the start)
+    (window as any).__programs = () => (renderer.info.programs ?? []).map((p: any) => p.id + " " + p.name + " " + String(p.cacheKey));
+  }
   if (import.meta.env.DEV) { // memory audit hook (tools/memtest), development server only: counts that must stay level
     (window as any).__memGame = () => ({
       textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, programs: renderer.info.programs?.length ?? 0,

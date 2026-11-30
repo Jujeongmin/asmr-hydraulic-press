@@ -6,6 +6,7 @@ import {
   type ItemDef, type Progress, type UpgradeKey,
 } from "./economy";
 import { getLang, setLang, short, t, worldLabel, worldName, zoneName, type Lang } from "./i18n";
+import { sound } from "./audio";
 import { storage } from "./platform";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -25,6 +26,7 @@ export type HudHandlers = {
   freeOk: (key: UpgradeKey) => boolean;  // a watched ad may give this upgrade for free right now
   onFree: (key: UpgradeKey) => void;
   icon: (def: ItemDef, cycle: number) => string; // data URL
+  iconLater: (def: ItemDef) => Promise<string>; // the same, drawn without stalling the game
   quick: () => boolean; // fever: the lever answers at once, and a tap while the press is busy is kept for the next item
   canQueue: () => boolean; // the crush is over and the next item is on its way: a tap now presses it as soon as it lands
 };
@@ -40,15 +42,15 @@ export function createHud(h: HudHandlers) {
   el.dexMax.textContent = String(ITEMS.length);
   let lastP: Progress | null = null;
   let comingShown = ""; // which silhouette the Next button shows (icons are baked once per item)
-  // Drawing an icon costs tens of ms, and refresh() runs on the very frame an item gives way. So the silhouette is
-  // drawn later, once the press rests and waits for the lever; the old picture stays until then.
+  // refresh() runs on the very frame an item gives way, so the silhouette is drawn later, once the press rests and
+  // waits for the lever (iconLater: no stall); the old picture stays until then.
   let comingTimer = 0;
   function bakeComingLater(def: ItemDef, cycle: number, key: string) {
     clearTimeout(comingTimer);
     const tryNow = () => {
       if (key !== comingShown) return;
       if (!h.canPull()) { comingTimer = window.setTimeout(tryNow, 300); return; }
-      ($("nextIcon") as HTMLImageElement).src = h.icon(def, cycle);
+      void h.iconLater(def).then((url) => { if (key === comingShown) ($("nextIcon") as HTMLImageElement).src = url; });
     };
     comingTimer = window.setTimeout(tryNow, 600);
   }
@@ -178,6 +180,15 @@ export function createHud(h: HudHandlers) {
   });
 
   // ---- settings ----
+  // volume sliders: music and sounds, kept on this device (0..100)
+  for (const [id, kind] of [["volMusic", "music"], ["volSfx", "sfx"]] as const) {
+    const input = $(id) as HTMLInputElement, key = "hydraulic-press-vol-" + kind;
+    const saved = Number(storage.get(key) ?? "100");
+    input.value = String(Number.isFinite(saved) ? Math.max(0, Math.min(100, saved)) : 100);
+    sound.setVolume(kind, Number(input.value) / 100);
+    input.addEventListener("input", () => { sound.setVolume(kind, Number(input.value) / 100); storage.set(key, input.value); });
+    input.addEventListener("change", () => { if (kind === "sfx") sound.fx("coins-fountain", 0.5); }); // let go: a sample at the new level
+  }
   $("gear").addEventListener("click", () => { el.sheet.hidden = false; $(getLang() === "en" ? "langEn" : "langKo").focus(); });
   $("sheetClose").addEventListener("click", () => { el.sheet.hidden = true; });
   el.sheet.addEventListener("click", (e) => { if (e.target === el.sheet) el.sheet.hidden = true; });
@@ -290,6 +301,7 @@ export function createHud(h: HudHandlers) {
       $("leverTag").textContent = t("go"); el.lever.setAttribute("aria-label", t("leverAria"));
       $("feverTag").textContent = $("feverBar").classList.contains("on") ? t("fever") : t("feverTag");
       $("sheetTitle").textContent = t("settings"); $("langLbl").textContent = t("language");
+      $("musicLbl").textContent = t("music"); $("sfxLbl").textContent = t("sounds");
       $("sheetClose").setAttribute("aria-label", t("close")); $("gear").setAttribute("aria-label", t("settings"));
       $("bookClose").setAttribute("aria-label", t("close"));
       for (const b of document.querySelectorAll<HTMLButtonElement>(".lang")) b.setAttribute("aria-pressed", String(b.dataset.lang === getLang()));

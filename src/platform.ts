@@ -1,8 +1,8 @@
 // Platform layer: everything that differs between Verse8 and a later YouTube Playables build lives here.
 // Game code calls only these functions, never a platform SDK directly.
 //
-// Verse8 (now): progress is kept in localStorage on this device.
-// TODO(server save): move progress to Verse8 Global User State so it follows the account.
+// Verse8 (now): progress follows the Verse8 account (Global User State, server/src/server.ts) with a copy in
+// localStorage on this device; see `cloud` below.
 // YouTube Playables (later): swap this file for the ytgame SDK (saveData/loadData, pause/resume, audio toggle).
 
 import { Verse8Ads } from "@verse8/ads";
@@ -34,6 +34,65 @@ export const storage = {
     if (local) {
       try { local.setItem(key, value); } catch { /* quota or blocked: memory copy still works this session */ }
     }
+  },
+};
+
+// ---- account save (Verse8 Global User State) ----
+// Only when Verse8 tells us who is playing (an `account` in the iframe address, or the editor's container): a guest
+// in a plain browser would get a throwaway account, so the device copy is all they need. The SDK is loaded lazily
+// (its own chunk) so it never slows the first frame. Nothing here throws: no server means the device copy alone.
+type CloudSave = { save: string; rank: number };
+type Remote = { remoteFunction(fn: string, args?: unknown[]): Promise<any> };
+const CONNECT_MS = 5000, CALL_MS = 6000;
+const withTimeout = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
+let remote: Promise<Remote | null> | null = null;
+function server(): Promise<Remote | null> {
+  remote ??= (async () => {
+    try {
+      const { GameServer } = await import("@agent8/gameserver");
+      const s = GameServer.getInstance();
+      if (!s.connected) await withTimeout(s.connect(), CONNECT_MS);
+      return s.connected ? s : null;
+    } catch (e) { console.warn("[cloud] no game server", e); return null; }
+  })();
+  const r = remote;
+  r.then((s) => { if (!s && remote === r) remote = null; }); // try again next time
+  return r;
+}
+let pending: CloudSave | null = null, sending = false, lastSent = 0, timer = 0;
+const SEND_EVERY_MS = 15000; // a save at most every 15 s (and on hide): progress is lost only from the last few crushes
+async function flush() {
+  if (!pending || sending) return;
+  sending = true;
+  const data = pending; pending = null; lastSent = Date.now();
+  try {
+    const s = await server();
+    if (!s) { pending ??= data; return; }
+    await withTimeout(s.remoteFunction("saveProgress", [data.save, data.rank]), CALL_MS);
+  } catch (e) { pending ??= data; console.warn("[cloud] save failed", e); }
+  finally { sending = false; }
+}
+export const cloud = {
+  enabled: (() => {
+    try { return new URLSearchParams(location.search).has("account") || location.hostname.startsWith("agent8-container"); } catch { return false; }
+  })(),
+  /** The account's save, or null (new account, no server, or too slow). */
+  async load(): Promise<CloudSave | null> {
+    if (!cloud.enabled) return null;
+    try {
+      const s = await server();
+      if (!s) return null;
+      const r = await withTimeout(s.remoteFunction("loadProgress"), CALL_MS);
+      return r && typeof r.save === "string" ? { save: r.save, rank: Number(r.rank) || 0 } : null;
+    } catch (e) { console.warn("[cloud] load failed", e); return null; }
+  },
+  /** Queue this save for the account; sent at most every 15 s, or at once with `now` (page hidden). */
+  save(save: string, rank: number, now = false) {
+    if (!cloud.enabled) return;
+    pending = { save, rank };
+    clearTimeout(timer);
+    const wait = now ? 0 : Math.max(0, SEND_EVERY_MS - (Date.now() - lastSent));
+    timer = window.setTimeout(() => void flush(), wait);
   },
 };
 

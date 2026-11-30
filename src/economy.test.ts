@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  progressRank,
   CHEST, CHEST_GATE_SHARE, GAP_MAX, WORLDS, endsWorld, roundScale, startsWorld, worldOf, PRESS_TIERS, pressParts, crushTime, FEVER_CRUSHES, FEVER_FILL, SURPRISE_COINS, drainFever, feverLevel, inFever, rollSurprise,
   DAILY, DAILY_EVERY, ITEMS, MAX_STARS, PER_ZONE, SPD_MAX, STAR_AT, START_OPEN, ZONES,
   arrivalGap, buy, canBuy, canOpenNext, cost, countOf, cycleSeconds, dailyFor, dateKey, deserialize, foundKey,
@@ -401,5 +402,20 @@ describe("pacing", () => {
     }
     expect(canOpenNext(p)).toBe(true);
     expect(t / 60).toBeLessThan(2.5);
+  });
+});
+
+describe("account save", () => {
+  it("progressRank prefers the save that got further: zone first, then crushes", () => {
+    const a = newProgress(), b = newProgress();
+    a.counts["0:pudding"] = 50;
+    b.zone = 1; b.counts["0:pudding"] = 3;
+    expect(progressRank(b)).toBeGreaterThan(progressRank(a)); // a later zone beats more crushes
+    const c = newProgress(); c.counts["0:pudding"] = 51;
+    expect(progressRank(c)).toBeGreaterThan(progressRank(a));
+    const d = newProgress(); d.cycle = 1; // round 2, zone 1 beats the last zone of round 1
+    const e = newProgress(); e.zone = ZONES - 1; e.counts["0:pudding"] = 9e6;
+    expect(progressRank(d)).toBeGreaterThan(progressRank(e));
+    expect(progressRank(deserialize(serialize(b)))).toBe(progressRank(b)); // survives the save string
   });
 });

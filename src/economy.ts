@@ -803,6 +803,13 @@ export const newProgress = (): Progress => ({
 export function serialize(p: Progress): string {
   return JSON.stringify({ ...p, found: [...p.found], zones: ZONES }); // zones: how many the game had (the catalogue grows)
 }
+/** How far a save has got, to pick between this device's save and the account's (higher wins): the zone counted
+ *  across rounds first, then every crush ever made. Gold and levels only grow with crushes, so they need no place here. */
+export function progressRank(p: Progress): number {
+  let crushes = 0;
+  for (const v of Object.values(p.counts)) crushes += v;
+  return (p.cycle * ZONES + p.zone) * 1e7 + Math.min(crushes, 1e7 - 1);
+}
 export function deserialize(raw: string | null): Progress {
   const p = newProgress();
   if (!raw) return p;
