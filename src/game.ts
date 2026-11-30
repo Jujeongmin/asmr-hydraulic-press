@@ -65,7 +65,7 @@ export function startGame(stage: HTMLElement) {
     stage.innerHTML = `<p class="err">${t("noGL")}</p>`;
     throw e;
   }
-  const { scene, press, setTier, setGolden, follow, shine, tickShine, setParts, tickParts } = buildWorld(renderer);
+  const { scene, press, setTier, setGolden, follow, shine, tickShine, setParts, tickParts, setSpeedLook } = buildWorld(renderer);
   const fx = createEffects(scene);
   const icons = createIconBaker(renderer, scene.environment);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
@@ -99,6 +99,7 @@ export function startGame(stage: HTMLElement) {
     const spd = key === "spd";
     shine(spd ? 0x7fe8ff : 0xffc928);
     setParts(pressParts(P.spd, P.inc), true); // a new level may bolt a new part onto the press (it pops in)
+    setSpeedLook(P.spd);
     if (spd && !holding && phase === "ready") rev = 1;
     const b = document.getElementById(spd ? "upSpd" : "upInc")!.getBoundingClientRect();
     juice.burst(b.left + b.width / 2, b.top + b.height / 2, !spd, spd ? 16 : 12);
@@ -553,6 +554,7 @@ export function startGame(stage: HTMLElement) {
   adui.applyLang();
   hud.fever(reviewMode ? 0 : feverLevel(P), !reviewMode && inFever(P));
   setParts(pressParts(P.spd, P.inc), false); // the press shows every part its levels have earned
+  setSpeedLook(P.spd);
   sound.preload();
   warmZone();
   if (reviewMode) adui.hideAds(); // art review pages never offer ads
@@ -579,6 +581,7 @@ export function startGame(stage: HTMLElement) {
     // pc: how fast the machine works around the crush (Speed upgrade, golden press). The crush itself is never rushed.
     if (!adui.resultOpen()) tickGolden(adState, rdt); // the golden minute only runs while the player can play
     const boost = speedMul(adState) * feverMachine(P), pressSpeed = speed(P) * boost, pc = pace(P) * boost;
+    sound.pace(Math.min(pc, pace(P) * speedMul(adState))); // the motor follows the machine (not the fever rush, which would squeal)
     if (inFever(P)) { hitstop = Math.min(hitstop, 0.03); slowmo = Math.min(slowmo, 0.04); } // fever: no lingering, the next one is waiting
     // fever: the head only lifts a hand's width above the next item instead of all the way up, so each slam is instant
     const liftTo = inFever(P) ? Math.min(REST, cur.h + 0.6) : REST;

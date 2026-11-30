@@ -46,7 +46,7 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   three (x3 gold). Chests and the daily special also move the Next bar. Gate, Speed price, zone-clear bonus
   (30% of the next gate), treasure chest (15%), the daily special (30%) all come from one curve in `economy.ts`, so
   upgrades and ads cannot skip the arrivals. The first gate is half price; Speed's 20 levels run to about zone 36.
-  A pacing bot in `economy.test.ts` fails if the first world (no ads) leaves 2.5 to 6 hours (now 2.63; owner lowered the floor from 3.5 on 2026-11-30 so fever can run flat out and push the Next bar), if zone 1
+  A pacing bot in `economy.test.ts` fails if the first world (no ads) leaves 2.5 to 6 hours (now 2.50, right at the floor; owner lowered the floor from 3.5 on 2026-11-30 so fever can run flat out and push the Next bar), if zone 1
   takes over 2.5 minutes for a careful player or one who buys every upgrade, or any zone over 25. Never slow or
   harden the crush itself to stretch playtime. Re-run `npx vite-node tools/qa/leveldesign.ts` (per-zone telemetry)
   before changing these numbers.
@@ -80,7 +80,9 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 - The press itself stays quiet (motor loop and contact thud well under the item's clip); the item is the ASMR.
 - No "gold" word next to the counter; the coin icon is enough.
 - Speed upgrade: 20 levels; it speeds up everything around the crush (travel, lift, clearing, next item), never
-  the crush itself. It must stay worth buying (tested in `economy.test.ts`).
+  the crush itself. The first levels take off the most so a purchase is felt at once (owner, 2026-11-30); the last
+  one still counts (tested in `economy.test.ts`). It also shows and sounds: the head leaves afterimages as it comes
+  down (stronger with the level) and the motor's pitch follows the machine's pace.
 - Ads (rules in `src/adrules.ts`): rewarded ads are always opt-in, labelled AD, and never block play: zone-clear
   bonus x3, golden press (60 s of x3 gold, faster press), a free upgrade level when gold is short. One interstitial slot only: when the next zone opens, never in the first 2 minutes, 3 minutes after any ad.
   Checked against the Verse8 ads docs and the YouTube Playables monetization requirements (2026-11-27).

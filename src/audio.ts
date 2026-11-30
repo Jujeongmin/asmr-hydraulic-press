@@ -37,6 +37,7 @@ class Sound {
   private motor: Loop | null = null;
   private strainLoop: (Loop & { kind: Strain; step: number }) | null = null;
   private motorKey = -1; // last motor state sent to the audio clock (only changes are scheduled)
+  private motorRate = 1; // the motor runs faster with the machine (Speed level, golden press, fever)
   private queued = 0;    // one-shots started while the context was not running
 
   /** Decoding works before the first tap through an offline context; playback waits for the tap. */
@@ -155,13 +156,15 @@ class Sound {
     // checked every frame: jump back to the loop start right at the loop end (timeupdate is too coarse for a clean seam)
     if (this.bgm && !this.bgm.paused && this.bgm.currentTime >= BGM_LOOP_END) this.bgm.currentTime = BGM_LOOP_START + (this.bgm.currentTime - BGM_LOOP_END);
     if (!this.ctx || !this.motor || this.ctx.state !== "running") return;
-    const key = pressing ? 2 : moving ? 1 : 0;
+    const key = (pressing ? 2 : moving ? 1 : 0) + Math.round(this.motorRate * 20) * 4;
     if (key === this.motorKey) return; // called every frame: schedule only when the press changes what it is doing
     this.motorKey = key;
     const t = this.ctx.currentTime;
     this.motor.g.gain.setTargetAtTime(pressing ? 0.112 : moving ? 0.077 : 0.0056, t, 0.08);
-    this.motor.s.playbackRate.setTargetAtTime(pressing ? 0.92 : 1, t, 0.12);
+    this.motor.s.playbackRate.setTargetAtTime((pressing ? 0.92 : 1) * this.motorRate, t, 0.12);
   }
+  /** How fast the machine works around the crush (1 at Speed 1): the motor's pitch follows, so a faster press sounds faster. */
+  pace(pc: number) { this.motorRate = Math.min(1.6, 1 + 0.3 * (pc - 1)); }
   /** Recorded tension loop while something resists (level 0..1). Pass null to stop it. */
   strain(kind: Strain | null, level = 0) {
     const c = this.ctx;

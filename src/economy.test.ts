@@ -150,10 +150,13 @@ describe("progression", () => {
     expect(buy(p, "inc")).toBe(true);
     expect(p.inc).toBe(2);
   });
-  it("every Speed level takes the same slice of time off, to the last one", () => {
+  it("the first Speed levels are felt at once, and the last one still takes time off", () => {
     const at = (spd: number) => { const p = newProgress(); p.spd = spd; return cycleSeconds(p, 1); };
     const first = at(1) - at(2), last = at(SPD_MAX - 1) - at(SPD_MAX);
-    expect(last / first).toBeGreaterThan(0.9);
+    for (let l = 1; l < SPD_MAX; l++) expect(at(l + 1), `level ${l + 1}`).toBeLessThan(at(l)); // every level is faster
+    expect(first).toBeGreaterThan(0.1);                      // a first purchase saves a tenth of a second or more per item
+    expect(at(5) / at(1)).toBeLessThan(0.9);                 // and four levels are clearly faster (crush time included)
+    expect(last / first).toBeGreaterThan(0.25);              // the last level still counts
     expect(at(SPD_MAX) / at(1)).toBeLessThan(0.65); // a maxed machine gets through at least 1.5x the items
     expect(at(SPD_MAX)).toBeGreaterThan(1.5);        // but never faster than the crush itself
   });
@@ -364,7 +367,7 @@ describe("pacing", () => {
       if (canOpenNext(p)) { minutes.push((t - zoneStart) / 60); spdAtZone.push(p.spd); starsAtZone.push(zoneStars(p, p.zone)); zoneStart = t; arrivalWait = 0; openNext(p); }
     }
     const hours = t / 3600;
-    console.log(`pacing: ${hours.toFixed(2)} h, ${n} crushes, ${(n / ITEMS.length).toFixed(1)} per item; minutes per zone: ${minutes.map((m) => m.toFixed(1)).join(" ")}; speed by zone: ${spdAtZone.join(" ")}`);
+    console.log(`pacing: ${hours.toFixed(3)} h, ${n} crushes, ${(n / ITEMS.length).toFixed(1)} per item; minutes per zone: ${minutes.map((m) => m.toFixed(1)).join(" ")}; speed by zone: ${spdAtZone.join(" ")}`);
     expect(minutes.length).toBe(ZONES);
     expect(minutes[0]).toBeLessThan(2.5);                 // the first zone hooks
     expect(Math.max(...minutes)).toBeLessThan(25);        // no zone drags

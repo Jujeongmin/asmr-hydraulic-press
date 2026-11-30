@@ -542,10 +542,16 @@ export const DAILY_EVERY = 6; // the daily item shows up every 6th spawn until c
 
 // ---- the machine: Speed ----
 // Seconds the machine spends around one crush at Speed 1 (travel, lifting, clearing, bringing the next item),
-// and what every level takes off. Each level saves the same slice of time, so the last one is worth as much as
-// the first. The crush itself always keeps the natural pace of the item.
-const OVERHEAD = 2.58, OVERHEAD_PER_LEVEL = 0.078;
-export const pace = (p: Progress) => OVERHEAD / (OVERHEAD - OVERHEAD_PER_LEVEL * (p.spd - 1));
+// and how much of it the levels take off in all (Speed 20 is ~2.35x). The first levels take off the most, so a
+// purchase is felt at once (owner, 2026-11-30); the later ones still take off a fair slice (half the cut is spread
+// evenly), so the last one stays worth buying. The crush itself always keeps the natural pace of the item.
+const OVERHEAD = 2.58, SPEED_CUT = 1.482, FRONT = 2.4;
+/** Seconds of machine time saved at this Speed level. */
+const speedCut = (spd: number) => {
+  const x = Math.min(1, Math.max(0, (spd - 1) / (SPD_MAX - 1)));
+  return SPEED_CUT * (0.5 * x + 0.5 * (1 - Math.pow(1 - x, FRONT)));
+};
+export const pace = (p: Progress) => OVERHEAD / (OVERHEAD - speedCut(p.spd));
 export const speed = (p: Progress) => 1.5 * pace(p);
 /** Seconds the result stays on the plate before it is cleared away (finales stay longer). */
 export const clearSeconds = (pc: number, finale: boolean) => (finale ? 1.6 : 1.0) / pc;
@@ -649,7 +655,7 @@ const SPD_ZONES_PER_LEVEL = 2.2;
 export const cost: Record<UpgradeKey, (p: Progress) => number> = {
   // Speed level L costs a slice of the gate 2.2 zones further on for each level, so there is one to buy every
   // couple of zones and the last one comes near the end of the world (zone 36 for the pacing bot).
-  spd: (p) => Math.max(8, Math.round(0.12 * gateOf(SPD_ZONES_PER_LEVEL * (p.spd - 1)))),
+  spd: (p) => Math.max(8, Math.round(0.14 * gateOf(SPD_ZONES_PER_LEVEL * (p.spd - 1)))),
   inc: (p) => Math.round(25 * Math.pow(1.45, p.inc - 1)),
 };
 export const maxLevel: Record<UpgradeKey, number> = { spd: SPD_MAX, inc: Infinity };
