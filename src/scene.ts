@@ -3,6 +3,7 @@
 // Per-item geometries are disposed in game.ts (disposeSlot).
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 export function createRenderer(host: HTMLElement): THREE.WebGLRenderer {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -313,10 +314,32 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
   const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => {
     const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; return m;
   };
-  /** One part: a group at `anchor` (it pops in from there); `build` places children in the parent's coordinates. */
-  const part = (anchor: [number, number, number], parent: THREE.Object3D, build: (add: <T extends THREE.Object3D>(o: T) => T) => void) => {
+  /** The still meshes of a part that share a material become one mesh (one draw call instead of dozens: the rivets
+   *  alone were 30). Meshes marked userData.keep (they move on their own) and sub-groups stay as they are. */
+  const bake = (g: THREE.Object3D, shadow: boolean) => {
+    const byMat = new Map<THREE.Material, THREE.Mesh[]>();
+    for (const c of g.children) {
+      const m = c as THREE.Mesh;
+      if (!m.isMesh || m.userData.keep) continue;
+      const mat = m.material as THREE.Material;
+      if (!byMat.has(mat)) byMat.set(mat, []);
+      byMat.get(mat)!.push(m);
+    }
+    for (const [mat, list] of byMat) {
+      const geos = list.map((m) => { m.updateMatrix(); const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); return q.applyMatrix4(m.matrix); });
+      const merged = list.length > 1 || !shadow ? mergeGeometries(geos) : null;
+      geos.forEach((q) => q.dispose());
+      if (!merged) { for (const m of list) m.castShadow = shadow; continue; }
+      for (const m of list) g.remove(m); // never drawn, so nothing was uploaded for them
+      const one = new THREE.Mesh(merged, mat); one.castShadow = shadow; g.add(one);
+    }
+  };
+  /** One part: a group at `anchor` (it pops in from there); `build` places children in the parent's coordinates.
+   *  Small trim (shadow = false) casts no shadow: it would double its draw calls for a shadow nobody can see. */
+  const part = (anchor: [number, number, number], parent: THREE.Object3D, build: (add: <T extends THREE.Object3D>(o: T) => T) => void, shadow = true) => {
     const g = new THREE.Group(); g.position.set(...anchor); g.visible = false; parent.add(g);
     build((o) => { o.position.x -= anchor[0]; o.position.y -= anchor[1]; o.position.z -= anchor[2]; g.add(o); return o; });
+    bake(g, shadow);
     return g;
   };
   // Speed 1: twin pistons beside the ram, with feet bolted to the head
@@ -324,7 +347,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
     for (const x of [-0.78, 0.78]) {
       add(mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.3, 24), darkSteel, x, BEAM - 0.15, 0));
       add(mesh(new THREE.TorusGeometry(0.15, 0.025, 8, 24), chrome, x, BEAM - 0.3, 0)).rotation.x = Math.PI / 2;
-      rods.push(add(mesh(new THREE.CylinderGeometry(0.075, 0.075, 1, 20), chrome, x, BEAM - 0.8, 0)));
+      const rod = add(mesh(new THREE.CylinderGeometry(0.075, 0.075, 1, 20), chrome, x, BEAM - 0.8, 0)); rod.userData.keep = true; rods.push(rod);
     }
   });
   const feet = part([0, 0.6, 0], head, (add) => {
@@ -350,7 +373,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
   const lights: THREE.Mesh[] = [];
   const lightBar = part([0, 0.42, 0.84], head, (add) => {
     add(mesh(new THREE.BoxGeometry(2.3, 0.13, 0.04), darkSteel, 0, 0.42, 0.835));
-    for (let i = 0; i < 6; i++) lights.push(add(mesh(new THREE.BoxGeometry(0.27, 0.075, 0.03), glowMat, -0.95 + i * 0.38, 0.42, 0.86)));
+    for (let i = 0; i < 6; i++) { const l = add(mesh(new THREE.BoxGeometry(0.27, 0.075, 0.03), glowMat, -0.95 + i * 0.38, 0.42, 0.86)); l.userData.keep = true; l.castShadow = false; lights.push(l); }
   });
   // Speed 5: a turbo fan on the front of the cylinder, spinning while the press moves
   const fanBlades = new THREE.Group();
@@ -364,6 +387,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
       b.position.set(Math.cos(a) * 0.15, Math.sin(a) * 0.15, 0); b.rotation.set(0.35, 0, a);
       fanBlades.add(b);
     }
+    bake(fanBlades, false);
   });
   // Gold 1: gold rivets on the pillars, the beam and the base
   const rivetGeo = new THREE.SphereGeometry(0.05, 12, 8);
@@ -371,7 +395,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
     for (const x of [-1.6, 1.6]) for (const y of [0.25, 0.95, 1.65, 2.25, 3.15, 3.75]) add(mesh(rivetGeo, goldMat, x, y, 0.28)).scale.z = 0.5;
     for (const x of [-1.66, 1.66]) for (const y of [4.06, 4.34]) add(mesh(rivetGeo, goldMat, x, y, 0.43)).scale.z = 0.5;
     for (let i = 0; i < 6; i++) add(mesh(rivetGeo, goldMat, -1.7 + i * 0.68, -0.55, 1.155)).scale.z = 0.5;
-  });
+  }, false);
   // Gold 2: gold trim round the base and the beam, gold feet under the pillars
   const trim = part([0, 2, 0], press, (add) => {
     add(mesh(new THREE.BoxGeometry(3.94, 0.06, 2.34), goldMat, 0, -0.32, 0));
@@ -396,7 +420,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
     needle.position.set(1.6, 2.7, 0.33); add(needle);
     needle.add(mesh(new THREE.BoxGeometry(0.022, 0.16, 0.012), M("@needle", { color: 0xe5372b, roughness: 0.4 }), 0, 0.065, 0));
     add(mesh(rivetGeo, goldMat, 1.6, 2.7, 0.335)).scale.set(0.6, 0.6, 0.4);
-  });
+  }, false);
   // Gold 4: a gold star emblem on the front of the base (the beam's middle sits under the item name on phones)
   const starShape = new THREE.Shape();
   for (let i = 0; i <= 10; i++) {
@@ -407,7 +431,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
     add(mesh(new THREE.CircleGeometry(0.22, 40), darkSteel, 0, -0.55, 1.153));
     add(mesh(new THREE.TorusGeometry(0.22, 0.022, 8, 40), goldMat, 0, -0.55, 1.155));
     add(mesh(new THREE.ExtrudeGeometry(starShape, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.012, bevelSegments: 2 }), goldMat, 0, -0.55, 1.155)).scale.setScalar(0.85);
-  });
+  }, false);
   // Gold 5: gems set along the beam
   const gems = part([0, 4.2, 0.44], press, (add) => {
     const cols = [0xe0233f, 0x2f7bff, 0x19c27a, 0xa64dff];
@@ -415,7 +439,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
       const g = add(mesh(new THREE.OctahedronGeometry(0.09), M("@gem" + i, { color: cols[i], roughness: 0.08, metalness: 0.1, emissive: cols[i], emissiveIntensity: 0.25, flatShading: true }), x, 4.2, 0.45));
       g.scale.z = 0.55; g.rotation.z = Math.PI / 4;
     });
-  });
+  }, false);
   const TIERS = { spd: [[pistons, feet], [lines], [stacks], [lightBar], [turbo]], inc: [[rivets], [trim], [gauge], [emblem], [gems]] };
   const popping: { g: THREE.Group; t: number }[] = [];
   /** Show the parts for these counts (economy.pressParts). With `animate`, newly shown parts pop in. Returns how many appeared. */

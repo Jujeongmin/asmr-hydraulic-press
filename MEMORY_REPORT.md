@@ -123,3 +123,16 @@ Reading the numbers:
 - Changed for memory: `src/scene.ts`, `src/icons.ts`, `src/game.ts`, `src/audio.ts`.
 - Measurement tools (not in the shipped build): `tools/memtest/`.
 - Development-only hook: `window.__memGame` in `src/game.ts`.
+
+## Re-measure, 2026-11-30 (after surprises, fever, press parts, worlds, music)
+
+`tools/memtest/run.mjs`, 5 minutes of autoplay (zones 1 to 4) and 13 stress rounds, rows after a forced GC:
+- JS heap 6.3 MB at start, then 10 to 12 MB and level through the rounds.
+- Textures at most 33 (live canvas textures at most 12 MB), geometries and DOM nodes go back down every round.
+- Decoded clips stop at 39 (the 11 press sounds, 4 surprise/fever clips, 24 item clips). The music is one
+  streamed `<audio>` element (playingMedia 1), never decoded.
+- No growth in timers, listeners, WebGL contexts or audio contexts. No leak found.
+
+Draw calls per frame (counted on the WebGL context, press idle, desktop Chrome):
+- No press parts: 61. All 10 parts before merging: 199. After merging each part's still meshes by material and
+  taking shadows off small trim (`bake` in scene.ts): 103.
