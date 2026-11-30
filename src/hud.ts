@@ -218,6 +218,9 @@ export function createHud(h: HudHandlers) {
   // ---- collection book: found items in colour, the rest as dark silhouettes ----
   let bookJob = 0;
   let bookSeen: IntersectionObserver | null = null;
+  // the book opens where it was left (owner, 2026-11-30): its scroll is kept across closing and redrawing
+  let bookScroll = 0, bookDrawing = false;
+  el.bookGrid.addEventListener("scroll", () => { if (!bookDrawing && !el.book.hidden) bookScroll = el.bookGrid.scrollTop; }, { passive: true });
   function renderBook() {
     const p = lastP;
     if (!p) return;
@@ -225,6 +228,7 @@ export function createHud(h: HudHandlers) {
     bookSeen?.disconnect();
     const wn = worldName(p.cycle);
     el.bookTitle.textContent = (wn ? wn + " " : "") + t("dex") + " " + ITEMS.filter((o) => p.found.has(foundKey(p.cycle, o.id))).length + "/" + ITEMS.length;
+    bookDrawing = true;
     el.bookGrid.innerHTML = "";
     const cells = new Map<Element, { img: HTMLImageElement; def: ItemDef }>();
     for (let z = 0; z < ZONES; z++) {
@@ -250,8 +254,9 @@ export function createHud(h: HudHandlers) {
           cell.appendChild(row);
         }
         if (!found) { const q = document.createElement("span"); q.className = "q"; q.textContent = "?"; cell.appendChild(q); }
-        // an item of an earlier zone can be picked: it keeps coming onto the plate until "this zone" is tapped
-        if (found && z < p.zone) {
+        // an item of another zone can be picked: it keeps coming onto the plate until "this zone" is tapped (in play only
+        // earlier zones are found; the test menu can open the whole book)
+        if (found && z !== p.zone) {
           cell.classList.add("pick"); cell.tabIndex = 0; cell.setAttribute("role", "button");
           const pick = () => { el.book.hidden = true; bookSeen?.disconnect(); h.onPick(def); };
           cell.addEventListener("click", pick);
@@ -282,6 +287,8 @@ export function createHud(h: HudHandlers) {
       if (seen.size && !pumping) { pumping = true; requestAnimationFrame(pump); }
     }, { root: el.bookGrid, rootMargin: "120px 0px" });
     for (const cell of cells.keys()) io.observe(cell);
+    el.bookGrid.scrollTop = bookScroll;
+    bookDrawing = false;
   }
   $("dexBtn").addEventListener("click", () => { el.book.hidden = false; renderBook(); });
   $("pinOff").addEventListener("pointerdown", (e) => e.stopPropagation());

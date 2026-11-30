@@ -92,7 +92,8 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   down the moment it lands (owner: the press used to linger after the close-up). Item timing is unchanged.
 - Upgrade buttons: a tap buys one level, holding keeps buying (faster the longer it is held); the show plays at most
   every 0.3 s. The collection book: tapping an item of an earlier zone pins it (it keeps coming, paid at its own value,
-  crushes still fill the Next bar) until "↩ this zone" under the item name is tapped. Not saved.
+  crushes still fill the Next bar; any found item of another zone, so the test menu's "whole collection found"
+  opens all of them) until "↩ back to my zone" (원래 구역으로) under the item name is tapped. Not saved. The book reopens where it was scrolled to.
 - Item details: a hinged item (`g.userData.hinge`, the stapler) closes before it crumples; a pump bottle
   (`g.userData.nozzle`, shampoo) squirts from its spout (`fx.jet`). Tough items flatten 8% while they hold out, so
   the head is seen pressing round ones.

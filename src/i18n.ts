@@ -31,7 +31,7 @@ export const STR: Record<Lang, Strings> = {
   en: {
     coins: "gold", dex: "Collection", go: "GO", leverAria: "Start the press",
     speed: "Speed", income: "Gold", next: "Next", max: "MAX", isNew: "NEW",
-    settings: "Settings", language: "Language", close: "Close", music: "Music", sounds: "Sounds", pinBack: "This zone",
+    settings: "Settings", language: "Language", close: "Close", music: "Music", sounds: "Sounds", pinBack: "Back to my zone",
     noGL: "This device cannot show 3D. Please open it in another browser.",
     tutLever: "Tap!", tutUpgrade: "Upgrade!",
     today: "TODAY", zoneOpen: "open!", cleared: "clear!",
@@ -45,7 +45,7 @@ export const STR: Record<Lang, Strings> = {
   ko: {
     coins: "골드", dex: "도감", go: "가동", leverAria: "프레스 가동 레버",
     speed: "속도", income: "골드", next: "다음", max: "최대", isNew: "새것",
-    settings: "설정", language: "언어", close: "닫기", music: "배경음", sounds: "효과음", pinBack: "이 구역으로",
+    settings: "설정", language: "언어", close: "닫기", music: "배경음", sounds: "효과음", pinBack: "원래 구역으로",
     noGL: "이 기기에서는 3D 화면을 열 수 없습니다. 다른 브라우저로 열어 주세요.",
     tutLever: "눌러요!", tutUpgrade: "업그레이드!",
     today: "오늘", zoneOpen: "열림!", cleared: "완료!",

@@ -283,7 +283,7 @@ export const ITEMS: ItemDef[] = [
   I("nuggets", 21, "hard", 0.8, "Nuggets", "너겟", "crush-nuggets", { crumble: true }),
   I("taco", 21, "hard", 0.7, "Taco", "타코", "crush-taco", { crumble: true }),
   I("onionrings", 21, "hard", 0.7, "Onion Rings", "어니언 링", "crush-onionrings", { crumble: true }),
-  I("ketchup", 21, "liquid", 0.5, "Ketchup Bottle", "케첩", "crush-ketchup", { juice: 0xd0201a, burst: true, ...P }),
+  I("ketchup", 21, "liquid", 0.5, "Ketchup Bottle", "케첩", "crush-ketchup-v2", { juice: 0xd0201a, burst: true, ...P }),
   I("sodacup", 21, "liquid", 0.9, "Soda Cup", "콜라 컵", "crush-sodacup", { juice: 0x5a2f14 }),
   I("megaburger", 21, "soft", 2.0, "Mega Burger", "메가 버거", "crush-megaburger", { juice: 0xe8281e, boss: true }),
   // 22 Street Food: market snacks: soft, saucy, some crisp

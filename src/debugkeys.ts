@@ -5,7 +5,7 @@
 // all their stars, reset. Quick keys without the menu: N next zone, A all items, M gold.
 // Earlier zones are filled in as crushed once, so the book and the prices look like a real save.
 // The page reloads after a change so the stage, HUD and items start clean.
-import { PER_ZONE, SPD_EVEN, STAR_AT, START_OPEN, ZONES, foundKey, newProgress, nextPrice, serialize, zoneItems, type Progress, FEVER_FILL, startsWorld, worldOf } from "./economy";
+import { ITEMS, PER_ZONE, SPD_EVEN, STAR_AT, START_OPEN, ZONES, foundKey, newProgress, nextPrice, serialize, zoneItems, type Progress, FEVER_FILL, startsWorld, worldOf } from "./economy";
 import { getLang, zoneName } from "./i18n";
 import { storage } from "./platform";
 
@@ -33,6 +33,10 @@ export function installDebugKeys(P: Progress, saveKey: string, enabled: boolean)
     [() => L("Gold level +5", "골드 강화 +5"), () => { P.inc += 5; commit(); }],
     [() => L("Fever: one crush away", "피버 직전 (1번만 더)"), () => { P.feverLeft = 0; P.fever = FEVER_FILL - 1; commit(); }],
     [() => L("Treasure chest next", "다음에 보물상자"), () => { P.chest = 1; commit(); }],
+    [() => L("Whole collection found", "도감 전부 열기"), () => { // every item of the round counts as found, so any can be picked in the book
+      for (const o of ITEMS) { const k = foundKey(P.cycle, o.id); P.found.add(k); P.counts[k] = Math.max(1, P.counts[k] ?? 0); }
+      commit();
+    }],
     [() => L("All stars in this zone", "이 지역 별 전부"), () => {
       for (const o of zoneItems(P.zone)) { const k = foundKey(P.cycle, o.id); P.found.add(k); P.counts[k] = Math.max(STAR_AT[STAR_AT.length - 1], P.counts[k] ?? 0); }
       P.open = PER_ZONE; commit();
