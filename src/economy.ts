@@ -485,6 +485,18 @@ export const ITEMS: ItemDef[] = [
 ];
 export const ZONES = 40;
 export const PER_ZONE = 10;
+/** The 40 zones are split into worlds of 10 (owner, 2026-11-30): a big "world clear" every 10 zones, and every
+ *  world has its own studio look. After the last world the whole run repeats as a round (★2, ★3, ...). */
+export const ZONES_PER_WORLD = 10;
+export const WORLDS = ZONES / ZONES_PER_WORLD;
+export const worldOf = (zone: number) => Math.floor(zone / ZONES_PER_WORLD);
+/** The zone is the first of a world. */
+export const startsWorld = (zone: number) => zone % ZONES_PER_WORLD === 0;
+/** The zone's finale closes a world. */
+export const endsWorld = (zone: number) => zone % ZONES_PER_WORLD === ZONES_PER_WORLD - 1;
+/** Replay rounds (★2, ★3, ...): every item comes bigger, so the same pudding gives way bigger (1.3x, 1.45x ... 1.75x).
+ *  Only the look grows: the crush takes the same time. The game shrinks it again to fit the plate and the head. */
+export const roundScale = (cycle: number) => (cycle <= 0 ? 1 : Math.min(1.75, 1.15 + 0.15 * cycle));
 
 // One special item per day (rotates by date), big payout, only once that day.
 export const DAILY: ItemDef[] = [

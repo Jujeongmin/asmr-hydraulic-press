@@ -25,7 +25,12 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 - Comic words (SQUISH!, CRUNCH!) are drawn above the HUD, never behind it.
 - No BOSS label in the UI. Item names stay on one line (the HUD shrinks the type to fit).
 - Brittle piles (chips, cookies, macarons) crunch down into crumbs (`crumble`); they do not explode.
-- Items keep their real look in every world (no gold/ice re-skins of food). Later worlds are marked ★2, ★3.
+- Worlds (owner, 2026-11-30): the 40 zones are 4 worlds of 10 zones (100 items each). Each world has its own studio
+  mood (day, sunset, night with stars, candy; `WORLD_SKIES` in scene.ts); finishing a world's 10th zone is a
+  "WORLD CLEAR!" moment, opening the next shows a big "WORLD 2!" title; the book groups zones by world.
+  After world 4 the whole run repeats as rounds ★2, ★3 ...: same items, keeping their real look (no gold/ice
+  re-skins of food), but bigger every round (1.3x, 1.45x ... 1.75x, `roundScale`, shrunk to fit plate and head).
+  `?preview=<id>&round=3` shows an item at round ★3.
 - Models should look made with care (rounded shapes, saturated colour, surface texture, small details). Made-up
   items are welcome. No real brands or characters.
 - Reasons to come back, without attendance rewards: collection silhouettes, a daily special, surprises and fever.

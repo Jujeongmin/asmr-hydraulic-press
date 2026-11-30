@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  CHEST, CHEST_GATE_SHARE, PRESS_TIERS, pressParts, crushTime, FEVER_CRUSHES, FEVER_FILL, SURPRISE_COINS, drainFever, feverLevel, inFever, rollSurprise,
+  CHEST, CHEST_GATE_SHARE, WORLDS, endsWorld, roundScale, startsWorld, worldOf, PRESS_TIERS, pressParts, crushTime, FEVER_CRUSHES, FEVER_FILL, SURPRISE_COINS, drainFever, feverLevel, inFever, rollSurprise,
   DAILY, DAILY_EVERY, ITEMS, MAX_STARS, PER_ZONE, SPD_MAX, STAR_AT, START_OPEN, ZONES,
   arrivalGap, buy, canBuy, canOpenNext, cost, countOf, cycleSeconds, dailyFor, dateKey, deserialize, foundKey,
   itemStars, itemValue, newProgress, nextArrival, nextPrice, nextSpawn, openNext, recordBreak, resists, reward, serialize, zoneCleared,
@@ -261,6 +261,20 @@ describe("numbers on screen", () => {
       seen.add(s.replace(/[\d.,]/g, ""));
     }
     expect(seen.size).toBeGreaterThan(90); // every thousand has its own unit
+  });
+});
+
+describe("worlds", () => {
+  it("40 zones make 4 worlds of 10; replay rounds bring the items bigger, up to a cap", () => {
+    expect(WORLDS).toBe(4);
+    expect([0, 9, 10, 39].map(worldOf)).toEqual([0, 0, 1, 3]);
+    expect([0, 10, 20, 30].every(startsWorld)).toBe(true);
+    expect(startsWorld(11)).toBe(false);
+    expect([9, 19, 29, 39].every(endsWorld)).toBe(true);
+    expect(roundScale(0)).toBe(1);
+    expect(roundScale(1)).toBeCloseTo(1.3);
+    expect(roundScale(2)).toBeGreaterThan(roundScale(1));
+    expect(roundScale(50)).toBe(1.75);
   });
 });
 

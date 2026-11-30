@@ -160,6 +160,18 @@ const STAGES = [
   { press: 0xff5a3c, top: "#1094b6", bottom: "#86dcee", floor: 0x22aaca }, // coral press, aqua
 ];
 const GOLD_PRESS = 0xffc531;
+// Every world of ten zones has its own studio mood (owner, 2026-11-30): day, sunset, night (with stars), candy.
+// Inside a world the sky still shifts a little from zone to zone; the press colour keeps following STAGES.
+type Sky = { top: string; bottom: string; floor: number };
+const mood = (top: string, bottom: string, floor: number): Sky => ({ top, bottom, floor });
+const WORLD_SKIES: Sky[][] = [
+  [mood("#2a86f5", "#8ccdff", 0x3f97ee), mood("#0fa896", "#86e6d4", 0x22b8a4), mood("#1094b6", "#86dcee", 0x22aaca), mood("#46a82b", "#b0ea80", 0x5fbd40)], // day
+  [mood("#ff7a45", "#ffd2a1", 0xf28a4a), mood("#e8486f", "#ffc1cc", 0xe8667f), mood("#f08a1c", "#ffe3a3", 0xf0a73c), mood("#c94f7c", "#ffb59e", 0xd9707a)], // sunset
+  [mood("#0b1440", "#3a4a9a", 0x26306e), mood("#1a1050", "#4b3a8f", 0x34286a), mood("#06263f", "#1f5a7a", 0x1d4a66), mood("#131a3a", "#3d5a8f", 0x2a3a6a)], // night
+  [mood("#ff6fd8", "#ffd1f3", 0xff8fd8), mood("#7a5cff", "#cfc2ff", 0x9f8cff), mood("#18c7b6", "#b8fff2", 0x4fe0cf), mood("#ff7aa8", "#ffe0ec", 0xff9fc8)], // candy
+];
+const NIGHT = 2;
+const ZONE_COUNT = 40, PER_WORLD = 10; // economy.ZONES / ZONES_PER_WORLD (scene stays free of game rules)
 
 export function buildWorld(renderer: THREE.WebGLRenderer) {
   const scene = new THREE.Scene();
@@ -247,9 +259,20 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
   };
   /** Golden press (a rewarded-ad boost): the frame turns to glowing gold until it ends. */
   const setGolden = (on: boolean) => { if (golden !== on) { golden = on; paintPress(); } };
+  // night world: a few hundred stars low over the horizon, where the camera looks
+  const starGeo = new THREE.BufferGeometry(), starPos: number[] = [];
+  for (let i = 0; i < 260; i++) {
+    const a = Math.random() * Math.PI * 2, el = (1 + Math.random() * 22) * (Math.PI / 180), r = 60;
+    starPos.push(Math.cos(a) * Math.cos(el) * r, Math.sin(el) * r - 0.8, Math.sin(a) * Math.cos(el) * r);
+  }
+  starGeo.setAttribute("position", new THREE.Float32BufferAttribute(starPos, 3));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85, depthWrite: false }));
+  stars.visible = false; scene.add(stars);
   const setTier = (tier: number) => {
     tierNow = tier;
-    const s = STAGES[tier % STAGES.length];
+    const zone = tier % ZONE_COUNT, w = Math.floor(zone / PER_WORLD) % WORLD_SKIES.length, list = WORLD_SKIES[w];
+    const s = list[(zone % PER_WORLD) % list.length];
+    stars.visible = w === NIGHT;
     paintPress();
     floorMat.color.setHex(s.floor);
     fog.color.set(s.bottom);

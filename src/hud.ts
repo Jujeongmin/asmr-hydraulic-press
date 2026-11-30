@@ -2,10 +2,10 @@
 // settings, first-run tutorial. Updated only when values change (never re-rendered every frame).
 // Little text: icons and numbers first (players are as young as 10).
 import {
-  ITEMS, MAX_STARS, PER_ZONE, ZONES, arrivalProgress, nextArrival, canOpenNext, cost, foundKey, itemStars, maxLevel, nextPrice, zoneCleared, zoneFoundCount, zoneItems, zoneStars,
+  ITEMS, MAX_STARS, PER_ZONE, ZONES, arrivalProgress, nextArrival, canOpenNext, cost, foundKey, itemStars, maxLevel, nextPrice, zoneCleared, zoneFoundCount, zoneItems, zoneStars, ZONES_PER_WORLD, startsWorld, worldOf,
   type ItemDef, type Progress, type UpgradeKey,
 } from "./economy";
-import { getLang, setLang, short, t, worldName, zoneName, type Lang } from "./i18n";
+import { getLang, setLang, short, t, worldLabel, worldName, zoneName, type Lang } from "./i18n";
 import { storage } from "./platform";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -178,6 +178,12 @@ export function createHud(h: HudHandlers) {
     el.bookGrid.innerHTML = "";
     const cells = new Map<Element, { img: HTMLImageElement; def: ItemDef }>();
     for (let z = 0; z < ZONES; z++) {
+      if (startsWorld(z)) { // the zones are grouped by world: WORLD 2  37/100
+        const wh = document.createElement("div"); wh.className = "book-world";
+        let n = 0; for (let k = z; k < z + ZONES_PER_WORLD; k++) n += zoneFoundCount(p, k);
+        wh.textContent = `${worldLabel(worldOf(z))}  ${n}/${ZONES_PER_WORLD * PER_ZONE}`;
+        el.bookGrid.appendChild(wh);
+      }
       const head = document.createElement("div"); head.className = "book-zone";
       head.textContent = `${zoneName(z)}  ${zoneFoundCount(p, z)}/${PER_ZONE}  ★ ${zoneStars(p, z)}/${PER_ZONE * MAX_STARS}`;
       el.bookGrid.appendChild(head);

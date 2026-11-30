@@ -13,7 +13,7 @@ type Strings = {
   ad: string; claim: string; goldenPress: string; free: string; adNone: string; adFull: string; bonus: string;
   splat: string; squish: string; crunch: string; crash: string; crack: string; clang: string; boom: string;
   zones: string[];
-  sec: string; fever: string; feverTag: string; treasure: string; speedUp: string; goldUp: string;
+  sec: string; fever: string; feverTag: string; treasure: string; speedUp: string; goldUp: string; world: string; worldClear: string;
 };
 
 /** 1234 -> "1,234", 12345 -> "12.3K", ... after "Dc" the units go on as aa, ab, ac ... (never more than 6 characters) */
@@ -40,7 +40,7 @@ export const STR: Record<Lang, Strings> = {
     zones: ["Squishy Shop", "Crunchy Snacks", "Glass Fruit", "Keycaps & Toys", "Treasure Vault",
       "Fruit Stand", "Bakery", "Candy Shop", "Bath Time", "ASMR Lab", "Desk", "Kitchen", "Drink Bar", "Freezer", "Gadgets", "Workshop", "Sports", "Veggie Garden", "Prank Shop", "Mystery Box",
       "Breakfast", "Burger Joint", "Street Food", "Chocolate Factory", "Party Time", "Beach", "Block Room", "Music Room", "Greenhouse", "Spooky Night", "Winter Holiday", "Science Lab", "Art Studio", "Dress Up", "Campsite", "Pet Shop", "Farm Shop", "Space Station", "Garage", "Dino Park"],
-    sec: "s", fever: "FEVER!", feverTag: "FEVER", treasure: "TREASURE!", speedUp: "FASTER!", goldUp: "MORE GOLD!",
+    sec: "s", fever: "FEVER!", feverTag: "FEVER", treasure: "TREASURE!", speedUp: "FASTER!", goldUp: "MORE GOLD!", world: "WORLD", worldClear: "WORLD CLEAR!",
   },
   ko: {
     coins: "골드", dex: "도감", go: "가동", leverAria: "프레스 가동 레버",
@@ -54,7 +54,7 @@ export const STR: Record<Lang, Strings> = {
     zones: ["말랑이 가게", "바삭 간식", "유리 과일", "키캡과 장난감", "보물 창고",
       "과일 가게", "빵집", "사탕 가게", "목욕 시간", "ASMR 실험실", "책상", "부엌", "음료 바", "냉동고", "전자제품", "공구 상자", "스포츠", "채소밭", "장난 가게", "신비한 상자",
       "아침 식사", "버거 가게", "길거리 음식", "초콜릿 공장", "파티", "해변", "블록 방", "음악실", "온실", "으스스한 밤", "겨울 축제", "과학실", "미술실", "옷장", "캠핑장", "애완용품점", "농장 가게", "우주 정거장", "차고", "공룡 공원"],
-    sec: "초", fever: "피버!", feverTag: "피버", treasure: "보물!", speedUp: "빨라짐!", goldUp: "골드 UP!",
+    sec: "초", fever: "피버!", feverTag: "피버", treasure: "보물!", speedUp: "빨라짐!", goldUp: "골드 UP!", world: "월드", worldClear: "월드 클리어!",
   },
 };
 
@@ -73,5 +73,7 @@ type TextKey = { [K in keyof Strings]: Strings[K] extends string ? K : never }[k
 export type { TextKey };
 export const t = (k: TextKey): string => STR[lang][k] as string;
 export const zoneName = (z: number) => STR[lang].zones[z];
-/** Later worlds keep the same items; only a star tier marks them: "", "★2", "★3", ... */
+/** Replay rounds keep the same items; only a star tier marks them: "", "★2", "★3", ... */
 export const worldName = (cycle: number) => (cycle > 0 ? `★${cycle + 1}` : "");
+/** A world of ten zones: "WORLD 2" / "월드 2" (w counts from 0). */
+export const worldLabel = (w: number) => `${STR[lang].world} ${w + 1}`;

@@ -11,12 +11,12 @@ import { AD, canFreeUpgrade, canInterstitial, clearBonus, goldMul, newAdState, n
 import { createAdUi } from "./adui";
 import { colourOf, createEffects, crumple, surfaceShares } from "./effects";
 import {
-  CHEST, DAILY, FEVER_DRAIN_EVERY, FEVER_IDLE, ITEMS, ZONES, buy, crushTime, drainFever, feverLevel, feverMachine, inFever, cost, dailyFor, dateKey, deserialize, grantLevel, isFound, itemStars, maxLevel, pressParts, starProgress, nextPrice, nextSpawn, openNext, recordBreak,
+  CHEST, DAILY, FEVER_DRAIN_EVERY, FEVER_IDLE, ITEMS, ZONES, buy, crushTime, endsWorld, roundScale, startsWorld, worldOf, drainFever, feverLevel, feverMachine, inFever, cost, dailyFor, dateKey, deserialize, grantLevel, isFound, itemStars, maxLevel, pressParts, starProgress, nextPrice, nextSpawn, openNext, recordBreak,
   clearSeconds, pace, resists, reward, serialize, speed, swapSeconds, zoneItems, type ItemDef, type Progress, type Spawn, type UpgradeKey,
 } from "./economy";
 import { createEyes, type Eyes, type Mood } from "./eyes";
 import { createHud, type Badge } from "./hud";
-import { getLang, short, t, worldName, zoneName, type TextKey } from "./i18n";
+import { getLang, short, t, worldLabel, worldName, zoneName, type TextKey } from "./i18n";
 import { createIconBaker } from "./icons";
 import { BUILDERS } from "./items";
 import { installDebugKeys } from "./debugkeys";
@@ -83,7 +83,7 @@ export function startGame(stage: HTMLElement) {
   const P: Progress = deserialize(storage.get(SAVE_KEY));
   const save = () => { if (reviewMode) return; P.lastSeen = Date.now(); storage.set(SAVE_KEY, serialize(P)); };
   const next = (prevId?: string): Spawn =>
-    previewDef ? { def: previewDef, cycle: 0, value: 1, kind: previewDef === CHEST ? "chest" : previewDef.zone >= 0 ? "world" : "daily", count: params.has("x3") ? 3 : 1,
+    previewDef ? { def: previewDef, cycle: Math.max(0, Number(params.get("round") ?? 1) - 1), value: 1, kind: previewDef === CHEST ? "chest" : previewDef.zone >= 0 ? "world" : "daily", count: params.has("x3") ? 3 : 1,
       ...(previewSurprise ? { surprise: previewSurprise } : {}) } : nextSpawn(P, prevId);
   const look = () => setTier(P.zone + P.cycle * ZONES);
   const warmZone = () => sound.prefetch([...zoneItems(P.zone).map((o) => o.sfx), dailyFor(dateKey()).sfx, CHEST.sfx]);
@@ -129,8 +129,17 @@ export function startGame(stage: HTMLElement) {
       save(); warmZone(); hud.refresh(P);
       const arrive = () => {
         look(); sound.upgrade();
-        hud.toast((r.newCycle ? worldName(P.cycle) + " " : "") + zoneName(r.zone) + " " + t("zoneOpen"), true);
-        juice.confetti(innerWidth / 2, innerHeight * 0.34, 50);
+        if (startsWorld(r.zone)) { // a new world: a new studio mood, and a big title
+          const title = (r.newCycle ? worldName(P.cycle) + " " : "") + worldLabel(worldOf(r.zone));
+          juice.rays(innerWidth / 2, innerHeight * 0.34);
+          juice.stamp(title + "!", innerWidth / 2, innerHeight * 0.3, 0xffb300);
+          juice.confetti(innerWidth / 2, innerHeight * 0.34, 110);
+          sound.fx("fever-start", 0.8);
+          setTimeout(() => hud.toast(zoneName(r.zone) + " " + t("zoneOpen"), true), 900);
+        } else {
+          hud.toast((r.newCycle ? worldName(P.cycle) + " " : "") + zoneName(r.zone) + " " + t("zoneOpen"), true);
+          juice.confetti(innerWidth / 2, innerHeight * 0.34, 50);
+        }
         if (!reviewMode) adui.offerGolden();
       };
       // the one place an interstitial may show: between two zones, with the press idle, and only if no ad ran recently
@@ -166,7 +175,9 @@ export function startGame(stage: HTMLElement) {
   let paused = false;       // an ad is on screen: the game and its sound wait
   let lastBuyAt = -Infinity;
   /** Zone clear: the bonus (kept in the save until it is claimed), plain or tripled by an ad. */
-  const openClearCard = () => { if (P.bonus > 0 && !adui.resultOpen()) adui.openResult(zoneName(P.zone) + " " + t("cleared"), P.bonus); };
+  const openClearCard = () => {
+    if (P.bonus > 0 && !adui.resultOpen()) adui.openResult((endsWorld(P.zone) ? worldLabel(worldOf(P.zone)) : zoneName(P.zone)) + " " + t("cleared"), P.bonus);
+  };
   /** Gold arrives as coins flying from (x, y) to the counter; the number rises as they land. */
   function payGold(gain: number, x: number, y: number, n: number) {
     if (gain <= 0) return;
@@ -239,10 +250,23 @@ export function startGame(stage: HTMLElement) {
       else { BUILDERS[s.def.id](g); copies.push(g); }
       claimTextures(g);
     });
+    // replay rounds (★2 ...): the item comes bigger, as far as the plate and the head allow
+    const grow = s.kind === "world" ? roundScale(s.cycle) : 1;
+    if (n === 1 && grow > 1) {
+      g.updateMatrixWorld(true);
+      const b0 = new THREE.Box3().setFromObject(g), sz = b0.getSize(new THREE.Vector3());
+      const fit = Math.min(grow, (REST - 0.35) / Math.max(0.01, b0.max.y), 2.7 / Math.max(0.01, sz.x), 1.8 / Math.max(0.01, sz.z));
+      if (fit > 1.001) { // the parts go into a scaled holder: the game owns the scale of g itself (it squashes it)
+        const body = new THREE.Group();
+        while (g.children.length) body.add(g.children[0]);
+        if (g.userData.eyes) { body.userData.eyes = g.userData.eyes; delete g.userData.eyes; } // eye spots are in the parts' frame
+        body.scale.setScalar(fit); g.add(body);
+      }
+    }
     if (n > 1) { // a row of copies side by side, shrunk so the row still fits the plate
       copies[0].updateMatrixWorld(true);
       const b1 = new THREE.Box3().setFromObject(copies[0]), w1 = b1.max.x - b1.min.x;
-      const k = Math.min(0.8, 2.3 / (n * w1 + 0.2)), step = w1 * k + 0.06, mid = ((b1.min.x + b1.max.x) / 2) * k;
+      const k = Math.min(0.8 * grow, 2.3 / (n * w1 + 0.2), (REST - 0.35) / Math.max(0.01, b1.max.y)), step = w1 * k + 0.06, mid = ((b1.min.x + b1.max.x) / 2) * k;
       copies.forEach((c, i) => {
         c.scale.multiplyScalar(k);
         c.position.set((i - (n - 1) / 2) * step - mid, 0, i % 2 ? -0.05 : 0.04); // a little out of line, like things set down by hand
@@ -485,7 +509,14 @@ export function startGame(stage: HTMLElement) {
       }
       if (res.feverEnd) sound.fx("fever-end", 0.6);
       // zone finished: a bonus waits in the result card (it opens once the mess is cleared away)
-      if (res.cleared) { P.bonus = clearBonus(nextPrice(P)); juice.confetti(innerWidth / 2, innerHeight * 0.34, 60); }
+      if (res.cleared) {
+        P.bonus = clearBonus(nextPrice(P)); juice.confetti(innerWidth / 2, innerHeight * 0.34, 60);
+        if (endsWorld(P.zone)) { // the last finale of a world: the biggest moment of the run so far
+          setTimeout(() => juice.stamp(t("worldClear"), innerWidth / 2, innerHeight * 0.28, 0xffb300), 300);
+          juice.rays(innerWidth / 2, innerHeight * 0.34); juice.confetti(innerWidth / 2, innerHeight * 0.3, 120);
+          vibrate([60, 40, 60, 40, 160]);
+        }
+      }
       // a newly found item: its picture flies into the collection book
       if (res.firstTime) setTimeout(() => juice.flyIcon(icons.bake(s.def), at.x, at.y, hud.dexTarget(), () => hud.bumpDex()), 380);
     }
