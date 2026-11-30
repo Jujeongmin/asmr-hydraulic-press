@@ -72,7 +72,8 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   quieter; dalgona, chips and the three glass fruits got a short crumble/tinkle tail from library clips). Keep new clips there.
   Generated for this game on tier 2 (2026-11-30, after players' notes): chocolate-v4, creme-brulee-v3 (crust crackle
   then custard, no dish), lemon-v3 (instant pop and squirt), coconut-v3 (crack on the break), kineticsand-v3 (dry sand),
-  bathbomb-v2 (powdery crumble). Leading silence trimmed so the first sound lands on the break; about -17 LUFS.
+  bathbomb-v2 (powdery crumble); then chips-v3, toffee-v3 (dalgona), glass-fruit-v3,
+  glass-grapes-v3, glass-juicy-v3 in place of the earlier library mixes. Leading silence trimmed so the first sound lands on the break; about -17 LUFS.
   Surprise/fever clips were taken from the owner's PixelLab library. The owner has a tier 2 plan since 2026-11-30, so
   new clips can be generated (`create_sound_effect`; ask for the first sound to start at once for items that break):
   `surprise-reveal` (gacha capsule pop), `coins-fountain` (coin shower), `fever-start` (sparkle burst),
