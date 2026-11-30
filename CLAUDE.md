@@ -69,7 +69,10 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   breaking, not the item (owner, 2026-11-27). Glass and candy throw extra bits instead.
 - Buying an upgrade is a show: the whole press flashes (cyan for Speed, gold for Gold), sparks or coins pop out of
   the button, a comic word (FASTER! / MORE GOLD!), Speed also makes the head pump once (`celebrate` in game.ts).
-- The lever never moves when pressed (owner); it only dims, and in fever it stays bright.
+- The lever panel never moves when pressed (owner); it only dims, and in fever it stays bright. Its knob travels down on
+  a pull; in fever every tap flicks the knob down and back up (owner, 2026-11-30: mashing must show the lever working).
+- First-run hints: "Tap!" on the lever, then "Upgrade!" on whichever upgrade is affordable first (Speed, at the 3rd crush).
+  The Next button wiggles when tapped before it is ready; the crush meter under the name fades while nothing is crushed.
 - After a crush the head goes straight back up, and a tap made while the next item comes in is kept: the press comes
   down the moment it lands (owner: the press used to linger after the close-up). Item timing is unchanged.
 - Spending gold is visible: prices on Speed, Gold and Next carry a coin icon, and every purchase shows a red "-N"

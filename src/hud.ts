@@ -56,7 +56,8 @@ export function createHud(h: HudHandlers) {
   // ---- first-run tutorial ----
   let tutDone = Number(storage.get(TUT_KEY) ?? "0") || 0;
   let tutStep: "lever" | "upgrade" | null = null;
-  const tutTarget = () => (tutStep === "lever" ? el.lever : tutStep === "upgrade" ? $("upInc") : null);
+  let tutUp = "Spd"; // the upgrade the hint points at: whichever the player can buy first (Speed costs least at the start)
+  const tutTarget = () => (tutStep === "lever" ? el.lever : tutStep === "upgrade" ? $("up" + tutUp) : null);
   function placeTutorial() {
     const target = tutTarget();
     if (!target) return;
@@ -106,7 +107,13 @@ export function createHud(h: HudHandlers) {
     });
   }
   el.next.addEventListener("pointerdown", (e) => { e.stopPropagation(); h.onFirstGesture(); });
-  el.next.addEventListener("click", (e) => { e.stopPropagation(); h.onNext(); });
+  // Not ready yet: the button stays tappable (aria-disabled, not disabled, which swallows the tap) and wiggles, so a tap
+  // is answered with "not yet" instead of nothing.
+  el.next.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (el.next.getAttribute("aria-disabled") === "true") { el.next.classList.remove("wiggle"); void el.next.offsetWidth; el.next.classList.add("wiggle"); return; }
+    h.onNext();
+  });
 
   // ---- lever: tap it, or pull the knob down ----
   const travel = () => el.lever.clientHeight - 64;
@@ -117,18 +124,30 @@ export function createHud(h: HudHandlers) {
     el.knob.classList.toggle("spring", mode === "spring");
     el.knob.style.transform = `translateY(${y}px)`;
   };
-  const pull = (mul: number, fromTap: boolean) => {
-    if (locked) { if (h.quick() || h.canQueue()) queued = true; return; }
+  // Fever: every tap flicks the knob down and back up on its own (owner, 2026-11-30: mashing in fever should show the
+  // lever going up and down), instead of the knob sitting at the bottom while queued taps replay.
+  let flicker: Animation | null = null;
+  const flick = () => {
+    flicker?.cancel();
+    setKnob(0, "none");
+    const d = travel();
+    flicker = el.knob.animate(
+      [{ transform: "translateY(0px)" }, { transform: `translateY(${d}px)`, offset: 0.4, easing: "cubic-bezier(0.25, 1.3, 0.5, 1)" }, { transform: "translateY(0px)" }],
+      { duration: 170, easing: "cubic-bezier(0.55, 0, 0.9, 0.5)" });
+  };
+  const pull = (mul: number, fromTap: boolean, replay = false) => {
+    if (locked) { if (h.quick() || h.canQueue()) queued = true; if (fromTap && h.quick()) flick(); return; }
     if (!h.canPull()) { setKnob(0, "spring"); return; }
     locked = true; el.lever.classList.add("locked");
     if (tutStep === "lever") finishTutorial(1);
-    setKnob(travel(), "pull");
+    if (h.quick()) { if (fromTap && !replay) flick(); else setKnob(0, "spring"); } // a replayed tap already flicked when it was made // a pull-down in fever springs straight back
+    else setKnob(travel(), "pull");
     if (fromTap) setTimeout(() => h.onPull(mul), h.quick() ? 40 : PULL_MS); // the lever reaches its stop, then the press moves
     else h.onPull(mul);
   };
   el.lever.addEventListener("pointerdown", (e) => {
     h.onFirstGesture();
-    if (locked) { if (h.quick() || h.canQueue()) queued = true; return; } // tapping ahead is kept (fever, or the next item on its way)
+    if (locked) { if (h.quick() || h.canQueue()) queued = true; if (h.quick()) flick(); return; } // tapping ahead is kept (fever, or the next item on its way)
     drag = { y: e.clientY, t: performance.now(), id: e.pointerId, moved: 0 };
     try { el.lever.setPointerCapture(e.pointerId); } catch { /* optional */ }
   });
@@ -308,9 +327,14 @@ export function createHud(h: HudHandlers) {
         if (key !== comingShown) { comingShown = key; bakeComingLater(coming, p.cycle, key); }
         $("nextBar").style.width = Math.round(arrivalProgress(p) * 100) + "%";
       }
-      el.next.disabled = !canOpenNext(p);
+      el.next.setAttribute("aria-disabled", String(!canOpenNext(p)));
       el.next.classList.toggle("ready", canOpenNext(p));
-      if (tutDone === 1 && !tutStep && p.money >= cost.inc(p)) showTutorial("upgrade");
+      // the upgrade hint comes the moment any upgrade is affordable, on that button (it was Gold only, 25 gold, while
+      // Speed was already buyable at 8: a new player waited ~40 s for a hint that then pointed past the cheaper one)
+      if (tutDone === 1 && !tutStep) {
+        const first = rows.find(([, key]) => p[key] < maxLevel[key] && p.money >= cost[key](p));
+        if (first) { tutUp = first[0]; showTutorial("upgrade"); }
+      }
     },
     startTutorial(p: Progress) {
       if (tutDone === 0 && p.found.size === 0) showTutorial("lever");
@@ -336,11 +360,14 @@ export function createHud(h: HudHandlers) {
       el.badge.dataset.kind = badge ?? "";
       fitName();
     },
-    meter(ratio: number) { el.meter.style.width = (ratio * 100).toFixed(1) + "%"; },
+    meter(ratio: number) {
+      el.meter.style.width = (ratio * 100).toFixed(1) + "%";
+      el.meter.parentElement!.classList.toggle("idle", ratio <= 0); // empty at rest: faded, so it does not read as an empty bar
+    },
     resetLever() {
       if (drag) return;
       locked = false; el.lever.classList.remove("locked"); setKnob(0, "spring");
-      if (queued) { queued = false; setTimeout(() => pull(1.3, true), 0); } // the tap made while the press was busy
+      if (queued) { queued = false; setTimeout(() => pull(1.3, true, true), 0); } // the tap made while the press was busy
     },
     /** Keep the lever bolted beside the press's right pillar (screen position comes from the 3D camera). */
     placeLever(sx: number, sy: number, w: number, hgt: number) {
