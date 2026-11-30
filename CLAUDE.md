@@ -69,6 +69,10 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 - Buying an upgrade is a show: the whole press flashes (cyan for Speed, gold for Gold), sparks or coins pop out of
   the button, a comic word (FASTER! / MORE GOLD!), Speed also makes the head pump once (`celebrate` in game.ts).
 - The lever never moves when pressed (owner); it only dims, and in fever it stays bright.
+- After a crush the head goes straight back up, and a tap made while the next item comes in is kept: the press comes
+  down the moment it lands (owner: the press used to linger after the close-up). Item timing is unchanged.
+- Spending gold is visible: prices on Speed, Gold and Next carry a coin icon, and every purchase shows a red "-N"
+  under the counter with coins flying into the button (owner did not know Next costs gold).
 - Press evolution (owner chose this over a bigger buy moment): parts bolt onto the press at Speed 3/6/10/15/20 (twin
   pistons, glowing hydraulic lines, exhaust stacks that puff steam on the lift, a chasing light bar, a turbo fan) and
   Gold 5/12/22/35/50 (rivets, gold trim, a pressure gauge whose needle works, a star on the base, gems on the beam).

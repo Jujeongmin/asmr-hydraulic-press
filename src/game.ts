@@ -109,13 +109,21 @@ export function startGame(stage: HTMLElement) {
     if (!spd) fx.coinFountain(14, 0.1, 0.7);
     vibrate(25);
   }
+  /** Gold was spent: a red "-N" by the counter and a few coins flying from the counter into the button that took them. */
+  function spent(amount: number, buttonId: string) {
+    const m = hud.moneyTarget().getBoundingClientRect(), btn = document.getElementById(buttonId)!;
+    hud.popup("-" + short(amount), m.left + m.width / 2, m.bottom + 18, false, "spend");
+    juice.coins(m.left + 16, m.top + m.height / 2, btn, 6, () => {});
+  }
   let headY = REST;
   let cur: Live, old: Live | null = null;
 
   const hud = createHud({
     onFirstGesture: () => sound.init(),
     onBuy(key: UpgradeKey) {
+      const price = cost[key](P);
       if (paused || !buy(P, key)) return false;
+      spent(price, key === "spd" ? "upSpd" : "upInc");
       lastBuyAt = nowS();
       save(); hud.refresh(P); sound.upgrade();
       celebrate(key);
@@ -124,8 +132,10 @@ export function startGame(stage: HTMLElement) {
     onNext() {
       if (paused) return false;                               // an ad is playing
       if (P.bonus > 0) { openClearCard(); return false; }     // the bonus of this zone is still waiting
+      const price = nextPrice(P);
       const r = openNext(P);
       if (!r) return false;
+      spent(price, "nextBtn");
       save(); warmZone(); hud.refresh(P);
       const arrive = () => {
         look(); sound.upgrade();
@@ -165,6 +175,7 @@ export function startGame(stage: HTMLElement) {
     },
     canPull: () => !holding && phase === "ready" && !paused && !adui.resultOpen(),
     quick: () => inFever(P) && !reviewMode,
+    canQueue: () => phase !== "ready" && !paused, // after a crush, a tap is kept for the item that is coming in
     onPull(mul) { holding = true; slamMul = mul; sound.lever(true); if (!inFever(P)) cam.toItem(cur.w, cur.h); }, // fever: the wide shot stays, no swinging in and out every half second
     onLangChange() { hud.applyLang(P); adui.applyLang(); },
     icon: (def, cycle) => icons.bake(def, cycle),
@@ -600,12 +611,13 @@ export function startGame(stage: HTMLElement) {
     } else if (phase === "broken") {
       phaseT += dt;
       const top = o.g.visible ? o.h * o.sy : 0;
-      if (phaseT < (o.g.visible ? 0.35 : 0.5)) headY = Math.max(top, headY - 9 * dt); // follow through, then lift
-      else headY = Math.min(liftTo, headY + 6 * pc * dt);
+      // a short follow-through, then the head goes straight back up (owner: it used to linger after the close-up)
+      if (phaseT < (o.g.visible ? 0.12 : 0.18)) headY = Math.max(top, headY - 9 * dt);
+      else headY = Math.min(liftTo, headY + 12 * pc * dt);
       if (phaseT > clearSeconds(pc, big(o.s))) startSwap();
     } else {
       phaseT += dt;
-      headY = Math.min(Math.max(liftTo, old ? old.h * old.sy + 0.1 : 0), headY + 6 * pc * dt); // never down onto what is being swept off
+      headY = Math.min(Math.max(liftTo, old ? old.h * old.sy + 0.1 : 0), headY + 12 * pc * dt); // never down onto what is being swept off
       const tt = clamp(phaseT / swapSeconds(pc), 0, 1);
       old!.slot.position.x = -3.8 * tt * tt;                 // what is left gets swept off
       const drop = cur.s.kind === "chest";

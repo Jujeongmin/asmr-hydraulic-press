@@ -26,6 +26,7 @@ export type HudHandlers = {
   onFree: (key: UpgradeKey) => void;
   icon: (def: ItemDef, cycle: number) => string; // data URL
   quick: () => boolean; // fever: the lever answers at once, and a tap while the press is busy is kept for the next item
+  canQueue: () => boolean; // the crush is over and the next item is on its way: a tap now presses it as soon as it lands
 };
 
 export function createHud(h: HudHandlers) {
@@ -117,7 +118,7 @@ export function createHud(h: HudHandlers) {
     el.knob.style.transform = `translateY(${y}px)`;
   };
   const pull = (mul: number, fromTap: boolean) => {
-    if (locked) { if (h.quick()) queued = true; return; }
+    if (locked) { if (h.quick() || h.canQueue()) queued = true; return; }
     if (!h.canPull()) { setKnob(0, "spring"); return; }
     locked = true; el.lever.classList.add("locked");
     if (tutStep === "lever") finishTutorial(1);
@@ -127,7 +128,7 @@ export function createHud(h: HudHandlers) {
   };
   el.lever.addEventListener("pointerdown", (e) => {
     h.onFirstGesture();
-    if (locked) { if (h.quick()) queued = true; return; } // fever: tapping ahead is kept
+    if (locked) { if (h.quick() || h.canQueue()) queued = true; return; } // tapping ahead is kept (fever, or the next item on its way)
     drag = { y: e.clientY, t: performance.now(), id: e.pointerId, moved: 0 };
     try { el.lever.setPointerCapture(e.pointerId); } catch { /* optional */ }
   });
@@ -291,6 +292,7 @@ export function createHud(h: HudHandlers) {
         const btn = $("up" + k) as HTMLButtonElement;
         btn.classList.toggle("free", free);
         $("c" + k).textContent = maxed ? t("max") : free ? t("ad") + " · " + t("free") : short(c);
+        $("c" + k).classList.toggle("cost", !maxed && !free); // a coin before the price: buying spends gold
         btn.disabled = maxed || (p.money < c && !free);
       }
       // next zone: locked until the zone's finale is crushed, then it shows its price
@@ -298,6 +300,7 @@ export function createHud(h: HudHandlers) {
       el.next.classList.toggle("locked", !cleared);
       // until the finale is crushed the button shows what arrives next (a silhouette) and how close it is
       el.nextSub.textContent = cleared ? short(nextPrice(p)) : "";
+      el.nextSub.classList.toggle("cost", cleared); // opening the next zone spends gold too
       $("nextComing").hidden = cleared;
       if (!cleared) {
         const coming = nextArrival(p) ?? zoneItems(p.zone)[PER_ZONE - 1]; // all ten are here: the finale is still to crush
@@ -337,7 +340,7 @@ export function createHud(h: HudHandlers) {
     resetLever() {
       if (drag) return;
       locked = false; el.lever.classList.remove("locked"); setKnob(0, "spring");
-      if (queued) { queued = false; if (h.quick()) setTimeout(() => pull(1.3, true), 0); } // the tap made while the press was busy
+      if (queued) { queued = false; setTimeout(() => pull(1.3, true), 0); } // the tap made while the press was busy
     },
     /** Keep the lever bolted beside the press's right pillar (screen position comes from the 3D camera). */
     placeLever(sx: number, sy: number, w: number, hgt: number) {
@@ -380,8 +383,8 @@ export function createHud(h: HudHandlers) {
     nextTarget: () => el.next,
     moneyTarget: () => moneyBox,
     dexTarget: () => $("dexBtn"),
-    popup(text: string, x: number, y: number, big: boolean) {
-      const d = document.createElement("div"); d.className = "pop" + (big ? " big" : "");
+    popup(text: string, x: number, y: number, big: boolean, kind = "") {
+      const d = document.createElement("div"); d.className = "pop" + (big ? " big" : "") + (kind ? " " + kind : "");
       d.textContent = text; d.style.left = x + "px"; d.style.top = y + "px";
       document.body.appendChild(d); setTimeout(() => d.remove(), 1000);
     },

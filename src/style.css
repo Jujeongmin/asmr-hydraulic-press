@@ -160,6 +160,7 @@ body {
 .up .t { font-family: var(--font-display); font-size: 1.15rem; line-height: 1.1; white-space: nowrap; }
 .up .l { font-size: 0.7rem; font-weight: 700; opacity: 0.8; }
 .up .c { font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.up .c.cost::before { content: ""; display: inline-block; width: 1.05em; height: 1.05em; margin-right: 3px; vertical-align: -0.18em; background: url("./coin.svg") center / contain no-repeat; }
 .up:focus-visible, .gear:focus-visible, .lang:focus-visible, .x:focus-visible, .lever:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
 
 /* gold popup: pops in, then floats up */
@@ -167,6 +168,7 @@ body {
   position: fixed; pointer-events: none; font-family: var(--font-display); font-size: 1.9rem; color: var(--hazard);
   text-shadow: var(--outline); white-space: nowrap; animation: pop 1s ease-out forwards; z-index: 13;
 }
+.pop.spend { color: #ff5a5a; font-size: 1.3rem; }
 .pop.big { font-size: 3rem; text-shadow: var(--outline-big), 0 6px 0 rgba(0, 0, 0, 0.35); }
 @keyframes pop {
   0% { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
