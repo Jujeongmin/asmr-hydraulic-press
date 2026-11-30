@@ -281,7 +281,7 @@ export const garage: Record<string, Builder> = {
       const u = V3(ux, uy, uz).normalize(), n = V3(u.x / cr[0], u.y / cr[1], u.z / cr[2]).normalize();
       return [cc[0] + cr[0] * u.x, cc[1] + cr[1] * u.y, cc[2] + cr[2] * u.z, n.x, n.y, n.z];
     };
-    eyesAt(g, 0.054, [eye(0.62, 0.6, 0.5), eye(0.62, 0.6, -0.5)]);
+    eyesAt(g, 0.054, [eye(0.35, 0.6, 0.715), eye(0.773, 0.6, -0.191)]); // the pair turned 25 deg toward the near side, so the far eye still faces the camera
     yaw(root, -1.08);
   },
 
@@ -366,7 +366,7 @@ export const garage: Record<string, Builder> = {
     }
     wheels(p, [[-0.3, 0.128], [-0.3, -0.128], [0.3, 0.128], [0.3, -0.128]], 0.066, 0.062, ch, blk, 0, paint("SkateWheel", 0xffc400, 0.3));
     p.done();
-    eyesAt(g, 0.064, [[-0.085, y0 + T + 0.03, 0.02, 0, 0.72, 0.69], [0.085, y0 + T + 0.03, 0.02, 0, 0.72, 0.69]]);
+    eyesAt(g, 0.064, [[-0.085, y0 + T + 0.03, 0.02, 0, 0.92, 0.39], [0.085, y0 + T + 0.03, 0.02, 0, 0.92, 0.39]]); // lying back on the deck, tipped up a little toward the camera
     yaw(g, -0.38);
   },
 

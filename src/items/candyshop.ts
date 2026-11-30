@@ -384,8 +384,6 @@ export const candyshop: Record<string, Builder> = {
     skewer(0.02, 0.165, 0.15, 0.1, 0, "berry");
     skewer(-0.02, 0.165, -0.17, -0.2, 0, "berry");
     skewer(0.03, 0.39, -0.02, -0.04, 0.03, "grape"); // green grapes resting in the dip between the two below
-    // hard sugar that ran off and set on the plate
-    for (const [x, z, r] of [[0.3, 0.34, 0.07], [-0.2, 0.36, 0.05], [0.1, -0.36, 0.06]]) add(g, blobGeo(r, 0.018, [[3, 0.2, x * 9]]), sugar, x, 0, z);
   },
   // Rock candy (now a daily special): three sticks crusted with chunky sugar crystals in blue, pink and purple, in a loose pile with one propped up.
   rockcandy(g) {

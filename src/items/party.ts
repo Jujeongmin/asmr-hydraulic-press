@@ -374,7 +374,7 @@ export const party: Record<string, Builder> = {
     for (const s of [-1, 1]) add(head, taper(new RoundedBoxGeometry(0.09, 0.19, 0.05, 2, 0.022), 0.45), fm[0], -0.03, 0.37, s * 0.11).rotation.set(s * 0.28, 0, 0.12);
     C(a, 0.012, 0.04, 0.22, fm[2], -0.37, 0.5, 0, 10).rotation.z = -0.52;
     add(a, new THREE.TorusGeometry(0.045, 0.008, 6, 20), mat("partyTwine", 0xb98a4e, 0.9), -0.01, 0.68, 0);
-    const nx = Math.cos(yaw + turn), nz = -Math.sin(yaw + turn);
+    const nx = 1, nz = 0; // the head looks down its own +x; eyes.ts applies the yaw and turn
     eyesAt(head, 0.066, [[0.182, 0.215, 0.085, nx, 0, nz], [0.182, 0.215, -0.085, nx, 0, nz]]);
   },
   // Three paper cone hats: a big spotted one in front, a striped one behind, and a zigzag one tipped over on its side

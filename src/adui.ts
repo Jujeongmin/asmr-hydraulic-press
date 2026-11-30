@@ -1,33 +1,33 @@
-// DOM for the rewarded-ad moments: the zone-clear result card, the golden press offer and its countdown,
-// the "double" button on a delivery box. It only shows and hides things and reports taps; the rules live in
+// DOM for the rewarded-ad moments: the zone-clear result card, the golden press offer and its countdown.
+// It only shows and hides things and reports taps; the rules live in
 // adrules.ts and the game decides what happens. Every ad is the player's choice and nothing here blocks play.
 import { AD } from "./adrules";
 import { short, t } from "./i18n";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-export type AdUiHandlers = { onClaim: () => void; onTriple: () => void; onGolden: () => void; onCrate: () => void };
+export type AdUiHandlers = { onClaim: () => void; onTriple: () => void; onGolden: () => void };
 
 export function createAdUi(h: AdUiHandlers) {
   const el = {
     result: $("result"), title: $("resultTitle"), sub: $("resultSub"), gold: $("resultGold"),
     ad: $<HTMLButtonElement>("resultAd"), adGold: $("resultAdGold"), claim: $<HTMLButtonElement>("resultClaim"),
     golden: $("golden"), goldenT: $("goldenT"), offer: $<HTMLButtonElement>("goldenOffer"), offerT: $("goldenOfferT"),
-    crate: $<HTMLButtonElement>("crateAd"),
   };
-  let adsShown = true, offerTimer = 0, crateTimer = 0, shownSeconds = -1;
+  let adsShown = true, offerTimer = 0, shownSeconds = -1;
   const tap = (b: HTMLElement, fn: () => void) => {
     b.addEventListener("pointerdown", (e) => e.stopPropagation());
     b.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
   };
-  tap(el.claim, h.onClaim); tap(el.ad, h.onTriple); tap(el.offer, h.onGolden); tap(el.crate, h.onCrate);
+  tap(el.claim, h.onClaim); tap(el.ad, h.onTriple); tap(el.offer, h.onGolden);
   let armed = true, busyNow = false; // the card ignores taps for a moment after it appears (no accidental ad)
-  const lock = () => { const off = busyNow || !armed; el.ad.disabled = off; el.claim.disabled = off; el.offer.disabled = busyNow; el.crate.disabled = busyNow; };
+  const lock = () => { const off = busyNow || !armed; el.ad.disabled = off; el.claim.disabled = off; el.offer.disabled = busyNow; };
   addEventListener("keydown", (e) => { if (e.code === "Escape" && !el.result.hidden && armed && !busyNow) h.onClaim(); });
 
   const api = {
     applyLang() {
       el.claim.textContent = t("claim"); el.offerT.textContent = t("goldenPress"); el.sub.textContent = t("bonus");
+      $("goldenOfferS").textContent = "×" + AD.goldenGold + " · " + AD.goldenSeconds + t("sec"); // "×3 · 60s" / "×3 · 60초"
       for (const tag of document.querySelectorAll("[data-ad]")) tag.textContent = t("ad"); // every ad button says it is an ad
     },
     /** Zone clear: the bonus, a plain claim button, and (if ads work here) a button that triples it. */
@@ -61,17 +61,8 @@ export function createAdUi(h: AdUiHandlers) {
       el.golden.hidden = s <= 0;
       el.goldenT.textContent = String(s);
     },
-    /** "Double it" next to the gold a delivery box just paid; it leaves after a few seconds. */
-    offerCrate(x: number, y: number) {
-      if (!adsShown) return;
-      el.crate.style.left = x + "px"; el.crate.style.top = y + "px";
-      el.crate.hidden = false;
-      clearTimeout(crateTimer);
-      crateTimer = window.setTimeout(() => { el.crate.hidden = true; }, 6000);
-    },
-    hideCrate() { clearTimeout(crateTimer); el.crate.hidden = true; },
     /** The platform cannot show ads here: take every ad button away for the rest of the session. */
-    hideAds() { adsShown = false; el.ad.hidden = true; api.hideGoldenOffer(); api.hideCrate(); },
+    hideAds() { adsShown = false; el.ad.hidden = true; api.hideGoldenOffer(); },
     adsShown: () => adsShown,
   };
   return api;

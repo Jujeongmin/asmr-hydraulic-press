@@ -244,7 +244,7 @@ export const choco: Record<string, Builder> = {
     const flap = new THREE.BufferGeometry();
     flap.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); flap.setIndex(idx); flap.computeVertexNormals();
     add(p, flap, plain);
-    const n = [0, Math.sin(lean), Math.cos(lean)];
+    const n = [0, 1, 0]; // the coin face, in the coin's own frame (eyes.ts applies the lean)
     eyesAt(p, 0.056, [[-0.085, H / 2 + 0.002, -0.105, ...n], [0.085, H / 2 + 0.002, -0.105, ...n]]);
   },
   // A red mug of hot cocoa: a tall swirl of whipped cream, mini marshmallows bobbing at the rim, a wafer roll stuck in.

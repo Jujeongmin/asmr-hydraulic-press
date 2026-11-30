@@ -13,6 +13,7 @@ export function createJuice(calm: boolean) {
   document.getElementById("stage")!.after(under);
   const over = node("fx-over", document.body);
   const vig = node("vig", under);
+  node("fever-edge", under); // glows round the screen while a fever runs (style.css: body.fever)
   let vigShown = 0;
   const play = (el: HTMLElement, frames: Keyframe[], opts: KeyframeAnimationOptions, done?: () => void) => {
     const a = el.animate(frames, { fill: "both", ...opts });
@@ -98,7 +99,7 @@ export function createJuice(calm: boolean) {
     /** A comic word slapped next to the item. */
     stamp(text: string, x: number, y: number, color: number) {
       if (calm) return;
-      const s = node("stamp", under); s.textContent = text;
+      const s = node("stamp", over); s.textContent = text; // comic words sit above the HUD: never hidden behind a button (owner)
       s.style.left = x + "px"; s.style.top = y + "px"; s.style.setProperty("--c", hex(color));
       const tilt = rand(-12, 12), at = (dy: number, sc: number) => `translate(-50%,${dy}%) rotate(${tilt}deg) scale(${sc})`;
       play(s, [
@@ -122,6 +123,40 @@ export function createJuice(calm: boolean) {
           { transform: `translate(${dx * 1.25}px,${dy + fall}px) rotate(${spin}deg)`, opacity: 0 },
         ], { duration: rand(1300, 2100), delay: rand(0, 120) });
       }
+    },
+    /** An upgrade: a burst of sparks (or coins) pops out of the button at (x, y) and falls away. */
+    burst(x: number, y: number, coins: boolean, n = 14) {
+      if (calm) return;
+      for (let i = 0; i < n; i++) {
+        const c = node(coins ? "rain-coin" : "fly-star", over); c.style.left = x + "px"; c.style.top = y + "px";
+        const a = rand(-2.9, -0.25), d = rand(60, 170), dx = Math.cos(a) * d, dy = Math.sin(a) * d, s = rand(0.5, 1);
+        play(c, [
+          { transform: `translate(-50%,-50%) scale(${s * 0.3})`, opacity: 1, easing: "cubic-bezier(.1,.7,.3,1)" },
+          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${s})`, opacity: 1, offset: 0.45, easing: "cubic-bezier(.5,0,.9,.6)" },
+          { transform: `translate(calc(-50% + ${dx * 1.2}px), calc(-50% + ${dy + 140}px)) scale(${s * 0.8})`, opacity: 0 },
+        ], { duration: rand(650, 1000), delay: rand(0, 60) });
+      }
+    },
+    /** Fever: one coin falls down the screen somewhere (decoration only, it pays nothing). */
+    rain() {
+      if (calm) return;
+      const c = node("rain-coin", under); c.style.left = rand(2, 96) + "%";
+      const s = rand(0.7, 1.3), drift = rand(-60, 60), spin = rand(-2, 2);
+      play(c, [
+        { transform: `translate(0,0) scale(${s}) rotateY(0turn)`, opacity: 0.95 },
+        { transform: `translate(${drift}px,${innerHeight + 80}px) scale(${s}) rotateY(${spin}turn)`, opacity: 0.95 },
+      ], { duration: rand(1300, 2100), easing: "cubic-bezier(.4,0,.9,.7)" });
+    },
+    /** A bright spark flies from (x, y) into `to` (the Next button: a surprise pushed the bar on). */
+    star(x: number, y: number, to: HTMLElement, done: () => void) {
+      if (calm) { done(); return; }
+      const s = node("fly-star", over); s.style.left = x + "px"; s.style.top = y + "px";
+      const r = to.getBoundingClientRect(), tx = r.left + r.width / 2 - x, ty = r.top + r.height / 2 - y;
+      play(s, [
+        { transform: "translate(0,0) scale(0.3)", easing: "cubic-bezier(.2,1.4,.4,1)" },
+        { transform: "translate(0,-60px) scale(1.8)", offset: 0.3, easing: "cubic-bezier(.6,0,.8,.4)" },
+        { transform: `translate(${tx}px,${ty}px) scale(0.8)` },
+      ], { duration: 800 }, done);
     },
     /** A newly found item: its picture pops up, then flies into the collection button. */
     flyIcon(src: string, x: number, y: number, to: HTMLElement, done: () => void) {

@@ -1,11 +1,26 @@
 // Zone 4: Treasure Vault. Heavy metal that groans and folds, and gems that hold out, then burst.
 import {
-  THREE, M, Phys, add, S, C, B, RB, lathe, sub, mat, gloss, gold, silver, taper, starShape, cushion, gem,
-  RoundedBoxGeometry, coinTex, canvasTex, type Builder, type G,
+  THREE, M, Phys, add, S, C, B, RB, lathe, sub, mat, gloss, gold, silver, taper, starShape, gem,
+  RoundedBoxGeometry, coinTex, canvasTex, eyesAt, type Builder, type G,
 } from "./kit";
 
-const onCushion = (g: G, key: string, color: number, cut: "brilliant" | "emerald", scale: number) => {
-  const s = sub(g, 0, cushion(g), 0); s.scale.setScalar(scale); gem(s, key, color, cut);
+// Loose gem standing straight on the press plate (no display cushion).
+const onPlate = (g: G, key: string, color: number, cut: "brilliant" | "emerald", scale: number) => {
+  const s = sub(g); s.scale.setScalar(scale); gem(s, key, color, cut);
+  if (cut === "brilliant") { // kit.gem's round cut ends in a point: give it a small flat culet so it stands on the plate
+    const pav = s.children[0] as THREE.Mesh; pav.geometry.dispose(); pav.geometry = new THREE.CylinderGeometry(0.55, 0.1, 0.5, 8);
+  }
+  // Eyes on the crown facets that face the viewer (found by a ray), above the girdle, so its overhang never covers them.
+  g.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(s), top = box.max.y, h = top - box.min.y, ray = new THREE.Raycaster(), pts: number[][] = [];
+  for (const x of [-0.13, 0.13].map((f) => f * scale)) {
+    ray.set(new THREE.Vector3(x, top - h * 0.2, 5), new THREE.Vector3(0, 0, -1));
+    const hit = ray.intersectObject(s, true)[0];
+    if (!hit || !hit.face) return; // fall back to the automatic placement
+    const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+    pts.push([hit.point.x, hit.point.y, hit.point.z, n.x, n.y, n.z]);
+  }
+  eyesAt(g, 0.085 * Math.min(1.2, scale), pts);
 };
 
 export const treasure: Record<string, Builder> = {
@@ -49,9 +64,9 @@ export const treasure: Record<string, Builder> = {
       S(g, 0.05, gloss("crownGem" + (i % 3), cols[i % 3], 0.05, { flatShading: true, emissive: cols[i % 3], emissiveIntensity: 0.3 }), x * 0.405, 0.18, z * 0.405, 1, 1, 1, 8, 6);
     }
   },
-  ruby(g) { onCushion(g, "ruby", 0xe0115f, "brilliant", 0.8); },
-  emerald(g) { onCushion(g, "emerald", 0x1fbf6a, "emerald", 0.95); },
-  sapphire(g) { onCushion(g, "sapphire", 0x2251ff, "brilliant", 0.8); },
+  ruby(g) { onPlate(g, "ruby", 0xe0115f, "brilliant", 1.1); },
+  emerald(g) { onPlate(g, "emerald", 0x1fbf6a, "emerald", 1.3); },
+  sapphire(g) { onPlate(g, "sapphire", 0x2251ff, "brilliant", 1.1); },
   trophy(g) {
     const gd = gold("trophyGold", { side: THREE.DoubleSide });
     RB(g, 0.48, 0.18, 0.48, 0.03, gloss("trophyBase", 0x2b2b2b, 0.3), 0, 0.09, 0, 3);
@@ -71,5 +86,5 @@ export const treasure: Record<string, Builder> = {
     for (const [x, y] of [[-0.38, 0.9], [0.38, 0.9], [-0.38, 0.2], [0.38, 0.2]]) S(g, 0.025, bolt, x, y, 0.51, 1, 1, 0.5, 8, 6);
     for (const [x, z] of [[0.42, 0.38], [-0.42, 0.38], [0.42, -0.38], [-0.42, -0.38]]) C(g, 0.06, 0.07, 0.05, mat("safeFoot", 0x222222, 0.5), x, 0.025, z, 12);
   },
-  diamond(g) { onCushion(g, "diamondGem", 0xa6ecff, "brilliant", 1.05); },
+  diamond(g) { onPlate(g, "diamondGem", 0xa6ecff, "brilliant", 1.35); },
 };

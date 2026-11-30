@@ -82,7 +82,7 @@ function cushion(g: G, o: Cushion) {
   // eyes on the shoulder that faces the viewer
   const gap = o.eye * 1.25, spots = [-1, 1].map((sd) => {
     const [x, z] = loc(sd * gap, 0.66 * a), y = top(Math.hypot(x, z) / a);
-    const n = V3(x / (a * a), y / (b * b), z / (a * a)).normalize().applyEuler(t.rotation).lerp(FRONT, 0.3).normalize();
+    const n = V3(x / (a * a), y / (b * b), z / (a * a)).normalize().applyEuler(t.rotation).lerp(FRONT, 0.3).normalize().applyQuaternion(t.quaternion.clone().invert()); // back into t's own frame
     return [x, y, z, n.x, n.y, n.z];
   });
   eyesAt(t, o.eye, spots);
@@ -181,7 +181,7 @@ export const prank: Record<string, Builder> = {
     const key = gold("prankKey");
     C(m, 0.022, 0.022, 0.3, key, 0.44, 0.42, -0.27, 12).rotation.z = Math.PI / 2;
     for (const s of [-1, 1]) add(m, new THREE.TorusGeometry(0.065, 0.02, 8, 20), key, 0.64, 0.42 + s * 0.07, -0.27);
-    eyesAt(upper, 0.085, [[-0.11, 0.09, 0.335, -0.12, 0.72, 0.68], [0.11, 0.09, 0.335, 0.12, 0.72, 0.68]]);
+    eyesAt(upper, 0.08, [[-0.11, 0, 0.37, -0.28, 0.1, 0.95], [0.11, 0, 0.37, 0.28, 0.1, 0.95]]); // front of the upper gum, in its own frame
   },
   // Joke "nuts" can with the lid knocked off and a striped spring snake leaping out of it.
   snakecan(g) {
@@ -204,7 +204,7 @@ export const prank: Record<string, Builder> = {
     add(g, new THREE.CylinderGeometry(0.27, 0.27, 0.5, 48), [M("prankCanSide", { map: lbl, roughness: 0.35, metalness: 0.25 }), dark, tin], cx, 0.25, cz).rotation.y = Math.PI;
     for (const y of [0.014, 0.488]) add(g, new THREE.TorusGeometry(0.27, 0.016, 8, 48), tin, cx, y, cz).rotation.x = Math.PI / 2;
     // the lid, leaning against the can
-    const lg = sub(g, cx, 0, cz); lg.rotation.y = Math.PI + 0.62;
+    const lg = sub(g, cx, 0, cz); lg.rotation.y = Math.PI - 0.35;   // left-back, clear of the NUTS label
     const lid = add(lg, new THREE.CylinderGeometry(0.275, 0.275, 0.03, 40), tin, 0.412, 0.245, 0); lid.rotation.z = -Math.PI / 3;
     add(lid, new THREE.TorusGeometry(0.262, 0.016, 8, 40), tin, 0, 0.012, 0).rotation.x = Math.PI / 2;
     // spring snake: ridged cloth-covered coil

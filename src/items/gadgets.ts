@@ -236,8 +236,9 @@ export const gadgets: Record<string, Builder> = {
     add(m, new THREE.TubeGeometry(cable, 56, 0.022, 8), darkRubber());
     RB(m, 0.075, 0.046, 0.12, 0.015, darkRubber(), 0.46, 0.024, -0.25, 3);
     RB(m, 0.058, 0.028, 0.08, 0.006, silver("gadgetsMousePlug"), 0.46, 0.024, -0.34, 2);
-    const e = mousePt(0.36, 0.95, -0.08); // on the crown of the hump, a clear band of blue shell between them and the button seam
-    eyesOn(g, m, 0.085, [[-e.x, e.y + 0.012, e.z + 0.016, -0.2, 0.6, 0.75], [e.x, e.y + 0.012, e.z + 0.016, 0.2, 0.6, 0.75]]);
+    // on the flank that faces the viewer, above the thumb buttons (on the crown they lay flat and could not be seen)
+    const e1 = mousePt(0.7, 0.71, 0.36), e2 = mousePt(0.74, 0.67, -0.2);
+    eyesOn(g, m, 0.085, [[e1.x + 0.01, e1.y + 0.008, e1.z, 0.8, 0.58, 0.14], [e2.x + 0.01, e2.y + 0.008, e2.z, 0.8, 0.58, -0.06]]);
   },
   // TV remote standing on its end: red power button, ring pad, rockers, number keys and the four colour keys.
   remote(g) {

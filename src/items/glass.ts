@@ -2,29 +2,38 @@
 // (no visible insides). They creak, then burst into shards and juice.
 // The zone ends with Prince Rupert's Drop, the glass that shrugs off the press.
 import {
-  THREE, M, Phys, V3, add, S, C, mat, strawberryGeo, appleGeo, taperTube, stripesTex, diamondTex, type Builder, type G,
+  THREE, M, Phys, V3, add, S, C, sub, mat, eyesAt, canvasTex, appleGeo, taperTube, stripesTex, diamondTex, type Builder, type G,
 } from "./kit";
 
 /** Solid-looking coloured glass: deep colour, mirror-like coat, a soft inner glow. */
 const glassFruit = (key: string, color: number, extra: Record<string, unknown> = {}) =>
   M(key, { color, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.86, clearcoat: 1, clearcoatRoughness: 0.03,
     emissive: color, emissiveIntensity: 0.22, envMapIntensity: 1.6, ...extra }, Phys);
-const leafM = () => glassFruit("gLeaf", 0x2fbf6a);
+const leafM = () => glassFruit("gLeaf", 0x1fa04e);
 const stemM = () => glassFruit("gStem", 0x7a5a2a);
 const leaf = (g: G, x: number, y: number, z: number, s = 1, rz = -0.4) => { const l = S(g, 0.12 * s, leafM(), x, y, z, 1.6, 0.25, 0.8, 14, 8); l.rotation.z = rz; return l; };
 const bananaCurve = () => new THREE.CatmullRomCurve3([V3(-0.55, 0.4, 0), V3(-0.3, 0.2, 0.05), V3(0, 0.16, 0.08), V3(0.3, 0.2, 0.05), V3(0.55, 0.4, 0)]);
 
 export const glass: Record<string, Builder> = {
   gstrawberry(g) {
-    const body = strawberryGeo(2.7); body.rotateX(Math.PI); body.translate(0, 0.72, 0);
-    add(g, body, glassFruit("gStraw", 0xff2d55));
-    const seed = glassFruit("gSeed", 0xffe28a);
-    for (let i = 0; i < 26; i++) { // seeds sit on the skin
-      const t = 0.16 + (i % 7) * 0.1, a = i * 2.39;
-      const r = 0.352 * Math.sin(Math.PI * Math.min(0.94, t * 1.02));
-      S(g, 0.02, seed, Math.cos(a) * r, 0.7 - t * 0.6, Math.sin(a) * r, 1, 1.5, 0.7, 8, 6);
+    // pointed tip down on the plate, wide shoulders at the top under the leaves; the profile is smoothed so the
+    // glass shows no facet rings (same outline as kit strawberryGeo, height 0.26 * 2.7)
+    const k = 2.7, prof = new THREE.SplineCurve([[0, 0], [0.06, 0.02], [0.11, 0.08], [0.13, 0.15], [0.12, 0.21], [0.07, 0.25], [0, 0.26]]
+      .map(([x, y]) => new THREE.Vector2(x * k, y * k + 0.02))).getPoints(32).map((p) => new THREE.Vector2(Math.max(0.0001, p.x), p.y));
+    prof[0].x = 0.0001; prof[prof.length - 1].x = 0.0001;
+    add(g, new THREE.LatheGeometry(prof, 40), glassFruit("gStraw", 0xf01a3c, { envMapIntensity: 1.0 }));
+    const rAt = (y: number) => { for (let i = 1; i < prof.length; i++) if (prof[i].y >= y) { const a = prof[i - 1], b = prof[i]; return a.x + ((y - a.y) / Math.max(1e-6, b.y - a.y)) * (b.x - a.x); } return 0; };
+    // eyes on the front of the shoulders, seeds everywhere else
+    const ey = 0.45, ex = 0.12, er = rAt(ey), ez = Math.sqrt(er * er - ex * ex);
+    eyesAt(g, 0.085, [[-ex, ey, ez, -ex / er, 0.12, ez / er], [ex, ey, ez, ex / er, 0.12, ez / er]]);
+    const seed = mat("gSeedOpaque", 0xffe9a0, 0.45);
+    for (let i = 0; i < 44; i++) { // golden-angle spiral, so some land on the front
+      const y = 0.1 + (i / 43) * 0.52, a = i * 2.39996, r = rAt(y) + 0.004;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (Math.hypot(Math.abs(x) - ex, y - ey) < 0.14 && z > 0) continue; // keep the eye spots clear
+      S(g, 0.03, seed, x, y, z, 1, 1.5, 0.5, 8, 6).rotation.y = Math.PI / 2 - a;
     }
-    for (let i = 0; i < 6; i++) { const l = add(g, new THREE.ConeGeometry(0.07, 0.28, 4), leafM(), 0, 0.72, 0); l.rotation.set(Math.PI / 2.1, i * 1.05, 0, "YXZ"); l.translateY(0.1); l.scale.z = 0.3; }
+    for (let i = 0; i < 6; i++) { const l = add(g, new THREE.ConeGeometry(0.1, 0.36, 4), leafM(), 0, 0.72, 0); l.rotation.set(Math.PI / 2.1, i * 1.05, 0, "YXZ"); l.translateY(0.13); l.scale.z = 0.3; }
     C(g, 0.02, 0.025, 0.12, stemM(), 0, 0.78, 0, 8);
   },
   ggrape(g) {
@@ -59,9 +68,28 @@ export const glass: Record<string, Builder> = {
     C(g, 0.022, 0.03, 0.2, stemM(), 0, 0.82, 0, 8);
     leaf(g, 0.1, 0.85, 0, 0.95, -0.5);
   },
+  // Glass mango: a kidney-shaped fruit with a little beak, green at the stem, golden orange, a red blush on one cheek.
   gmango(g) {
-    S(g, 0.4, glassFruit("gMango", 0xffa726), 0, 0.38, 0, 1.35, 0.95, 0.92).rotation.z = 0.15;
-    S(g, 0.045, stemM(), -0.5, 0.48, 0, 1, 0.6, 1, 8, 6);
+    const skin = canvasTex("gMangoSkin", 256, 128, (c, w, h) => {
+      // u = 0 and 1 is the stem end (-x), u = 0.5 the beak end (+x); u = 0.25 faces the viewer
+      const gr = c.createLinearGradient(0, 0, w, 0);
+      gr.addColorStop(0, "#7fbf2e"); gr.addColorStop(0.1, "#c4cf2a"); gr.addColorStop(0.24, "#ffb81f"); gr.addColorStop(0.5, "#ff8412"); gr.addColorStop(0.76, "#ffb81f"); gr.addColorStop(0.9, "#c4cf2a"); gr.addColorStop(1, "#7fbf2e");
+      c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      const bl = c.createRadialGradient(w * 0.36, h * 0.26, 4, w * 0.36, h * 0.26, w * 0.24);
+      bl.addColorStop(0, "rgba(226,30,40,0.95)"); bl.addColorStop(0.55, "rgba(236,60,40,0.6)"); bl.addColorStop(1, "rgba(236,60,40,0)");
+      c.fillStyle = bl; c.fillRect(0, 0, w, h);
+    });
+    const hl = 0.54, geo = new THREE.SphereGeometry(0.4, 40, 28), pos = geo.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i) * 1.35, y = pos.getY(i) * 0.95, z = pos.getZ(i) * 0.92, u = x / hl;
+      const beak = Math.max(0, u - 0.55) ** 2 * Math.max(0, -y / 0.38) * 0.45; // the pointed lower tip at the far end
+      pos.setXYZ(i, x + beak * 0.5, y + 0.12 * u * u - beak * 0.35, z);
+    }
+    pos.needsUpdate = true; geo.computeVertexNormals();
+    const m = sub(g, 0, 0.38, 0); m.rotation.z = 0.15;
+    add(m, geo, glassFruit("gMango", 0xffffff, { map: skin, emissive: 0xffffff, emissiveMap: skin, emissiveIntensity: 0.18, envMapIntensity: 0.9 }));
+    C(m, 0.018, 0.026, 0.1, stemM(), -0.55, 0.2, 0, 8).rotation.z = 0.75;
+    leaf(m, -0.47, 0.29, 0.02, 0.9, -0.25);
   },
   gpineapple(g) {
     S(g, 0.37, glassFruit("gPine", 0xffffff, { map: diamondTex("pineTex", "#ffd23f", "#d98c0a"), emissive: 0xffc61a }), 0, 0.56, 0, 1, 1.5, 1);

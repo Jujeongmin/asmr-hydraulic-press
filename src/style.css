@@ -41,21 +41,26 @@ body {
 .money::before { content: ""; width: 1em; height: 1em; flex: none; background: url("./coin.svg") center / contain no-repeat; }
 .money small { font-family: var(--font-body); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.06em; text-shadow: var(--outline); }
 .right { display: flex; gap: 8px; align-items: center; }
+/* the gold side gives way (the number shrinks to fit, see hud.fitMoney); the book and the gear never wrap or squeeze */
+.left { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.money { max-width: 100%; min-width: 0; }
+.right, .dex, .gear { flex: none; }
 .dex {
   pointer-events: auto; cursor: pointer; font: inherit; font-weight: 700; font-size: 0.85rem; color: #e6e1d6; background: var(--panel);
-  border: 2px solid var(--panel-edge); border-radius: 999px; padding: 6px 12px; font-variant-numeric: tabular-nums;
+  border: 2px solid var(--panel-edge); border-radius: 999px; padding: 6px 12px; font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .dex b { color: var(--hazard); }
+.dex-ico { color: var(--hazard); vertical-align: -4px; margin-right: 5px; }
+@media (max-width: 419px) { #dexLbl { display: none; } } /* narrow phones: the book icon and the count are enough */
+/* bigger invisible hit areas, without making the bar taller */
+.dex, .gear { position: relative; }
+.dex::after, .gear::after { content: ""; position: absolute; inset: -6px -4px; }
 .gear {
   pointer-events: auto; cursor: pointer; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
   background: var(--panel); border: 2px solid var(--panel-edge); color: var(--text); padding: 0;
 }
 /* item name and gauge: compact, so the gauge stays up on the press beam */
 .gauge { align-self: center; width: min(320px, 100%); display: flex; flex-direction: column; gap: 4px; align-items: center; }
-.zone {
-  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; color: var(--hazard); background: var(--panel);
-  border: 2px solid var(--panel-edge); border-radius: 999px; padding: 1px 10px 2px; white-space: nowrap;
-}
 .name-row { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 100%; white-space: nowrap; }
 .obj-name { font-family: var(--font-display); font-size: 1.4rem; line-height: 1.15; white-space: nowrap; text-shadow: var(--outline); }
 .badge {
@@ -73,7 +78,7 @@ body {
   content: ""; width: 74%; height: 74%; clip-path: inherit;
   background: linear-gradient(90deg, var(--hazard) var(--p, 0%), #555a64 var(--p, 0%));
 }
-.stars i.pop { animation: starPop 0.5s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.stars i.earned { animation: starPop 0.5s cubic-bezier(0.3, 1.8, 0.5, 1); }
 @keyframes starPop { 0% { transform: scale(0.3) rotate(-40deg); } 60% { transform: scale(1.7) rotate(8deg); } 100% { transform: scale(1); } }
 .book-cell .stars { position: absolute; left: 0; right: 0; bottom: 2px; justify-content: center; gap: 1px; }
 .book-cell .stars i { width: 11px; height: 11px; }
@@ -86,6 +91,7 @@ body {
 .book-zone { grid-column: 1 / -1; font-size: 0.8rem; font-weight: 700; color: var(--hazard); margin-top: 6px; }
 .book-cell { position: relative; height: 0; padding-bottom: 100%; border-radius: 10px; background: #2c2f35; overflow: hidden; }
 .book-cell img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.book-cell img:not([src]) { visibility: hidden; } /* not drawn yet: no broken-picture mark */
 .book-cell:not(.found) img { filter: brightness(0) opacity(0.55); }
 .book-cell .q { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-size: 1.2rem; color: var(--muted); }
 .book-cell.boss { outline: 2px solid var(--hazard); outline-offset: -2px; }
@@ -97,14 +103,14 @@ body {
   box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.62); transition: left 0.25s, top 0.25s, width 0.25s, height 0.25s;
 }
 .tut-text { position: fixed; max-width: 240px; font-family: var(--font-display); font-size: 1.45rem; line-height: 1.15; color: var(--text); text-shadow: var(--outline); }
-.tut-hand { position: fixed; width: 56px; height: 56px; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.5)); }
+.tut-hand { position: fixed; width: 56px; height: 56px; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.5)); transform-origin: 23px 5px; }
 .tut-hand.pull { animation: handPull 1.3s ease-in-out infinite; }
 .tut-hand.tap { animation: handTap 0.9s ease-in-out infinite; }
 @keyframes handPull {
   0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; }
   60% { transform: translateY(92px); opacity: 1; } 80%, 100% { transform: translateY(92px); opacity: 0; }
 }
-@keyframes handTap { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(6px) scale(0.9); } }
+@keyframes handTap { 0%, 100% { transform: translate(0, 9px) scale(1); } 50% { transform: translate(0, 0) scale(0.88); } } /* lifts straight off, then taps the spot */
 
 /* control lever (placed beside the press from script) */
 .lever {
@@ -126,8 +132,8 @@ body {
   background: var(--hazard); color: var(--hazard-ink); font-family: var(--font-display); font-size: 0.8rem; letter-spacing: 0.08em;
 }
 .lever { transition: opacity 0.2s, transform 0.2s; }
-/* while the press is working the lever steps aside, so it does not cover the close-up */
-.lever.locked { cursor: default; opacity: 0.3; transform: translateX(22px) scale(0.9); }
+/* while the press is working the lever dims where it is (owner: it must not move) */
+.lever.locked { cursor: default; opacity: 0.45; }
 
 .bottom { bottom: 0; padding-block: 0 14px; }
 .ups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 460px; margin: 0 auto; }
@@ -146,11 +152,12 @@ body {
 /* Next button before the finale: the next arrival as a silhouette, and a bar that fills with every crush */
 .next-coming { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; }
 .next-coming img { width: 28px; height: 28px; object-fit: contain; filter: brightness(0) opacity(0.55); }
+.next-coming img:not([src]) { visibility: hidden; } /* drawn a moment after it is due (hud.bakeComingLater) */
 .next-bar { flex: 1; max-width: 52px; height: 8px; border-radius: 4px; background: rgba(0, 0, 0, 0.35); overflow: hidden; }
 .next-bar b { display: block; height: 100%; width: 0%; background: #ffffff; transition: width 0.25s; }
-.up .t { font-family: var(--font-display); font-size: 1.15rem; line-height: 1.1; }
+.up .t { font-family: var(--font-display); font-size: 1.15rem; line-height: 1.1; white-space: nowrap; }
 .up .l { font-size: 0.7rem; font-weight: 700; opacity: 0.8; }
-.up .c { font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.up .c { font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .up:focus-visible, .gear:focus-visible, .lang:focus-visible, .x:focus-visible, .lever:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
 
 /* gold popup: pops in, then floats up */
@@ -218,9 +225,12 @@ body {
 }
 .plain:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 .plain[disabled] { opacity: 0.6; }
-.golden { font-size: 1.05rem; color: var(--hazard); margin-left: 4px; white-space: nowrap; } /* sits in the gold counter row */
-.golden b { color: #fff; font-weight: normal; margin-left: 4px; }
-.money:has(.golden:not([hidden])) small { display: none; } /* make room for the countdown on narrow screens */
+.golden { /* its own pill under the gold counter: x3, a clock, the seconds left */
+  display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display); font-size: 1.05rem; line-height: 1.1; color: var(--hazard);
+  white-space: nowrap; background: var(--panel); border: 2px solid var(--panel-edge); border-radius: 999px; padding: 1px 10px 2px 9px;
+}
+.golden svg { margin-left: 3px; }
+.golden b { color: #fff; font-weight: normal; font-variant-numeric: tabular-nums; min-width: 1.1em; }
 .offer {
   position: fixed; left: 12px; top: 34%; z-index: 11; pointer-events: auto; cursor: pointer; font: inherit; font-family: var(--font-display); font-size: 1rem;
   border: 2px solid var(--ink); border-radius: 12px; box-shadow: 0 4px 0 var(--ink), 0 7px 12px rgba(0, 0, 0, 0.3);
@@ -228,12 +238,16 @@ body {
   animation: offerIn 0.35s cubic-bezier(0.3, 1.5, 0.5, 1), nextPulse 1.2s ease-in-out 0.4s infinite;
 }
 .offer small { flex-basis: 100%; font-family: var(--font-body); font-weight: 700; font-size: 0.72rem; opacity: 0.85; text-align: left; }
-.offer.mini { left: 0; top: 0; padding: 6px 12px; font-size: 1.15rem; margin-left: -34px; animation: offerIn 0.3s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.offer.mini { left: 0; top: 0; padding: 6px 12px; font-size: 1.15rem; animation: offerIn 0.3s cubic-bezier(0.3, 1.5, 0.5, 1); } /* placed above the lever (adui.offerCrate) */
+.offer::after { content: ""; position: absolute; inset: -4px; } /* a slightly bigger hit area */
 .offer:active { box-shadow: 0 1px 0 var(--ink); }
 .offer[disabled], .up.ad[disabled] { opacity: 0.6; cursor: default; }
 @keyframes offerIn { from { transform: scale(0.4); opacity: 0; } }
 @media (orientation: landscape) and (max-height: 600px) {
-  .offer:not(.mini) { top: auto; bottom: 170px; }            /* just above the upgrade column, clear of the gauge */
+  /* the top row of the left column (it sits in #bottomUi), so it can never cover the gauge or the buttons */
+  .ui.bottom { display: flex; flex-direction: column; gap: 8px; }
+  .offer:not(.mini) { position: static; order: -1; width: 156px; max-width: none; box-sizing: border-box; flex-wrap: nowrap; white-space: nowrap; justify-content: center; padding: 6px 8px; }
+  .offer:not(.mini) small { display: none; }
   .card.result { gap: 6px; padding: 10px 16px; }
   .result-title { font-size: 1.3rem; } .result-gold { font-size: 1.7rem; }
   .card.result .up { padding: 8px; } .plain { padding: 6px 26px; }
@@ -243,7 +257,10 @@ body {
 .sheet { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); display: grid; place-items: center; z-index: 20; padding: 0 16px; }
 .card { width: min(320px, 100%); background: #212328; border: 2px solid var(--ink); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); }
 .card-head { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-display); font-size: 1.3rem; }
-.x { background: none; border: 0; color: var(--muted); font-size: 1.6rem; line-height: 1; cursor: pointer; padding: 0 4px; }
+.x {
+  background: none; border: 0; color: var(--text); font-size: 1.8rem; line-height: 1; cursor: pointer; padding: 0;
+  min-width: 44px; min-height: 44px; margin: -10px -12px -10px 0; display: grid; place-items: center; /* a 44 px target, same layout */
+}
 .row-lbl { font-size: 0.8rem; color: var(--muted); letter-spacing: 0.06em; }
 .langs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .lang { font: inherit; font-weight: 700; padding: 10px; border-radius: 10px; cursor: pointer; background: #2c2f35; color: var(--text); border: 2px solid transparent; }
@@ -254,11 +271,67 @@ body {
 /* landscape phones: name/gauge and upgrades go left so the press stays clear */
 @media (orientation: landscape) and (max-height: 600px) {
   .top .gauge { align-self: flex-start; width: min(230px, 30vw); align-items: flex-start; }
-  .top .name-row { justify-content: flex-start; }
+  .top .name-row { justify-content: flex-start; width: min(300px, 36vw); max-width: none; } /* the name may run wider than the gauge (hud.fitName measures the row) */
   .top .obj-name { font-size: 1.2rem; }
   .ui.bottom { right: auto; }
   .bottom .ups { grid-template-columns: 1fr; width: 156px; gap: 6px; margin: 0; }
-  .ups .up { flex-direction: row; justify-content: space-between; padding: 8px 10px; gap: 6px; }
+  .ups .up { flex-direction: row; justify-content: space-between; padding: 8px 10px; gap: 6px; position: relative; }
+  .ups .up::after { content: ""; position: absolute; inset: -3px -4px; } /* 45 px tall hit areas that just meet in the 6 px gaps */
   .ups .up .t { font-size: 1rem; }
+  .up.free .l { display: none; } /* "AD · FREE" needs the room; the level does not matter while it is an ad offer */
+  .left { flex-direction: row; align-items: center; gap: 10px; } /* landscape has width to spare: the golden pill goes beside the gold, the gauge stays put */
 }
+/* very short landscape (about 320 px high): a slightly tighter left column, so the golden offer clears the stars and gauge */
+@media (orientation: landscape) and (max-height: 340px) {
+  .bottom { padding-bottom: 8px; }
+  .ui.bottom { gap: 6px; }
+  .bottom .ups { gap: 4px; }
+  .ups .up { padding-block: 6px; }
+  .ups .up::after { inset: -2px -4px; }
+  .offer:not(.mini) { padding-block: 4px; }
+}
+/* narrow phones: a slimmer lever that hugs the edge, so it does not cover the right item of a row of three */
+@media (max-width: 359px) {
+  .lever { width: 56px; }
+  .lever .knob { width: 40px; height: 40px; margin-left: -20px; }
+}
+/* the second hint (upgrade) only rings the button: no dark screen over the crushes */
+.tut.soft .tut-spot { box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .up.next.ready { animation: none; } .tut-hand.pull, .tut-hand.tap { animation-duration: 2.4s; } }
+
+/* fever gauge: an upright tube right above the lever that fills from the bottom, FEVER under it; in fever it burns rainbow */
+.fever-bar { position: fixed; left: 0; top: 0; width: 60px; height: 128px; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+.fever-bar .tube {
+  position: relative; flex: 1; width: 26px; border-radius: 13px; overflow: hidden;
+  background: #2c3035; border: 2px solid var(--ink); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+.fever-bar i {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 0%;
+  background: linear-gradient(0deg, #ff8a1f, #ffd23f); box-shadow: 0 0 10px #ffc928; transition: height 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.fever-bar span { font-family: var(--font-display); font-size: 0.85rem; letter-spacing: 0.04em; color: #fff; text-shadow: var(--outline); white-space: nowrap; }
+.fever-bar.hot .tube { animation: feverHot 0.8s ease-in-out infinite; }
+@keyframes feverHot { 50% { box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), 0 0 18px 4px rgba(255, 201, 40, 0.9); } }
+.fever-bar.on .tube { border-color: #fff; animation: leverFever 0.8s linear infinite; }
+.fever-bar.on span { color: #ffd23f; animation: feverBeat 0.5s ease-in-out infinite; }
+.fever-bar.on i { background: linear-gradient(0deg, #ff3d7f, #ff8a1f, #ffd23f, #2fd17a, #2f9bff, #b06bff, #ff3d7f); background-size: 100% 300%; animation: feverFlow 1s linear infinite; }
+@keyframes feverBeat { 50% { transform: scale(1.08); } }
+.lever.fever { border-color: #fff; animation: leverFever 0.8s linear infinite; }
+/* fever: the lever stays put under the finger while the press works (tap, tap, tap) */
+.lever.fever.locked { opacity: 0.9; cursor: pointer; }
+.lever.fever .knob { background: radial-gradient(circle at 35% 30%, #fff6a8, #ffb300 55%, #c25a00); box-shadow: 0 5px 0 #7a3a00, 0 0 22px 6px rgba(255, 190, 40, 0.9); }
+@keyframes leverFever {
+  0% { box-shadow: 0 0 22px 6px #ff3d7f; } 25% { box-shadow: 0 0 22px 6px #ffd23f; } 50% { box-shadow: 0 0 22px 6px #2fd17a; }
+  75% { box-shadow: 0 0 22px 6px #2f9bff; } 100% { box-shadow: 0 0 22px 6px #ff3d7f; }
+}
+@keyframes feverFlow { to { background-position: 0 300%; } }
+/* fever: the edge of the screen glows */
+.fever-edge { position: absolute; inset: 0; opacity: 0; transition: opacity 0.4s; box-shadow: inset 0 0 60px 14px #ffc928; }
+body.fever .fever-edge { opacity: 1; animation: edgeHue 1.6s linear infinite; }
+@keyframes edgeHue {
+  0% { box-shadow: inset 0 0 60px 14px rgba(255, 61, 127, 0.75); } 33% { box-shadow: inset 0 0 60px 14px rgba(255, 210, 63, 0.75); }
+  66% { box-shadow: inset 0 0 60px 14px rgba(47, 155, 255, 0.75); } 100% { box-shadow: inset 0 0 60px 14px rgba(255, 61, 127, 0.75); }
+}
+.rain-coin { position: absolute; top: -40px; width: 26px; height: 26px; background: url("./coin.svg") center / contain no-repeat; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3)); }
+.fly-star { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; background: radial-gradient(circle, #fff 0 18%, #ffd23f 30%, rgba(255, 201, 40, 0) 70%); }
+@media (prefers-reduced-motion: reduce) { .fever-bar.hot .tube, .fever-bar.on .tube, .fever-bar.on span, .fever-bar.on i, .lever.fever, body.fever .fever-edge { animation: none; } }

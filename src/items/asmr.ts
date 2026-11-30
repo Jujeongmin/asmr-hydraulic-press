@@ -234,17 +234,17 @@ export const asmr: Record<string, Builder> = {
     eyesAt(g, 0.07, [[-0.1, 0.306, 0.177, 0, 0.57, 0.82], [0.1, 0.306, 0.177, 0, 0.57, 0.82]]);
     g.rotation.y = 0.38; // turned a little so the round ends show
   },
-  // A yellow tub so full that the blue dough has pushed the lid up; a pinched-off ball and a rolled sausage lie beside it.
+  // A teal tub so full that the blue dough has pushed the lid up; a pinched-off ball and a rolled sausage lie beside it.
   playdough(g) {
-    lathe(g, [[0, 0], [0.29, 0], [0.3, 0.012], [0.335, 0.43], [0.352, 0.437], [0.352, 0.47], [0.335, 0.476], [0, 0.476]], gloss("asmrTub", 0xffc21a, 0.3), 48);
-    const lbl = canvasTex("asmrDoughLabel", 1024, 128, (c, w, h) => {
+    lathe(g, [[0, 0], [0.29, 0], [0.3, 0.012], [0.335, 0.43], [0.352, 0.437], [0.352, 0.47], [0.335, 0.476], [0, 0.476]], gloss("asmrTub2", 0x2ec4b6, 0.3), 48);
+    const lbl = canvasTex("asmrDoughLabel2", 1024, 128, (c, w, h) => {
       c.fillStyle = "#fffaf0"; c.fillRect(0, 0, w, h);
-      c.fillStyle = "#e3263a"; c.fillRect(0, 0, w, 14); c.fillRect(0, h - 14, w, 14);
+      c.fillStyle = "#2ec4b6"; c.fillRect(0, 0, w, 14); c.fillRect(0, h - 14, w, 14);
       const dots = ["#e3263a", "#1a9fe8", "#2fb64a", "#ff861a", "#8a3fd6"];
       for (let i = 0; i < 26; i++) { const x = ((i + 0.5) / 26) * w; if (Math.abs(x - w / 2) < 190) continue; c.fillStyle = dots[i % 5]; c.beginPath(); c.arc(x, h / 2 + (i % 2 ? 14 : -14), 15, 0, 7); c.fill(); }
       c.fillStyle = "#1668c9"; c.font = "900 84px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("DOUGH", w / 2, h / 2 + 4);
     });
-    C(g, 0.3315, 0.3115, 0.24, M("asmrDoughLabel", { map: lbl, roughness: 0.5 }), 0, 0.24, 0, 48, 1, true).rotation.y = Math.PI;
+    C(g, 0.3315, 0.3115, 0.24, M("asmrDoughLabel2", { map: lbl, roughness: 0.5 }), 0, 0.24, 0, 48, 1, true).rotation.y = Math.PI;
     // dough: a muffin top that bulges over the rim, a little lopsided
     const dough = M("asmrDough", { map: dustTex("asmrDoughTex", "#1797e0", ["#35b0f2", "#0f80c6"], 900), roughness: 0.62, sheen: 0.6, sheenColor: 0xbfe9ff }, Phys);
     const prof = new THREE.SplineCurve([[0.3, 0.42], [0.335, 0.47], [0.372, 0.53], [0.375, 0.62], [0.34, 0.72], [0.26, 0.79], [0.14, 0.825], [0.0001, 0.835]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(26);

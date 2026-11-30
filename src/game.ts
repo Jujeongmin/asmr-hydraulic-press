@@ -9,9 +9,9 @@ import { sound } from "./audio";
 import { createPressCam } from "./camera";
 import { AD, canFreeUpgrade, canInterstitial, clearBonus, goldMul, newAdState, noteAd, noteFreeUpgrade, speedMul, startGolden, tickGolden } from "./adrules";
 import { createAdUi } from "./adui";
-import { createEffects, crumple } from "./effects";
+import { colourOf, createEffects, crumple, surfaceShares } from "./effects";
 import {
-  CRATE, DAILY, ITEMS, ZONES, buy, collectAway, cost, crateGold, dailyFor, dateKey, deserialize, grantLevel, isFound, itemStars, maxLevel, starProgress, nextPrice, nextSpawn, openNext, recordBreak,
+  CHEST, DAILY, FEVER_DRAIN_EVERY, FEVER_IDLE, ITEMS, ZONES, buy, crushTime, drainFever, feverLevel, feverMachine, inFever, cost, dailyFor, dateKey, deserialize, grantLevel, isFound, itemStars, maxLevel, pressParts, starProgress, nextPrice, nextSpawn, openNext, recordBreak,
   clearSeconds, pace, resists, reward, serialize, speed, swapSeconds, zoneItems, type ItemDef, type Progress, type Spawn, type UpgradeKey,
 } from "./economy";
 import { createEyes, type Eyes, type Mood } from "./eyes";
@@ -19,6 +19,7 @@ import { createHud, type Badge } from "./hud";
 import { getLang, short, t, worldName, zoneName, type TextKey } from "./i18n";
 import { createIconBaker } from "./icons";
 import { BUILDERS } from "./items";
+import { installDebugKeys } from "./debugkeys";
 import { createJuice } from "./juice";
 import { ads, onVisibilityChange, storage, vibrate } from "./platform";
 import { M, REST, SHARED, buildForPlay, buildWorld, cacheSizes, claimTextures, createRenderer, trimTextures } from "./scene";
@@ -35,7 +36,7 @@ const WOBBLE = { soft: [0.16, 20, 5], liquid: [0.2, 17, 3.6], hard: [0.05, 44, 1
 
 // The comic word and its colour when something gives way.
 const wordOf = (d: ItemDef): TextKey =>
-  d.powder ? "boom" : d.burst || d.mat === "liquid" ? "splat" : d.mat === "soft" ? "squish" : d.mat === "metal" ? "clang"
+  d.powder || d.air ? "boom" : d.burst || d.mat === "liquid" ? "splat" : d.mat === "soft" ? "squish" : d.mat === "metal" ? "clang"
     : d.crumble ? "crunch" : d.strain === "glass" ? "crash" : d.strain === "plastic" ? "crack" : "crunch";
 const WORD_COLOR: Partial<Record<TextKey, number>> = {
   boom: 0xe5372b, splat: 0x2f9bff, squish: 0xff4fa3, clang: 0x5b7aa8, crunch: 0xff8a1f, crash: 0x20b8d8, crack: 0x8a52e8,
@@ -50,6 +51,8 @@ type Live = {
   oozed: number;    // juice: progress at the last spurt
   puddle: THREE.Mesh | null; puddleR: number;
   eyes: Eyes[];     // one pair per copy on the plate (empty once they have popped off)
+  row: { c: THREE.Object3D; base: THREE.Vector3 }[] | null; // a row of copies: each one squashes in place (null: one item)
+  outer: number; cw: number; // centre of the outermost copy (0 for one item) and the width of one copy
   smug: number;     // seconds left of looking pleased with itself (after surviving a press)
   wob: number;      // seconds since it landed on the plate (-1: settled)
 };
@@ -62,7 +65,7 @@ export function startGame(stage: HTMLElement) {
     stage.innerHTML = `<p class="err">${t("noGL")}</p>`;
     throw e;
   }
-  const { scene, press, setTier, setGolden, follow } = buildWorld(renderer);
+  const { scene, press, setTier, setGolden, follow, shine, tickShine, setParts, tickParts } = buildWorld(renderer);
   const fx = createEffects(scene);
   const icons = createIconBaker(renderer, scene.environment);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
@@ -72,21 +75,40 @@ export function startGame(stage: HTMLElement) {
 
   // ?preview=<itemId> shows one item over and over; ?sheet shows every item as an icon grid. Neither saves.
   const params = new URLSearchParams(location.search);
-  const previewDef = [...ITEMS, ...DAILY, CRATE].find((o) => o.id === params.get("preview"));
+  const previewDef = [...ITEMS, ...DAILY, CHEST].find((o) => o.id === params.get("preview"));
+  // ?preview=<id>&surprise=coins|jump|chest: the item glows and gives that surprise (art and effect review)
+  const previewSurprise = (["coins", "jump", "chest"] as const).find((k) => k === params.get("surprise"));
   const reviewMode = !!previewDef || params.has("sheet");
 
   const P: Progress = deserialize(storage.get(SAVE_KEY));
   const save = () => { if (reviewMode) return; P.lastSeen = Date.now(); storage.set(SAVE_KEY, serialize(P)); };
-  const arrived = reviewMode ? 0 : collectAway(P, Date.now());
   const next = (prevId?: string): Spawn =>
-    previewDef ? { def: previewDef, cycle: 0, value: 1, kind: previewDef.zone >= 0 ? "world" : "daily", count: params.has("x3") ? 3 : 1 } : nextSpawn(P, prevId);
+    previewDef ? { def: previewDef, cycle: 0, value: 1, kind: previewDef === CHEST ? "chest" : previewDef.zone >= 0 ? "world" : "daily", count: params.has("x3") ? 3 : 1,
+      ...(previewSurprise ? { surprise: previewSurprise } : {}) } : nextSpawn(P, prevId);
   const look = () => setTier(P.zone + P.cycle * ZONES);
-  const warmZone = () => sound.prefetch([...zoneItems(P.zone).map((o) => o.sfx), dailyFor(dateKey()).sfx, CRATE.sfx]);
+  const warmZone = () => sound.prefetch([...zoneItems(P.zone).map((o) => o.sfx), dailyFor(dateKey()).sfx, CHEST.sfx]);
 
   // ---- state ----
   let phase: "ready" | "broken" | "swap" = "ready";
   let phaseT = 0, contact = false, holding = false, slamMul = 1;
   let hitstop = 0, slowmo = 0, stampSide = 1;
+  let idle = 0, drainT = 0, rainT = 0; // fever: seconds since the lever was last used, drain and coin-rain clocks
+  let rev = 0; // 1..0: the press revs (a quick pump of the head) after a Speed upgrade
+  /** An upgrade was bought: the press flashes, sparks or coins pop out of the button, a comic word. Speed also revs the press. */
+  function celebrate(key: UpgradeKey) {
+    const spd = key === "spd";
+    shine(spd ? 0x7fe8ff : 0xffc928);
+    setParts(pressParts(P.spd, P.inc), true); // a new level may bolt a new part onto the press (it pops in)
+    if (spd && !holding && phase === "ready") rev = 1;
+    const b = document.getElementById(spd ? "upSpd" : "upInc")!.getBoundingClientRect();
+    juice.burst(b.left + b.width / 2, b.top + b.height / 2, !spd, spd ? 16 : 12);
+    const at = screenOf(0, REST + 0.3);
+    juice.rays(at.x, at.y);
+    stampSide = -stampSide;
+    juice.stamp(t(spd ? "speedUp" : "goldUp"), at.x + stampSide * innerWidth * 0.12, at.y + innerHeight * 0.08, spd ? 0x2f9bff : 0xffb300);
+    if (!spd) fx.coinFountain(14, 0.1, 0.7);
+    vibrate(25);
+  }
   let headY = REST;
   let cur: Live, old: Live | null = null;
 
@@ -96,6 +118,7 @@ export function startGame(stage: HTMLElement) {
       if (paused || !buy(P, key)) return false;
       lastBuyAt = nowS();
       save(); hud.refresh(P); sound.upgrade();
+      celebrate(key);
       return true;
     },
     onNext() {
@@ -129,10 +152,11 @@ export function startGame(stage: HTMLElement) {
       && key === (P.spd < maxLevel.spd && cost.spd(P) <= cost.inc(P) ? "spd" : "inc"),
     async onFree(key) {
       if (!(await watch("free-upgrade"))) return;
-      if (grantLevel(P, key)) { noteFreeUpgrade(adState, P.cycle * ZONES + P.zone); save(); hud.refresh(P); sound.upgrade(); }
+      if (grantLevel(P, key)) { noteFreeUpgrade(adState, P.cycle * ZONES + P.zone); save(); hud.refresh(P); sound.upgrade(); celebrate(key); }
     },
     canPull: () => !holding && phase === "ready" && !paused && !adui.resultOpen(),
-    onPull(mul) { holding = true; slamMul = mul; sound.lever(true); cam.toItem(cur.w, cur.h); },
+    quick: () => inFever(P) && !reviewMode,
+    onPull(mul) { holding = true; slamMul = mul; sound.lever(true); if (!inFever(P)) cam.toItem(cur.w, cur.h); }, // fever: the wide shot stays, no swinging in and out every half second
     onLangChange() { hud.applyLang(P); adui.applyLang(); },
     icon: (def, cycle) => icons.bake(def, cycle),
   });
@@ -140,7 +164,6 @@ export function startGame(stage: HTMLElement) {
   const nowS = () => performance.now() / 1000;
   const adState = newAdState(nowS());
   let paused = false;       // an ad is on screen: the game and its sound wait
-  let crateGain = 0;        // what the last delivery box paid (an ad can pay it once more)
   let lastBuyAt = -Infinity;
   /** Zone clear: the bonus (kept in the save until it is claimed), plain or tripled by an ad. */
   const openClearCard = () => { if (P.bonus > 0 && !adui.resultOpen()) adui.openResult(zoneName(P.zone) + " " + t("cleared"), P.bonus); };
@@ -192,12 +215,6 @@ export function startGame(stage: HTMLElement) {
       sound.upgrade();
       juice.confetti(innerWidth / 2, innerHeight * 0.4, 30);
     },
-    async onCrate() {
-      adui.hideCrate();
-      const g = crateGain; crateGain = 0;
-      if (g <= 0 || !(await watch("crate-x2"))) return;
-      payGold(g * (AD.crateAdMul - 1), innerWidth / 2, innerHeight / 2, 10);
-    },
   });
 
 
@@ -233,12 +250,21 @@ export function startGame(stage: HTMLElement) {
     }
     g.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(g);
-    const eyes = copies.map((c) => createEyes(slot, g, c === g ? bb : new THREE.Box3().setFromObject(c), c));
+    // each copy squashes about its own spot, so its eyes ride about that spot too
+    const eyes = copies.map((c) => createEyes(slot, g, c === g ? bb : new THREE.Box3().setFromObject(c), c, c === g ? undefined : c.position));
     for (const e of eyes) e.tick(0, "idle", 0, 1, 1);
     sound.prepare(s.def.sfx);
+    const w = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+    let row: Live["row"] = null, outer = 0, cw = w;
+    if (n > 1) {
+      row = copies.map((c) => ({ c, base: c.scale.clone() }));
+      const bs = copies.map((c) => new THREE.Box3().setFromObject(c));
+      cw = Math.max(...bs.map((b) => Math.max(b.max.x - b.min.x, b.max.z - b.min.z)));
+      outer = Math.max(...bs.map((b) => Math.abs((b.min.x + b.max.x) / 2 - (bb.min.x + bb.max.x) / 2)));
+    }
     return {
-      s, slot, g, h: bb.max.y, w: Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z), t: 0, hit: 0, sy: 1, xz: 1, dents: 0, oozed: 0,
-      puddle: null, puddleR: 0, eyes, smug: 0, wob: -1,
+      s, slot, g, h: bb.max.y, w, t: 0, hit: 0, sy: 1, xz: 1, dents: 0, oozed: 0,
+      puddle: null, puddleR: 0, eyes, smug: 0, wob: -1, row, outer, cw,
     };
   }
   function disposeSlot(o: Live) {
@@ -247,9 +273,12 @@ export function startGame(stage: HTMLElement) {
     o.slot.traverse((m) => { const mesh = m as THREE.Mesh; if (mesh.isMesh && !mesh.geometry.userData.shared) mesh.geometry.dispose(); });
     trimTextures(); // canvas textures no recent item used give their pixels back
   }
+  /** An item with a surprise inside (or a treasure chest) glows from the moment it is on its way to the plate. */
+  const glowing = (s: Spawn) => !!s.surprise || s.kind === "chest";
   function show(o: Live) {
     const s = o.s;
-    const badge: Badge = s.kind === "daily" ? "today" : s.kind === "crate" ? null : !isFound(P, s.def) ? "new" : null;
+    fx.glow(glowing(s), o.w, o.h);
+    const badge: Badge = s.kind === "daily" ? "today" : s.kind === "chest" ? null : !isFound(P, s.def) ? "new" : null;
     hud.showItem(titleOf(s), badge);
     hud.stars(s.kind === "world" ? { n: itemStars(P, s.def), next: starProgress(P, s.def) } : null);
     hud.meter(0);
@@ -263,6 +292,14 @@ export function startGame(stage: HTMLElement) {
     }
     o.puddleR = Math.max(o.puddleR, radius);
   }
+  const tmpS = new THREE.Vector3();
+  /** Squash the item to o.xz / o.sy: one item about the plate centre, a row copy by copy in place (never out past the pillars). */
+  function shape(o: Live) {
+    if (!o.row) { o.g.scale.set(o.xz, o.sy, o.xz); return; }
+    for (const q of o.row) q.c.scale.copy(q.base).multiply(tmpS.set(o.xz, o.sy, o.xz));
+  }
+  /** How far out from the plate centre the item reaches right now (spray, puddle, shock ring, camera). */
+  const rimOf = (o: Live) => o.outer + o.cw * 0.5 * o.xz;
   const tmpV = new THREE.Vector3();
   /** Where a point on the press is on screen right now, kept away from the edges so labels stay readable. */
   function screenOf(x: number, y: number) {
@@ -279,24 +316,21 @@ export function startGame(stage: HTMLElement) {
     o.eyes = [];
   }
   /** A few of the item's own colours (for the bits that fly at the screen). */
+  /** The colours the bits flying at the lens are drawn in: the item's biggest parts first, repeated by size. */
   function tonesOf(o: Live): number[] {
-    const out: number[] = [];
-    o.g.traverse((m) => {
-      const mesh = m as THREE.Mesh;
-      if (!mesh.isMesh || out.length >= 5) return;
-      const mt = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.MeshStandardMaterial;
-      const c = mt.color ? mt.color.getHex() : 0xffffff;
-      if (!out.includes(c)) out.push(c);
-    });
-    return out;
+    const parts = surfaceShares(o.g).map((q) => ({ c: colourOf(q.m as THREE.MeshStandardMaterial), w: q.w })).sort((a, b) => b.w - a.w);
+    const total = parts.reduce((a, q) => a + q.w, 0), out: number[] = [];
+    for (const q of parts.slice(0, 5)) for (let k = 0, n = Math.max(1, Math.round((8 * q.w) / total)); k < n; k++) out.push(q.c);
+    return out.length ? out : [0xffffff];
   }
   /** The show at the moment something gives way: camera kick, shock ring, flash, juice on the lens, a comic word. */
   function impact(o: Live, strength: number, flashy: boolean) {
     const d = o.s.def, isBig = big(o.s), at = screenOf(0, Math.max(0.25, o.h * o.sy * 0.5));
-    cam.kick(strength); cam.reveal(o.w * o.xz);
-    fx.ring(Math.max(0.35, o.w * 0.5 * o.xz));
+    cam.kick(strength); cam.reveal(rimOf(o) * 2);
+    fx.ring(Math.max(0.35, rimOf(o)));
     if (flashy || isBig) juice.flash(at.x, at.y, isBig ? 0.75 : 0.4);
     if (isBig) { juice.rays(at.x, at.y); juice.confetti(at.x, at.y, 26); }
+    else if (d.confetti) juice.confetti(at.x, at.y, 40);
     // everything that gives way reaches the screen: juice for the juicy, flying bits for the brittle
     if (d.burst) juice.lens(d.juice ?? 0xffffff, isBig ? 7 : 5);
     else if (d.mat === "liquid") juice.lens(d.juice ?? 0xffffff, isBig ? 4 : 2);
@@ -317,7 +351,7 @@ export function startGame(stage: HTMLElement) {
     const d = o.s.def;
     if (resists(d) || d.mat === "metal") { sound.contact(); cam.shake(0.03); }
     // soft things start giving way (and sounding) the moment they are touched
-    if (!resists(d)) sound.crush(d.sfx, false, d.time);
+    if (!resists(d)) sound.crush(d.sfx, false, crushTime(P, d.time));
   }
 
   // ---- soft / liquid / metal / crumbly: squash continuously, like the real thing ----
@@ -325,8 +359,8 @@ export function startGame(stage: HTMLElement) {
     const d = o.s.def, m = d.crumble ? "crumb" : (d.mat as "soft" | "liquid" | "metal");
     o.sy = 1 - (1 - FLAT[m]) * r;
     o.xz = 1 + SPREAD[m] * Math.pow(1 - o.sy, 0.8);
-    o.g.scale.set(o.xz, o.sy, o.xz);
-    const rim = o.w * 0.5 * o.xz;
+    shape(o);
+    const rim = rimOf(o);
     if (m === "metal" || m === "crumb") {
       const want = Math.floor(r * (m === "metal" ? 4 : 6));
       while (o.dents < want) {
@@ -343,7 +377,7 @@ export function startGame(stage: HTMLElement) {
     if (r > 0.72) popEyes(o);
   }
   function finishSquash(o: Live) {
-    const d = o.s.def, rim = o.w * 0.5 * o.xz, isBig = big(o.s);
+    const d = o.s.def, rim = rimOf(o), isBig = big(o.s);
     if (d.mat === "liquid") { fx.spray(juiceOf(o.s), isBig ? 120 : 70, isBig ? 1.3 : 1.0, 0.08, { radius: rim, up: 0.9 }); puddle(o, rim * 1.25); }
     else if (d.juice) fx.spray(juiceOf(o.s), 26, 0.7, 0.08, { radius: rim, up: 0.8 });
     if (d.crumble) { // what is left of the pile falls apart into crumbs
@@ -359,9 +393,10 @@ export function startGame(stage: HTMLElement) {
   // ---- hard things and juicy shells: hold, strain, then break all at once ----
   function tension(o: Live, r: number) {
     const d = o.s.def;
-    if (d.burst) { o.sy = 1 - 0.22 * r; o.xz = 1 + 0.16 * r; } else { o.sy = 1 - 0.02 * r; o.xz = 1; }
-    o.g.scale.set(o.xz, o.sy, o.xz);
-    const jit = (d.burst ? 0.006 : 0.02) * r * r * (1 + o.hit * 0.6);
+    if (d.air) { o.sy = 1 - 0.45 * r; o.xz = 1 + 0.3 * r; }              // a ball gives way at once and flattens till it pops
+    else if (d.burst) { o.sy = 1 - 0.22 * r; o.xz = 1 + 0.16 * r; } else { o.sy = 1 - 0.02 * r; o.xz = 1; }
+    shape(o);
+    const jit = (d.burst || d.air ? 0.006 : 0.02) * r * r * (1 + o.hit * 0.6);
     o.g.position.x = rand(-jit, jit); o.g.position.z = rand(-jit, jit);
     if (d.time > 1.5) cam.shake(0.02 * r * (1 + o.hit * 0.5)); // the whole press shudders against the tough ones
     sound.strain(d.strain ?? null, Math.min(1, r * (0.7 + o.hit * 0.3)));
@@ -370,7 +405,7 @@ export function startGame(stage: HTMLElement) {
   function bounce(o: Live) {
     o.hit++; o.t = 0;
     sound.strain(null); sound.contact(); sound.lever(false);
-    o.g.scale.set(1, 1, 1); o.g.position.set(0, 0, 0); o.sy = 1; o.xz = 1;
+    o.g.position.set(0, 0, 0); o.sy = 1; o.xz = 1; shape(o);
     o.smug = 1.6;
     vibrate(60);
     holding = false; contact = false;
@@ -384,8 +419,10 @@ export function startGame(stage: HTMLElement) {
     sound.strain(null);
     o.g.position.set(0, 0, 0);
     popEyes(o);
-    fx.shatter(o.g, o.w, o.h * o.sy, { big: isBig, powder: d.powder });
+    fx.shatter(o.g, o.w, o.h * o.sy, { big: isBig, powder: d.powder, count: d.air ? 16 : undefined }); // a popped ball: a few torn pieces of skin
     o.g.visible = false;
+    if (d.air) fx.ring(o.row ? rimOf(o) * 1.2 : o.w * 0.9);
+    if (d.confetti) fx.spray([0xff3d7f, 0xffd23f, 0x2fd17a, 0x2f9bff, 0xb06bff], 150, 1.6, o.h * 0.5, { up: 1.8, size: 0.55 });
     if (d.burst) { // like a watermelon in a press: a fountain of juice, mist, and a wide splat
       fx.spray(jc, Math.round(clamp(60 + 160 * o.w, 80, 250)), 1.5, o.h * 0.4, { up: 1.7, radius: o.w * 0.4 });
       fx.spray(jc, 80, 2.2, o.h * 0.5, { up: 1.2, size: 0.45 });
@@ -403,18 +440,31 @@ export function startGame(stage: HTMLElement) {
   function done(o: Live) {
     const s = o.s;
     phase = "broken"; phaseT = 0;
-    let gain = 0, jackpot = false;
-    if (s.kind === "crate") { const c = crateGold(P); gain = c.gold; jackpot = c.jackpot; }
-    else gain = reward(P, s);
+    let gain = 0;
+    gain = reward(P, s);
     gain *= goldMul(adState); // golden press
-    const showy = big(s) || jackpot;
+    fx.glow(false);
+    const sur = s.surprise, rich = sur === "coins" || s.kind === "chest";
+    const showy = big(s) || rich;
     sound.coins(showy);
     if (!resists(s.def)) vibrate(20);
     const at = screenOf(0, 0.35);
-    payGold(gain, at.x, at.y, showy ? 14 : 6);
+    if (sur || s.kind === "chest") { // the surprise comes out: light, a chime, and what was inside
+      sound.fx("surprise-reveal");
+      juice.flash(at.x, at.y, 0.7); juice.rays(at.x, at.y);
+      vibrate([30, 30, 60]);
+    }
+    if (rich) { // a fountain of real coins out of the item, then they fly to the counter
+      fx.coinFountain(s.kind === "chest" ? 85 : 45, 0.3, s.kind === "chest" ? 1.35 : 1.05);
+      sound.fountain();
+      if (s.kind === "chest") juice.confetti(at.x, at.y, 40);
+    }
+    payGold(gain, at.x, at.y, rich ? 22 : showy ? 14 : 6);
     setTimeout(() => hud.popup("+" + short(gain), at.x, at.y - 46, showy), 60);
-    if (jackpot) hud.toast(t("jackpot"), true);
-    if (s.kind === "crate" && !reviewMode) { crateGain = gain; adui.offerCrate(at.x, at.y + 40); }
+    if (sur === "chest") { // a chest drops onto the plate next
+      stampSide = -stampSide;
+      setTimeout(() => juice.stamp(t("treasure"), at.x + stampSide * innerWidth * 0.2, at.y - innerHeight * 0.16, 0xffb300), 250);
+    }
     if (!reviewMode) {
       const res = recordBreak(P, s);
       // every crush of an item fills its next star
@@ -423,6 +473,17 @@ export function startGame(stage: HTMLElement) {
         if (res.star > 1) setTimeout(() => hud.popup("★", at.x, at.y - 96, true), 200);
       }
       if (res.arrived) hud.bumpNext(); // a new item has just arrived: it is next on the plate
+      if (res.jumped) setTimeout(() => juice.star(at.x, at.y, hud.nextTarget(), () => hud.bumpNext()), 150); // the Next bar jumps
+      // every crush goes into the lever; a full lever starts a fever
+      idle = 0; drainT = 0;
+      hud.fever(feverLevel(P), inFever(P)); hud.bumpLever();
+      if (res.feverStart) {
+        sound.fx("fever-start", 0.8);
+        stampSide = -stampSide;
+        setTimeout(() => juice.stamp(t("fever"), innerWidth / 2, innerHeight * 0.3, 0xff3d7f), 350);
+        juice.confetti(innerWidth / 2, innerHeight * 0.34, 50);
+      }
+      if (res.feverEnd) sound.fx("fever-end", 0.6);
       // zone finished: a bonus waits in the result card (it opens once the mess is cleared away)
       if (res.cleared) { P.bonus = clearBonus(nextPrice(P)); juice.confetti(innerWidth / 2, innerHeight * 0.34, 60); }
       // a newly found item: its picture flies into the collection book
@@ -435,6 +496,7 @@ export function startGame(stage: HTMLElement) {
     holding = false; // the next item needs a new lever pull
     old = cur;
     cur = spawn(next(old.s.def.id), 3.4);
+    if (cur.s.kind === "chest") cur.slot.position.set(0, 5.5, 0); // it will fall from above (see the swap)
     show(cur);
     cam.home();
     openClearCard();
@@ -447,10 +509,11 @@ export function startGame(stage: HTMLElement) {
   show(cur);
   hud.applyLang(P);
   adui.applyLang();
+  hud.fever(reviewMode ? 0 : feverLevel(P), !reviewMode && inFever(P));
+  setParts(pressParts(P.spd, P.inc), false); // the press shows every part its levels have earned
   sound.preload();
   warmZone();
   if (reviewMode) adui.hideAds(); // art review pages never offer ads
-  if (arrived > 0) setTimeout(() => { hud.toast("×" + arrived + " " + t("cratesArrived"), true); adui.offerGolden(); }, 600);
   if (P.bonus > 0) setTimeout(openClearCard, 900); // a bonus left unclaimed last time
   save();
 
@@ -459,14 +522,12 @@ export function startGame(stage: HTMLElement) {
   onVisibilityChange((visible) => {
     running = visible;
     if (visible) {
-      const add = reviewMode ? 0 : collectAway(P, Date.now());
-      if (add > 0) { hud.toast("×" + add + " " + t("cratesArrived"), true); adui.offerGolden(); }
       last = performance.now();
       if (!paused) sound.resume(); // an ad may still be playing
       cancelAnimationFrame(rafId); rafId = requestAnimationFrame(frame); // never two loops
     } else { save(); sound.suspend(); }
   });
-  setInterval(() => { if (running) save(); }, 20000); // keeps lastSeen fresh for delivery boxes
+  setInterval(() => { if (running) save(); }, 20000);
 
   function frame(now: number) {
     if (!running) return;
@@ -475,7 +536,10 @@ export function startGame(stage: HTMLElement) {
     const rdt = Math.min(0.05, (now - last) / 1000); last = now;
     // pc: how fast the machine works around the crush (Speed upgrade, golden press). The crush itself is never rushed.
     if (!adui.resultOpen()) tickGolden(adState, rdt); // the golden minute only runs while the player can play
-    const boost = speedMul(adState), pressSpeed = speed(P) * boost, pc = pace(P) * boost;
+    const boost = speedMul(adState) * feverMachine(P), pressSpeed = speed(P) * boost, pc = pace(P) * boost;
+    if (inFever(P)) { hitstop = Math.min(hitstop, 0.03); slowmo = Math.min(slowmo, 0.04); } // fever: no lingering, the next one is waiting
+    // fever: the head only lifts a hand's width above the next item instead of all the way up, so each slam is instant
+    const liftTo = inFever(P) ? Math.min(REST, cur.h + 0.6) : REST;
     adui.golden(adState.golden); setGolden(adState.golden > 0);
     let dt = rdt;
     if (hitstop > 0) { hitstop -= rdt; dt = rdt * 0.04; }
@@ -491,9 +555,9 @@ export function startGame(stage: HTMLElement) {
           if (headY <= o.h + 1e-4) onContact(o);
         } else {
           const d = o.s.def;
-          o.t = Math.min(1, o.t + dt / d.time);
-          const hits = d.hits ?? 1;
-          cam.track(Math.min(1, (o.hit + o.t) / hits), o.h * o.sy, o.w * o.xz);
+          o.t = Math.min(1, o.t + dt / crushTime(P, d.time)); // fever: everything gives way at once
+          const hits = inFever(P) ? 1 : d.hits ?? 1;
+          cam.track(Math.min(1, (o.hit + o.t) / hits), o.h * o.sy, rimOf(o) * 2);
           if (resists(d)) {
             tension(o, o.t);
             if (o.t >= 1) { if (o.hit + 1 < hits) bounce(o); else doBreak(o); }
@@ -501,20 +565,27 @@ export function startGame(stage: HTMLElement) {
           if (o.g.visible) headY = o.h * o.sy; // the head rides the top of whatever is left
           hud.meter(Math.min(1, (o.hit + o.t) / hits));
         }
-      } else headY = Math.min(REST, headY + (2.2 + pressSpeed) * dt);
+      } else headY = headY > liftTo ? Math.max(liftTo, headY - (2.2 + pressSpeed) * dt) : Math.min(liftTo, headY + (2.2 + pressSpeed) * dt);
     } else if (phase === "broken") {
       phaseT += dt;
       const top = o.g.visible ? o.h * o.sy : 0;
       if (phaseT < (o.g.visible ? 0.35 : 0.5)) headY = Math.max(top, headY - 9 * dt); // follow through, then lift
-      else headY = Math.min(REST, headY + 6 * pc * dt);
+      else headY = Math.min(liftTo, headY + 6 * pc * dt);
       if (phaseT > clearSeconds(pc, big(o.s))) startSwap();
     } else {
       phaseT += dt;
-      headY = Math.min(REST, headY + 6 * pc * dt);
+      headY = Math.min(Math.max(liftTo, old ? old.h * old.sy + 0.1 : 0), headY + 6 * pc * dt); // never down onto what is being swept off
       const tt = clamp(phaseT / swapSeconds(pc), 0, 1);
       old!.slot.position.x = -3.8 * tt * tt;                 // what is left gets swept off
-      cur.slot.position.x = 3.4 * (1 - tt) * (1 - tt);       // the next one hops in: one arc, then a small bounce
-      cur.slot.position.y = tt < 0.72 ? 0.42 * Math.sin((tt / 0.72) * Math.PI) : 0.1 * Math.sin(((tt - 0.72) / 0.28) * Math.PI);
+      const drop = cur.s.kind === "chest";
+      if (drop) { // a treasure chest falls from the sky once the plate is clear
+        const f = clamp((tt - 0.4) / 0.6, 0, 1);
+        cur.slot.position.set(0, 5.5 * (1 - f * f), 0);
+      } else {
+        cur.slot.position.x = 3.4 * (1 - tt) * (1 - tt);       // the next one hops in: one arc, then a small bounce
+        cur.slot.position.y = tt < 0.72 ? 0.42 * Math.sin((tt / 0.72) * Math.PI) : 0.1 * Math.sin(((tt - 0.72) / 0.28) * Math.PI);
+      }
+      if (tt >= 1 && drop) { cam.kick(0.5); fx.ring(cur.w * 0.8); sound.contact(); vibrate(40); }
       if (tt >= 1) {
         disposeSlot(old!); old = null; phase = "ready"; contact = false;
         cur.slot.position.set(0, 0, 0); cur.wob = 0;
@@ -536,10 +607,29 @@ export function startGame(stage: HTMLElement) {
     if (old) for (const e of old.eyes) e.tick(rdt, "idle", 0, old.xz, old.sy);
 
     for (const it of old ? [cur, old] : [cur]) {
-      if (it.puddle) it.puddle.scale.setScalar(it.puddle.scale.x + (it.puddleR - it.puddle.scale.x) * (1 - Math.exp(-dt * 6)));
+      if (it.puddle) { // grows toward puddleR (kept in scale.z, which a flat disc ignores), never past the plate (2.9 x 1.9)
+        const r = it.puddle.scale.z + (it.puddleR - it.puddle.scale.z) * (1 - Math.exp(-dt * 6));
+        it.puddle.scale.set(Math.min(r, 1.42), Math.min(r, 0.93), r);
+      }
     }
 
+    fx.glowAt(cur.slot.position.x, cur.slot.position.y);
+    tickShine(rdt);
+    if (rev > 0) { // Speed upgrade: the head gives one quick pump down and back
+      rev = Math.max(0, rev - rdt / 0.4);
+      if (phase === "ready" && !holding) headY = Math.min(headY, liftTo - 0.55 * Math.sin(Math.PI * (1 - rev)));
+    }
+    // fever gauge: left alone for a while, the lever slowly empties (a running fever never does)
+    if (!reviewMode && phase === "ready" && !holding && !paused && !adui.resultOpen()) {
+      idle += rdt;
+      if (idle > FEVER_IDLE && P.fever > 0 && !inFever(P) && (drainT += rdt) >= FEVER_DRAIN_EVERY) {
+        drainT = 0; drainFever(P); hud.fever(feverLevel(P), false);
+      }
+    } else { idle = 0; drainT = 0; }
+    if (inFever(P) && !reviewMode) for (rainT += rdt; rainT > 0.16; rainT -= 0.16) juice.rain();
+
     press.place(headY);
+    tickParts(rdt, headY, holding && contact && phase === "ready");
     fx.update(dt);
     sound.machine(Math.abs(headY - prevHead) > 1e-4, holding && contact && phase === "ready");
 
@@ -560,13 +650,14 @@ export function startGame(stage: HTMLElement) {
   addEventListener("resize", resize);
   resize();
   if (!reviewMode) hud.startTutorial(P);
+  installDebugKeys(P, SAVE_KEY, !reviewMode); // N / G / A / M / R test shortcuts (also in the shipped build for now, see debugkeys.ts)
 
   if (params.has("sheet")) { // art review: every item as a large icon
     const only = params.get("sheet"); // ?sheet=7 shows just zone 7, larger
     const bigIcons = createIconBaker(renderer, scene.environment, only ? 320 : 220);
     const wrap = document.createElement("div");
     wrap.style.cssText = "position:fixed;inset:0;z-index:99;overflow:auto;background:#d9d6cf;display:grid;grid-template-columns:repeat(" + (only ? 4 : 5) + ",1fr);gap:4px;padding:8px";
-    for (const def of only ? ITEMS.filter((o) => String(o.zone) === only) : [...ITEMS, ...DAILY, CRATE]) {
+    for (const def of only ? ITEMS.filter((o) => String(o.zone) === only) : [...ITEMS, ...DAILY, CHEST]) {
       const cell = document.createElement("div");
       cell.style.cssText = "background:#ece9e2;border-radius:8px;text-align:center;font:11px sans-serif;color:#333";
       const img = document.createElement("img"); img.style.width = "100%"; img.src = bigIcons.bake(def, 0);
@@ -581,8 +672,35 @@ export function startGame(stage: HTMLElement) {
   if (import.meta.env.DEV) { // memory audit hook (tools/memtest), development server only: counts that must stay level
     (window as any).__memGame = () => ({
       textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, programs: renderer.info.programs?.length ?? 0,
-      sceneChildren: scene.children.length, ...cacheSizes(), audioBuffers: sound.bufferCount(),
+      sceneChildren: scene.children.length, ...cacheSizes(), audioBuffers: sound.bufferCount(), phase,
       zone: P.cycle * ZONES + P.zone, crushes: Object.values(P.counts).reduce((a, b) => a + b, 0),
     });
+    // quality sweep hook (tools/qa/measure.mjs): how the item on the plate sits, and whether its eyes can be seen
+    (window as any).__itemInfo = () => {
+      cur.slot.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(cur.g, true), ray = new THREE.Raycaster(), p = new THREE.Vector3(), dir = new THREE.Vector3();
+      let meshes = 0, tris = 0;
+      cur.g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; meshes++; const g = m.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; });
+      const eyes = cur.slot.children.filter((c) => c !== cur.g && c !== cur.puddle).map((e) => {
+        e.getWorldPosition(p);
+        const r = e.getWorldScale(new THREE.Vector3()).x, dist = p.distanceTo(camera.position);
+        ray.set(camera.position, dir.copy(p).sub(camera.position).normalize());
+        const hit = ray.intersectObject(cur.g, true)[0];
+        const sp = p.clone().project(camera);
+        // which way the eye faces, against the surface under it and against the camera (degrees)
+        const face = new THREE.Vector3(0, 0, 1).applyQuaternion(e.getWorldQuaternion(new THREE.Quaternion())).normalize();
+        ray.set(p.clone().addScaledVector(face, r * 3), face.clone().negate());
+        const under = ray.intersectObject(cur.g, true)[0];
+        const sn = under?.face ? under.face.normal.clone().transformDirection(under.object.matrixWorld) : null;
+        const tilt = sn ? Math.round((Math.acos(Math.min(1, Math.abs(sn.dot(face)))) * 180) / Math.PI) : null;
+        const view = Math.round((Math.acos(Math.min(1, face.dot(camera.position.clone().sub(p).normalize()))) * 180) / Math.PI);
+        return { x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3), r: +r.toFixed(3), tilt, view,
+          hidden: !!hit && hit.distance < dist - r * 1.2,                      // something of the item is in front of the eye
+          gap: hit ? +(hit.distance - dist).toFixed(3) : null,                  // > r: the eye floats in front of nothing
+          onScreen: Math.abs(sp.x) < 1 && Math.abs(sp.y) < 1 };
+      });
+      const f = (n: number) => +n.toFixed(3);
+      return { id: cur.s.def.id, min: [f(b.min.x), f(b.min.y), f(b.min.z)], max: [f(b.max.x), f(b.max.y), f(b.max.z)], meshes, tris: Math.round(tris), eyes };
+    };
   }
 }

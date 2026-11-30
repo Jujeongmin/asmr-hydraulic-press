@@ -137,7 +137,7 @@ export const bath: Record<string, Builder> = {
     const bar = sub(g, 0, 0.292, 0.1); bar.rotation.x = 0.9;
     add(bar, superGeo(0.47, 0.15, 0.31, 0.5, 0.42), soapMat("bathSoapBar", 512, 336,
       { base: "#ff5f9f", lo: "#b8246c", hi: "#ffb0d0", veins: ["#ff8cbc", "#ffc4dc"], word: "SOAP", wordY: 0.66, font: 96, seed: 3 }));
-    eyesAt(bar, 0.075, [[-0.11, 0.15, -0.085, 0, 0.62, 0.78], [0.11, 0.15, -0.085, 0, 0.62, 0.78]]);
+    eyesAt(bar, 0.075, [[-0.11, 0.15, -0.085, 0, 1, 0], [0.11, 0.15, -0.085, 0, 1, 0]]);
     suds(bar, [[-0.36, 0.17, -0.2, 0.07], [-0.42, 0.14, -0.09, 0.05], [-0.27, 0.17, -0.25, 0.045], [-0.33, 0.2, -0.13, -0.04]]); // foam sliding down the face
     suds(g, [ // the heap behind it, and stray foam around the foot
       [-0.25, 0.17, -0.22, 0.17], [0.06, 0.19, -0.27, 0.19], [0.32, 0.15, -0.2, 0.15], [-0.08, 0.36, -0.24, 0.13], [0.2, 0.33, -0.26, 0.12],

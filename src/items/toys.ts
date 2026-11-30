@@ -1,20 +1,13 @@
 // Zone 3: Keycaps & Toys. Plastic that creaks, then snaps and scatters.
 import {
   THREE, M, Phys, V3, add, S, C, B, RB, lathe, sub, mat, gloss, gold, silver, taper, pointInShape, keycap,
-  RoundedBoxGeometry, woodTex, labelTex, canvasTex, type Builder,
+  RoundedBoxGeometry, woodTex, labelTex, canvasTex, eyesAt, type Builder,
 } from "./kit";
 
 export const toys: Record<string, Builder> = {
-  // One big keycap on a clear display wedge so the legend on top faces the viewer.
+  // One big keycap standing on the plate; the legend is printed on its top and front faces.
   keycap(g) {
-    const tri = new THREE.Shape(); tri.moveTo(-0.5, 0); tri.lineTo(0.5, 0); tri.lineTo(0.5, 0.62); tri.lineTo(-0.5, 0.06); tri.closePath();
-    const wedge = new THREE.ExtrudeGeometry(tri, { depth: 0.95, bevelEnabled: false });
-    wedge.rotateY(Math.PI / 2); wedge.translate(-0.475, 0, 0); // high at the back, low at the front
-    add(g, wedge, M("acrylic", { color: 0xeaf6ff, roughness: 0.05, transparent: true, opacity: 0.32, depthWrite: false, clearcoat: 1 }, Phys));
-    const tilt = Math.atan2(0.56, 1.0);
-    const s = sub(g, 0, 0.34, 0); s.rotation.x = tilt;
-    keycap(s, 0, 0, 0, 0.92, 0xb39cff, "A");
-    const lip = RB(g, 0.9, 0.07, 0.05, 0.02, gloss("acrylicLip", 0xdfefff, 0.1), 0, 0.105, 0.44, 2); lip.rotation.x = tilt;
+    keycap(g, 0, 0, 0, 0.92, 0xb39cff, "A");
   },
   crayons(g) {
     RB(g, 0.74, 0.46, 0.26, 0.03, M("crayonBox", { map: labelTex("crayLbl", "CRAYONS", "#2fae55", "#ffffff", "#ffd23f"), roughness: 0.6 }), 0, 0.23, 0, 2);
@@ -30,7 +23,7 @@ export const toys: Record<string, Builder> = {
     const heart = new THREE.Shape();
     heart.moveTo(0, -0.42); heart.bezierCurveTo(-0.5, -0.05, -0.5, 0.35, -0.22, 0.4); heart.bezierCurveTo(-0.08, 0.42, 0, 0.32, 0, 0.25);
     heart.bezierCurveTo(0, 0.32, 0.08, 0.42, 0.22, 0.4); heart.bezierCurveTo(0.5, 0.35, 0.5, -0.05, 0, -0.42);
-    const tiltGrp = sub(g, 0, 0.08, 0); tiltGrp.rotation.x = 0.5; tiltGrp.position.y = 0.26; // propped up so the bubbles face the viewer
+    const tiltGrp = sub(g, 0, 0.155, 0); tiltGrp.rotation.x = 0.35; // tip on the plate, lobes up on the fold-out tab, so the bubbles face the viewer
     const base = add(tiltGrp, new THREE.ExtrudeGeometry(heart, { depth: 0.08, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 3 }), gloss("popBase", 0xffffff, 0.4, { clearcoat: 0.5 }), 0, 0.03, 0);
     base.rotation.x = -Math.PI / 2;
     const cols = [0xff5c8a, 0xffb02e, 0xffe14d, 0x5ad66f, 0x4fa8ff, 0xb06cff];
@@ -39,7 +32,8 @@ export const toys: Record<string, Builder> = {
       if (!pointInShape(heart, x, -z)) continue;
       add(tiltGrp, new THREE.SphereGeometry(0.05, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), gloss("pop" + cols[r % 6], cols[r % 6], 0.35, { clearcoat: 0.6 }), x, 0.14, z);
     }
-    RB(g, 0.5, 0.2, 0.2, 0.04, M("board", { map: woodTex(), roughness: 0.7 }), 0, 0.1, -0.22, 2);
+    RB(g, 0.3, 0.26, 0.04, 0.02, gloss("popBase", 0xffffff, 0.4, { clearcoat: 0.5 }), 0, 0.13, -0.33, 2); // fold-out stand tab, part of the toy
+    eyesAt(tiltGrp, 0.08, [[-0.12, 0.215, 0.0, 0, 0.6, 0.8], [0.12, 0.215, 0.0, 0, 0.6, 0.8]]); // on top of the bubble rows, turned up toward the viewer
   },
   // 3x3 puzzle cube built from 27 rounded cubies with glossy stickers.
   cube(g) {
@@ -76,7 +70,7 @@ export const toys: Record<string, Builder> = {
     g.rotation.y = 0.35;
   },
   gamepad(g) {
-    const p = sub(g, 0, 0.1, 0); p.rotation.x = 0.55; p.position.y = 0.2; p.scale.setScalar(1.3); // propped up so the buttons face the viewer
+    const p = sub(g, 0, 0.102, 0); p.rotation.x = 0.45; p.scale.setScalar(1.3); // resting on its grips, back raised, buttons towards the viewer
     const body = gloss("padBody", 0x7b5cff, 0.4, { clearcoat: 0.5 });
     RB(p, 0.78, 0.2, 0.42, 0.09, body, 0, 0.13, 0, 4);
     for (const s of [-1, 1]) S(p, 0.2, body, s * 0.36, 0.12, 0.1, 1, 0.55, 1.2).rotation.y = s * 0.3;
@@ -84,12 +78,15 @@ export const toys: Record<string, Builder> = {
     const dark = mat("padDark", 0x1e1e24, 0.4);
     RB(p, 0.17, 0.04, 0.055, 0.015, dark, -0.26, 0.24, 0, 2); RB(p, 0.055, 0.04, 0.17, 0.015, dark, -0.26, 0.24, 0, 2);
     for (const x of [-0.1, 0.1]) { C(p, 0.05, 0.06, 0.05, dark, x, 0.26, 0.1, 16); C(p, 0.06, 0.06, 0.02, dark, x, 0.29, 0.1, 16); }
-    RB(g, 0.5, 0.16, 0.2, 0.04, M("board", { map: woodTex(), roughness: 0.7 }), 0, 0.08, -0.26, 2);
   },
   // Wobbly tower of pastel keycaps spelling HELLO!
   keytower(g) {
     const cols = [0xffb8d4, 0xa8e4ff, 0xffe98a, 0xbdf0a0, 0xd6c6ff, 0xffc79a];
-    ["H", "E", "L", "L", "O", "!"].forEach((ch, i) => keycap(g, (i % 2) * 0.05 - 0.025, i * 0.205, 0, 0.42, cols[i], ch, Math.sin(i * 2.1) * 0.25));
+    ["H", "E", "L", "L", "O", "!"].forEach((ch, i) => {
+      const k = keycap(g, (i % 2) * 0.05 - 0.025, i * 0.205, 0, 0.42, cols[i], ch, Math.sin(i * 2.1) * 0.25);
+      // eyes on the top cap's front face, either side of the "!", so HELLO stays readable (cap's own frame: follows its turn)
+      if (i === 5) eyesAt(k, 0.045, [[-0.075, 0.12, 0.145, 0, 0.2, 0.98], [0.075, 0.12, 0.145, 0, 0.2, 0.98]]);
+    });
   },
   clock(g) {
     const red = gloss("clockRed", 0xd32f2f, 0.25, { metalness: 0.5 });
@@ -119,7 +116,7 @@ export const toys: Record<string, Builder> = {
   },
   // Pastel mechanical keyboard, propped up so the keys face the viewer.
   keyboard(g) {
-    const k = sub(g, 0, 0.3, 0); k.rotation.x = 0.6;
+    const k = sub(g, 0, 0.085, 0); k.rotation.x = 0.3; // front edge on the plate, back raised on its flip-out feet
     RB(k, 1.34, 0.14, 0.58, 0.05, gloss("kbCase", 0xf4f1ec, 0.4, { clearcoat: 0.3 }), 0, 0.07, 0, 3);
     const cols = [0xffb8d4, 0xa8e4ff, 0xffe98a, 0xd6c6ff];
     for (let r = 0; r < 4; r++) for (let c = 0; c < 11; c++) {
@@ -127,7 +124,7 @@ export const toys: Record<string, Builder> = {
       add(k, taper(new RoundedBoxGeometry(0.095, 0.08, 0.095, 2, 0.02), 0.8), M("capBody" + accent, { color: accent, roughness: 0.42, clearcoat: 0.35 }, Phys), -0.55 + c * 0.11, 0.18, -0.2 + r * 0.115);
     }
     add(k, taper(new RoundedBoxGeometry(0.55, 0.08, 0.095, 2, 0.02), 0.9), M("capBody" + 0xffffff, { color: 0xffffff, roughness: 0.42, clearcoat: 0.35 }, Phys), 0, 0.18, 0.26);
-    add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0, 0.5, -0.2), V3(0, 0.3, -0.45), V3(0.25, 0.03, -0.5)]), 12, 0.02, 8), mat("cable", 0x333333, 0.6));
-    RB(g, 0.9, 0.24, 0.16, 0.04, M("board", { map: woodTex(), roughness: 0.7 }), 0, 0.12, -0.2, 2);
+    add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0, 0.22, -0.27), V3(0, 0.12, -0.42), V3(0.25, 0.03, -0.5)]), 12, 0.02, 8), mat("cable", 0x333333, 0.6));
+    for (const s of [-1, 1]) RB(g, 0.12, 0.16, 0.05, 0.02, gloss("kbCase", 0xf4f1ec, 0.4, { clearcoat: 0.3 }), s * 0.5, 0.08, -0.22, 2); // flip-out feet
   },
 };

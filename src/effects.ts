@@ -16,16 +16,15 @@ export function createEffects(scene: THREE.Scene) {
   const shards: THREE.Mesh[] = [];
 
   function shatter(group: THREE.Object3D, w: number, h: number, o: ShatterOpts = {}) {
-    const mats: THREE.Material[] = [];
-    group.traverse((obj) => {
-      const mesh = obj as THREE.Mesh;
-      if (!mesh.isMesh || !mesh.material) return;
-      if (Array.isArray(mesh.material)) mats.push(...mesh.material); else mats.push(mesh.material);
-    });
-    if (!mats.length) return;
+    // Each shard takes the material of a part picked in proportion to that part's size, so a red tee next to a
+    // white golf ball, or the neck stripe of a bowling pin, gives a few red shards instead of half of them.
+    const parts = surfaceShares(group);
+    if (!parts.length) return;
+    const total = parts.reduce((a, q) => a + q.w, 0);
+    const pick = () => { let x = Math.random() * total; for (const q of parts) { x -= q.w; if (x <= 0) return q.m; } return parts[parts.length - 1].m; };
     const n = o.count ?? (o.powder ? 110 : o.crumbs ? 50 : o.big ? 46 : 28);
     for (let i = 0; i < n && shards.length < 260; i++) { // every shard is a draw call: keep a ceiling
-      const m = new THREE.Mesh(SHARED.shard, mats[i % mats.length]);
+      const m = new THREE.Mesh(SHARED.shard, pick());
       const s = rand(0.05, 0.16) * Math.max(0.6, w) * (o.powder ? 0.3 : o.crumbs ? 0.55 : 1);
       m.scale.set(s, s * (o.crumbs ? rand(0.1, 0.28) : rand(0.4, 1.2)), s * rand(0.5, 1)); m.castShadow = !o.powder;
       const a = rand(0, Math.PI * 2), r = rand(0, w * (o.crumbs ? 0.55 : 0.4));
@@ -149,7 +148,151 @@ export function createEffects(scene: THREE.Scene) {
     if (ringT >= 1) ringMesh.visible = false;
   }
 
-  return { shatter, spray, toss, ring, update(dt: number) { updateShards(dt); updateDrops(dt); updateLoose(dt); updateRing(dt); } };
+  // ---- surprise glow: light leaking out round an item that carries a surprise, sparkles rising off it ----
+  // Made once for the session (one sprite, one Points cloud, two small canvas textures); nothing per item.
+  const dotTex = (draw: (c: CanvasRenderingContext2D, s: number) => void, s = 64) => {
+    const cv = document.createElement("canvas"); cv.width = cv.height = s; draw(cv.getContext("2d")!, s);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+  };
+  const haloTex = dotTex((c, s) => {
+    const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    g.addColorStop(0, "rgba(255,250,225,1)"); g.addColorStop(0.3, "rgba(255,214,90,0.95)"); g.addColorStop(0.62, "rgba(255,180,40,0.45)"); g.addColorStop(1, "rgba(255,170,30,0)");
+    c.fillStyle = g; c.fillRect(0, 0, s, s);
+  }, 128);
+  const sparkTex = dotTex((c, s) => { // a four-pointed twinkle
+    const m = s / 2, g = c.createRadialGradient(m, m, 0, m, m, m * 0.5);
+    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    c.fillStyle = g; c.fillRect(0, 0, s, s);
+    c.fillStyle = "#fff"; c.beginPath();
+    c.moveTo(m, 0); c.quadraticCurveTo(m, m, s, m); c.quadraticCurveTo(m, m, m, s); c.quadraticCurveTo(m, m, 0, m); c.quadraticCurveTo(m, m, m, 0); c.fill();
+  });
+  const haloMat = new THREE.SpriteMaterial({ map: haloTex, color: 0xffd45a, // normal blending: on a bright studio sky additive light just turns white
+    transparent: true, depthWrite: false, opacity: 0, fog: false });
+  const halo = new THREE.Sprite(haloMat); halo.visible = false; scene.add(halo);
+  const SPARKS = 60;
+  const sparkPos = new Float32Array(SPARKS * 3), sparkCol = new Float32Array(SPARKS * 3);
+  const sparkGeo = new THREE.BufferGeometry();
+  sparkGeo.setAttribute("position", new THREE.BufferAttribute(sparkPos, 3).setUsage(THREE.DynamicDrawUsage));
+  sparkGeo.setAttribute("color", new THREE.BufferAttribute(sparkCol, 3).setUsage(THREE.DynamicDrawUsage));
+  const sparkMat = new THREE.PointsMaterial({ map: sparkTex, size: 0.2, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false });
+  const sparks = new THREE.Points(sparkGeo, sparkMat); sparks.frustumCulled = false; sparks.visible = false; scene.add(sparks);
+  const sp = Array.from({ length: SPARKS }, () => ({ a: 0, r: 0, y: 0, v: 0, life: 0, max: 1 }));
+  const aura = { on: false, k: 0, w: 1, h: 1, x: 0, y: 0, t: 0, tint: new THREE.Color(0xffd45a) };
+  /** Light up (or put out) the glow round the item: w, h its size; tint the colour of the light. */
+  function glow(on: boolean, w = aura.w, h = aura.h, tint = 0xffd45a) {
+    aura.on = on; aura.w = w; aura.h = h; aura.tint.setHex(tint); haloMat.color.setHex(tint);
+  }
+  /** Where the item stands right now (it hops in from the side). */
+  function glowAt(x: number, y: number) { aura.x = x; aura.y = y; }
+  function updateGlow(dt: number) {
+    aura.k += ((aura.on ? 1 : 0) - aura.k) * (1 - Math.exp(-dt * (aura.on ? 5 : 9)));
+    aura.t += dt;
+    const live = aura.k > 0.01;
+    halo.visible = sparks.visible = live;
+    if (!live) return;
+    const size = Math.max(aura.w, aura.h) * 2.9 * (1 + 0.09 * Math.sin(aura.t * 5.5));
+    halo.scale.set(size, size, 1);
+    halo.position.set(aura.x, aura.y + aura.h * 0.5, -0.35);
+    haloMat.opacity = aura.k * (0.95 + 0.05 * Math.sin(aura.t * 7.3));
+    for (let i = 0; i < SPARKS; i++) {
+      const s = sp[i];
+      s.life -= dt;
+      if (s.life <= 0 && aura.on) { // a new twinkle somewhere round the item, rising
+        s.a = rand(0, Math.PI * 2); s.r = aura.w * rand(0.35, 0.7); s.y = rand(0, aura.h * 0.9);
+        s.v = rand(0.35, 0.9); s.max = s.life = rand(0.6, 1.3);
+      }
+      const k = s.life > 0 ? Math.sin((s.life / s.max) * Math.PI) * aura.k : 0;
+      s.y += s.v * dt;
+      sparkPos.set([aura.x + Math.cos(s.a) * s.r, aura.y + s.y, Math.sin(s.a) * s.r * 0.6 + 0.15], i * 3);
+      sparkCol.set([aura.tint.r * k, aura.tint.g * k, aura.tint.b * k], i * 3);
+    }
+    sparkGeo.attributes.position.needsUpdate = true; sparkGeo.attributes.color.needsUpdate = true;
+  }
+
+  // ---- coin fountain: real 3D coins shoot up out of a surprise and rain down on the plate (one draw call) ----
+  const COINS = 90;
+  const coinMat = new THREE.MeshStandardMaterial({ color: 0xffc93c, metalness: 0.75, roughness: 0.25, emissive: 0x5a3a00, emissiveIntensity: 0.7 });
+  const coinGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.016, 18);
+  const coinMesh = new THREE.InstancedMesh(coinGeo, coinMat, COINS);
+  coinMesh.castShadow = true; coinMesh.frustumCulled = false; coinMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  scene.add(coinMesh);
+  const cp = Array.from({ length: COINS }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), r: new THREE.Euler(), w: new THREE.Vector3(), life: 0 }));
+  let coinHead = 0, coinsLive = true;
+  /** n coins burst up from height y like a fountain (power > 1 throws them higher). */
+  function coinFountain(n: number, y: number, power = 1) {
+    for (let i = 0; i < n; i++) {
+      const c = cp[coinHead]; coinHead = (coinHead + 1) % COINS;
+      const a = rand(0, Math.PI * 2), out = rand(0.5, 2.1) * power;
+      c.p.set(Math.cos(a) * 0.12, y, Math.sin(a) * 0.12);
+      c.v.set(Math.cos(a) * out, rand(4.2, 7) * Math.sqrt(power), Math.sin(a) * out * 0.7 + 0.5);
+      c.r.set(rand(0, 6), rand(0, 6), rand(0, 6)); c.w.set(rand(-16, 16), rand(-6, 6), rand(-16, 16));
+      c.life = rand(1.8, 2.6);
+    }
+    coinsLive = true;
+  }
+  function updateCoins(dt: number) {
+    if (!coinsLive) return;
+    let any = false;
+    for (let i = 0; i < COINS; i++) {
+      const c = cp[i];
+      if (c.life > 0) {
+        any = true; c.life -= dt;
+        c.v.y -= 14 * dt; c.p.addScaledVector(c.v, dt);
+        c.r.x += c.w.x * dt; c.r.y += c.w.y * dt; c.r.z += c.w.z * dt;
+        const fy = (onPlate(c.p) ? 0 : -0.8) + 0.01;
+        if (c.p.y < fy) { c.p.y = fy; c.v.y *= -0.35; c.v.x *= 0.55; c.v.z *= 0.55; c.w.multiplyScalar(0.4); if (Math.abs(c.v.y) < 0.5) c.r.x = c.r.z = 0; }
+        dummy.position.copy(c.p); dummy.rotation.copy(c.r);
+        dummy.scale.setScalar(c.life < 0.35 ? c.life / 0.35 : 1);
+      } else dummy.scale.setScalar(0);
+      dummy.updateMatrix(); coinMesh.setMatrixAt(i, dummy.matrix);
+    }
+    coinMesh.instanceMatrix.needsUpdate = true;
+    coinsLive = any;
+  }
+
+  return {
+    shatter, spray, toss, ring, glow, glowAt, coinFountain,
+    update(dt: number) { updateShards(dt); updateDrops(dt); updateLoose(dt); updateRing(dt); updateGlow(dt); updateCoins(dt); },
+  };
+}
+
+const box = new THREE.Box3(), size = new THREE.Vector3();
+/** The item's materials with how much surface each covers (the area of its parts' boxes, in world units). */
+export function surfaceShares(group: THREE.Object3D): { m: THREE.Material; w: number }[] {
+  const out = new Map<THREE.Material, number>();
+  group.updateMatrixWorld(true);
+  group.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.material || !mesh.visible) return;
+    box.setFromObject(mesh).getSize(size);
+    const a = size.x * size.y + size.y * size.z + size.z * size.x;
+    const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const m of list) out.set(m, (out.get(m) ?? 0) + a / list.length);
+  });
+  return [...out].map(([m, w]) => ({ m, w })).filter((q) => q.w > 0);
+}
+
+/** The colour a material shows: its base colour times the average colour of its painted texture, if any. */
+const avgCache = new WeakMap<THREE.Texture, THREE.Color>();
+let avgCanvas: CanvasRenderingContext2D | null = null;
+export function colourOf(m: THREE.Material): number {
+  const mt = m as THREE.MeshStandardMaterial, c = new THREE.Color(mt.color ? mt.color.getHex() : 0xffffff);
+  const map = mt.map, img = map?.image as CanvasImageSource & { width?: number; height?: number } | undefined;
+  if (map && img && img.width && img.height) {
+    let avg = avgCache.get(map);
+    if (!avg) {
+      avgCanvas ??= (() => { const cv = document.createElement("canvas"); cv.width = cv.height = 8; return cv.getContext("2d", { willReadFrequently: true }); })();
+      if (avgCanvas) {
+        avgCanvas.clearRect(0, 0, 8, 8); avgCanvas.drawImage(img, 0, 0, 8, 8);
+        const d = avgCanvas.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+        avg = n ? new THREE.Color().setRGB(r / n / 255, g / n / 255, b / n / 255, THREE.SRGBColorSpace) : new THREE.Color(1, 1, 1);
+        avgCache.set(map, avg);
+      }
+    }
+    if (avg) c.multiply(avg);
+  }
+  return c.getHex();
 }
 
 // Displace an item's own (non-shared) geometry so metal looks buckled. Call a few times for deeper dents.

@@ -1,0 +1,7364 @@
+[
+ {
+  "id": "cake",
+  "zone": -1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2389,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 254,
+  "mem": {
+   "textures": 5,
+   "geometries": 43,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "disco",
+  "zone": -1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1633,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 203,
+  "mem": {
+   "textures": 5,
+   "geometries": 21,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "goldduck",
+  "zone": -1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2384,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 210,
+  "mem": {
+   "textures": 5,
+   "geometries": 24,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "gummy",
+  "zone": -1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2388,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 281,
+  "mem": {
+   "textures": 5,
+   "geometries": 27,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "melon",
+  "zone": -1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1638,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 201,
+  "mem": {
+   "textures": 6,
+   "geometries": 22,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "pumpkin",
+  "zone": -1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1746,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 219,
+  "mem": {
+   "textures": 5,
+   "geometries": 29,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "rainbow",
+  "zone": -1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2505,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 185,
+  "mem": {
+   "textures": 5,
+   "geometries": 29,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "rockcandy",
+  "zone": -1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1643,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 210,
+  "mem": {
+   "textures": 6,
+   "geometries": 32,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "snowman",
+  "zone": -1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2128,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 198,
+  "mem": {
+   "textures": 5,
+   "geometries": 26,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "butter",
+  "zone": 0,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2623,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 487,
+  "mem": {
+   "textures": 6,
+   "geometries": 21,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "duck",
+  "zone": 0,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2252,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 375,
+  "mem": {
+   "textures": 5,
+   "geometries": 24,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "gsquishy",
+  "zone": 0,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2871,
+  "appearFrameMs": 17,
+  "breakFrameMs": 250,
+  "errors": [],
+  "failed": [],
+  "loadMs": 326,
+  "mem": {
+   "textures": 6,
+   "geometries": 24,
+   "liveTextures": 2,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "jelly",
+  "zone": 0,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2504,
+  "appearFrameMs": 17,
+  "breakFrameMs": 183,
+  "errors": [],
+  "failed": [],
+  "loadMs": 2165,
+  "mem": {
+   "textures": 5,
+   "geometries": 25,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "marshmallow",
+  "zone": 0,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2411,
+  "appearFrameMs": 50,
+  "breakFrameMs": 117,
+  "errors": [],
+  "failed": [],
+  "loadMs": 1750,
+  "mem": {
+   "textures": 8,
+   "geometries": 21,
+   "liveTextures": 4,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "mochi",
+  "zone": 0,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2816,
+  "appearFrameMs": 50,
+  "breakFrameMs": 183,
+  "errors": [],
+  "failed": [],
+  "loadMs": 1929,
+  "mem": {
+   "textures": 7,
+   "geometries": 32,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "pudding",
+  "zone": 0,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2240,
+  "appearFrameMs": 67,
+  "breakFrameMs": 117,
+  "errors": [],
+  "failed": [],
+  "loadMs": 1853,
+  "mem": {
+   "textures": 5,
+   "geometries": 31,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "slime",
+  "zone": 0,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2680,
+  "appearFrameMs": 17,
+  "breakFrameMs": 100,
+  "errors": [],
+  "failed": [],
+  "loadMs": 361,
+  "mem": {
+   "textures": 5,
+   "geometries": 31,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "squishybun",
+  "zone": 0,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2397,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 248,
+  "mem": {
+   "textures": 6,
+   "geometries": 24,
+   "liveTextures": 2,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "stressball",
+  "zone": 0,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2258,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 354,
+  "mem": {
+   "textures": 6,
+   "geometries": 29,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "brulee",
+  "zone": 1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1500,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 220,
+  "mem": {
+   "textures": 6,
+   "geometries": 43,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "candy",
+  "zone": 1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1625,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 398,
+  "mem": {
+   "textures": 6,
+   "geometries": 28,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "chips",
+  "zone": 1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2138,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 485,
+  "mem": {
+   "textures": 6,
+   "geometries": 35,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "chocegg",
+  "zone": 1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1498,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 293,
+  "mem": {
+   "textures": 6,
+   "geometries": 24,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "chocolate",
+  "zone": 1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1747,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 222,
+  "mem": {
+   "textures": 6,
+   "geometries": 43,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "cookie",
+  "zone": 1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2133,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 264,
+  "mem": {
+   "textures": 7,
+   "geometries": 32,
+   "liveTextures": 3,
+   "liveTextureMB": 1
+  }
+ },
+ {
+  "id": "dalgona",
+  "zone": 1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1368,
+  "appearFrameMs": 17,
+  "breakFrameMs": 50,
+  "errors": [],
+  "failed": [],
+  "loadMs": 310,
+  "mem": {
+   "textures": 7,
+   "geometries": 23,
+   "liveTextures": 3,
+   "liveTextureMB": 1.2
+  }
+ },
+ {
+  "id": "egg",
+  "zone": 1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1383,
+  "appearFrameMs": 17,
+  "breakFrameMs": 50,
+  "errors": [],
+  "failed": [],
+  "loadMs": 293,
+  "mem": {
+   "textures": 6,
+   "geometries": 22,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "lollipop",
+  "zone": 1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1375,
+  "appearFrameMs": 17,
+  "breakFrameMs": 33,
+  "errors": [],
+  "failed": [],
+  "loadMs": 308,
+  "mem": {
+   "textures": 6,
+   "geometries": 24,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "macaron",
+  "zone": 1,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1878,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 278,
+  "mem": {
+   "textures": 5,
+   "geometries": 34,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "gapple",
+  "zone": 2,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1758,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 205,
+  "mem": {
+   "textures": 5,
+   "geometries": 22,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "gbanana",
+  "zone": 2,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1883,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 170,
+  "mem": {
+   "textures": 5,
+   "geometries": 22,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "gcherry",
+  "zone": 2,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1510,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 178,
+  "mem": {
+   "textures": 5,
+   "geometries": 24,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "ggrape",
+  "zone": 2,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1514,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 185,
+  "mem": {
+   "textures": 5,
+   "geometries": 36,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "gmango",
+  "zone": 2,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1882,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 176,
+  "mem": {
+   "textures": 5,
+   "geometries": 21,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "gmelon",
+  "zone": 2,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2006,
+  "appearFrameMs": 17,
+  "breakFrameMs": 33,
+  "errors": [],
+  "failed": [],
+  "loadMs": 286,
+  "mem": {
+   "textures": 6,
+   "geometries": 21,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "gorange",
+  "zone": 2,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1628,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 172,
+  "mem": {
+   "textures": 5,
+   "geometries": 22,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "gpineapple",
+  "zone": 2,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1635,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 306,
+  "mem": {
+   "textures": 6,
+   "geometries": 30,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "gstrawberry",
+  "zone": 2,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1638,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 287,
+  "mem": {
+   "textures": 5,
+   "geometries": 53,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "rupert",
+  "zone": 2,
+  "ok": true,
+  "taps": 3,
+  "breakMs": 8905,
+  "appearFrameMs": 17,
+  "breakFrameMs": 200,
+  "errors": [],
+  "failed": [],
+  "loadMs": 466,
+  "mem": {
+   "textures": 5,
+   "geometries": 37,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "clock",
+  "zone": 3,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2508,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 201,
+  "mem": {
+   "textures": 6,
+   "geometries": 29,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "crayons",
+  "zone": 3,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1509,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 352,
+  "mem": {
+   "textures": 14,
+   "geometries": 36,
+   "liveTextures": 10,
+   "liveTextureMB": 5.5
+  }
+ },
+ {
+  "id": "cube",
+  "zone": 3,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1880,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 203,
+  "mem": {
+   "textures": 5,
+   "geometries": 73,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "gamepad",
+  "zone": 3,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2132,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 169,
+  "mem": {
+   "textures": 6,
+   "geometries": 33,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "globe",
+  "zone": 3,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1634,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 352,
+  "mem": {
+   "textures": 6,
+   "geometries": 44,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "keyboard",
+  "zone": 3,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2259,
+  "appearFrameMs": 17,
+  "breakFrameMs": 267,
+  "errors": [],
+  "failed": [],
+  "loadMs": 234,
+  "mem": {
+   "textures": 6,
+   "geometries": 67,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "keycap",
+  "zone": 3,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1630,
+  "appearFrameMs": 17,
+  "breakFrameMs": 50,
+  "errors": [],
+  "failed": [],
+  "loadMs": 205,
+  "mem": {
+   "textures": 6,
+   "geometries": 22,
+   "liveTextures": 2,
+   "liveTextureMB": 0.4
+  }
+ },
+ {
+  "id": "keytower",
+  "zone": 3,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1381,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 181,
+  "mem": {
+   "textures": 11,
+   "geometries": 25,
+   "liveTextures": 7,
+   "liveTextureMB": 1.2
+  }
+ },
+ {
+  "id": "popper",
+  "zone": 3,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2508,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 199,
+  "mem": {
+   "textures": 6,
+   "geometries": 54,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "toycar",
+  "zone": 3,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2636,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 198,
+  "mem": {
+   "textures": 5,
+   "geometries": 36,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "coins",
+  "zone": 4,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2629,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 194,
+  "mem": {
+   "textures": 6,
+   "geometries": 19,
+   "liveTextures": 2,
+   "liveTextureMB": 0.4
+  }
+ },
+ {
+  "id": "crown",
+  "zone": 4,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2764,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 686,
+  "mem": {
+   "textures": 5,
+   "geometries": 62,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "cup",
+  "zone": 4,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2512,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 367,
+  "mem": {
+   "textures": 5,
+   "geometries": 29,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "diamond",
+  "zone": 4,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 3759,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 221,
+  "mem": {
+   "textures": 5,
+   "geometries": 30,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "emerald",
+  "zone": 4,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2518,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 359,
+  "mem": {
+   "textures": 5,
+   "geometries": 31,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "goldbar",
+  "zone": 4,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 3010,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 225,
+  "mem": {
+   "textures": 6,
+   "geometries": 23,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "ruby",
+  "zone": 4,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2390,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 438,
+  "mem": {
+   "textures": 5,
+   "geometries": 30,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "safe",
+  "zone": 4,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 3379,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 212,
+  "mem": {
+   "textures": 5,
+   "geometries": 34,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "sapphire",
+  "zone": 4,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2627,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 479,
+  "mem": {
+   "textures": 5,
+   "geometries": 30,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "trophy",
+  "zone": 4,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2510,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 216,
+  "mem": {
+   "textures": 5,
+   "geometries": 24,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "banana",
+  "zone": 5,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2266,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 222,
+  "mem": {
+   "textures": 6,
+   "geometries": 27,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "coconut",
+  "zone": 5,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2510,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 430,
+  "mem": {
+   "textures": 8,
+   "geometries": 31,
+   "liveTextures": 4,
+   "liveTextureMB": 3.8
+  }
+ },
+ {
+  "id": "grapes",
+  "zone": 5,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2260,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 543,
+  "mem": {
+   "textures": 6,
+   "geometries": 50,
+   "liveTextures": 2,
+   "liveTextureMB": 0.4
+  }
+ },
+ {
+  "id": "kiwi",
+  "zone": 5,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2262,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 514,
+  "mem": {
+   "textures": 7,
+   "geometries": 22,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "lemon",
+  "zone": 5,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1638,
+  "appearFrameMs": 17,
+  "breakFrameMs": 183,
+  "errors": [],
+  "failed": [],
+  "loadMs": 483,
+  "mem": {
+   "textures": 8,
+   "geometries": 24,
+   "liveTextures": 4,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "peach",
+  "zone": 5,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1513,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 368,
+  "mem": {
+   "textures": 7,
+   "geometries": 24,
+   "liveTextures": 3,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "pineapple",
+  "zone": 5,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1889,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 265,
+  "mem": {
+   "textures": 7,
+   "geometries": 53,
+   "liveTextures": 3,
+   "liveTextureMB": 2.7
+  }
+ },
+ {
+  "id": "strawberries",
+  "zone": 5,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2136,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 350,
+  "mem": {
+   "textures": 8,
+   "geometries": 51,
+   "liveTextures": 4,
+   "liveTextureMB": 5
+  }
+ },
+ {
+  "id": "tangerine",
+  "zone": 5,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1510,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 476,
+  "mem": {
+   "textures": 8,
+   "geometries": 29,
+   "liveTextures": 4,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "tomato",
+  "zone": 5,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1491,
+  "appearFrameMs": 17,
+  "breakFrameMs": 167,
+  "errors": [],
+  "failed": [],
+  "loadMs": 373,
+  "mem": {
+   "textures": 7,
+   "geometries": 29,
+   "liveTextures": 3,
+   "liveTextureMB": 0.4
+  }
+ },
+ {
+  "id": "baguette",
+  "zone": 6,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2141,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 245,
+  "mem": {
+   "textures": 6,
+   "geometries": 25,
+   "liveTextures": 2,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "creampuff",
+  "zone": 6,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2006,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 286,
+  "mem": {
+   "textures": 7,
+   "geometries": 38,
+   "liveTextures": 3,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "croissant",
+  "zone": 6,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2138,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 233,
+  "mem": {
+   "textures": 6,
+   "geometries": 25,
+   "liveTextures": 2,
+   "liveTextureMB": 0.4
+  }
+ },
+ {
+  "id": "cupcake",
+  "zone": 6,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2138,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 223,
+  "mem": {
+   "textures": 7,
+   "geometries": 40,
+   "liveTextures": 3,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "donut",
+  "zone": 6,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2257,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 317,
+  "mem": {
+   "textures": 6,
+   "geometries": 64,
+   "liveTextures": 2,
+   "liveTextureMB": 0.4
+  }
+ },
+ {
+  "id": "pancakes",
+  "zone": 6,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2523,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 174,
+  "mem": {
+   "textures": 6,
+   "geometries": 27,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "pie",
+  "zone": 6,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2372,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 247,
+  "mem": {
+   "textures": 7,
+   "geometries": 56,
+   "liveTextures": 3,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "rollcake",
+  "zone": 6,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2380,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 202,
+  "mem": {
+   "textures": 8,
+   "geometries": 25,
+   "liveTextures": 4,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "waffle",
+  "zone": 6,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2016,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 185,
+  "mem": {
+   "textures": 6,
+   "geometries": 26,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "weddingcake",
+  "zone": 6,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2756,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 188,
+  "mem": {
+   "textures": 7,
+   "geometries": 57,
+   "liveTextures": 3,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "candyapple",
+  "zone": 7,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1515,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 283,
+  "mem": {
+   "textures": 7,
+   "geometries": 24,
+   "liveTextures": 3,
+   "liveTextureMB": 1.7
+  }
+ },
+ {
+  "id": "candycane",
+  "zone": 7,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1384,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 187,
+  "mem": {
+   "textures": 7,
+   "geometries": 28,
+   "liveTextures": 3,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "caramel",
+  "zone": 7,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2886,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 538,
+  "mem": {
+   "textures": 6,
+   "geometries": 29,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "cottoncandy",
+  "zone": 7,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2013,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 298,
+  "mem": {
+   "textures": 8,
+   "geometries": 28,
+   "liveTextures": 4,
+   "liveTextureMB": 1.6
+  }
+ },
+ {
+  "id": "gumballmachine",
+  "zone": 7,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2027,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 232,
+  "mem": {
+   "textures": 5,
+   "geometries": 44,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "gumballs",
+  "zone": 7,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1633,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 173,
+  "mem": {
+   "textures": 5,
+   "geometries": 34,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "gummyworms",
+  "zone": 7,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2632,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 276,
+  "mem": {
+   "textures": 11,
+   "geometries": 24,
+   "liveTextures": 7,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "jawbreaker",
+  "zone": 7,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2136,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 340,
+  "mem": {
+   "textures": 7,
+   "geometries": 21,
+   "liveTextures": 3,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "jellybeans",
+  "zone": 7,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1633,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 205,
+  "mem": {
+   "textures": 7,
+   "geometries": 37,
+   "liveTextures": 3,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "tanghulu",
+  "zone": 7,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1758,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 252,
+  "mem": {
+   "textures": 7,
+   "geometries": 73,
+   "liveTextures": 3,
+   "liveTextureMB": 1.2
+  }
+ },
+ {
+  "id": "bathbomb",
+  "zone": 8,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1637,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 242,
+  "mem": {
+   "textures": 6,
+   "geometries": 52,
+   "liveTextures": 2,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "bathsalt",
+  "zone": 8,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1639,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 356,
+  "mem": {
+   "textures": 9,
+   "geometries": 30,
+   "liveTextures": 5,
+   "liveTextureMB": 2.2
+  }
+ },
+ {
+  "id": "candle",
+  "zone": 8,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2513,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 455,
+  "mem": {
+   "textures": 6,
+   "geometries": 41,
+   "liveTextures": 2,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "giantsoap",
+  "zone": 8,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2883,
+  "appearFrameMs": 17,
+  "breakFrameMs": 250,
+  "errors": [],
+  "failed": [],
+  "loadMs": 461,
+  "mem": {
+   "textures": 7,
+   "geometries": 46,
+   "liveTextures": 3,
+   "liveTextureMB": 4.3
+  }
+ },
+ {
+  "id": "loofah",
+  "zone": 8,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2011,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 336,
+  "mem": {
+   "textures": 6,
+   "geometries": 21,
+   "liveTextures": 2,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "shampoo",
+  "zone": 8,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2265,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 211,
+  "mem": {
+   "textures": 6,
+   "geometries": 26,
+   "liveTextures": 2,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "soap",
+  "zone": 8,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2517,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 476,
+  "mem": {
+   "textures": 7,
+   "geometries": 38,
+   "liveTextures": 3,
+   "liveTextureMB": 3.3
+  }
+ },
+ {
+  "id": "soapcubes",
+  "zone": 8,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1891,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 258,
+  "mem": {
+   "textures": 8,
+   "geometries": 76,
+   "liveTextures": 4,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "sponge",
+  "zone": 8,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2266,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 349,
+  "mem": {
+   "textures": 7,
+   "geometries": 30,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "toothpaste",
+  "zone": 8,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2520,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 244,
+  "mem": {
+   "textures": 8,
+   "geometries": 29,
+   "liveTextures": 4,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "bubblewrap",
+  "zone": 9,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2759,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 388,
+  "mem": {
+   "textures": 6,
+   "geometries": 21,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "chalk",
+  "zone": 9,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2014,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 226,
+  "mem": {
+   "textures": 11,
+   "geometries": 32,
+   "liveTextures": 7,
+   "liveTextureMB": 1.2
+  }
+ },
+ {
+  "id": "claystack",
+  "zone": 9,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2629,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 230,
+  "mem": {
+   "textures": 6,
+   "geometries": 28,
+   "liveTextures": 2,
+   "liveTextureMB": 0.4
+  }
+ },
+ {
+  "id": "floralfoam",
+  "zone": 9,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2129,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 358,
+  "mem": {
+   "textures": 7,
+   "geometries": 25,
+   "liveTextures": 4,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "foambricks",
+  "zone": 9,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2509,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 358,
+  "mem": {
+   "textures": 7,
+   "geometries": 25,
+   "liveTextures": 3,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "foamtower",
+  "zone": 9,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2384,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 245,
+  "mem": {
+   "textures": 11,
+   "geometries": 63,
+   "liveTextures": 7,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "glitterslime",
+  "zone": 9,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2647,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 235,
+  "mem": {
+   "textures": 6,
+   "geometries": 32,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "kineticsand",
+  "zone": 9,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2007,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 212,
+  "mem": {
+   "textures": 6,
+   "geometries": 38,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "playdough",
+  "zone": 9,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2378,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 229,
+  "mem": {
+   "textures": 7,
+   "geometries": 25,
+   "liveTextures": 3,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "waterbeads",
+  "zone": 9,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2265,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 229,
+  "mem": {
+   "textures": 5,
+   "geometries": 35,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "book",
+  "zone": 10,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2652,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 315,
+  "mem": {
+   "textures": 8,
+   "geometries": 29,
+   "liveTextures": 4,
+   "liveTextureMB": 3.9
+  }
+ },
+ {
+  "id": "calculator",
+  "zone": 10,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1892,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 316,
+  "mem": {
+   "textures": 22,
+   "geometries": 38,
+   "liveTextures": 18,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "carddeck",
+  "zone": 10,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2517,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 230,
+  "mem": {
+   "textures": 10,
+   "geometries": 24,
+   "liveTextures": 6,
+   "liveTextureMB": 4.5
+  }
+ },
+ {
+  "id": "eraser",
+  "zone": 10,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2507,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 238,
+  "mem": {
+   "textures": 7,
+   "geometries": 25,
+   "liveTextures": 3,
+   "liveTextureMB": 2.5
+  }
+ },
+ {
+  "id": "gluestick",
+  "zone": 10,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2139,
+  "appearFrameMs": 17,
+  "breakFrameMs": 133,
+  "errors": [],
+  "failed": [],
+  "loadMs": 380,
+  "mem": {
+   "textures": 6,
+   "geometries": 30,
+   "liveTextures": 2,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "pencils",
+  "zone": 10,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1383,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 272,
+  "mem": {
+   "textures": 5,
+   "geometries": 47,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "schoolbag",
+  "zone": 10,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2880,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 371,
+  "mem": {
+   "textures": 9,
+   "geometries": 41,
+   "liveTextures": 5,
+   "liveTextureMB": 1.9
+  }
+ },
+ {
+  "id": "stapler",
+  "zone": 10,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2760,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 213,
+  "mem": {
+   "textures": 5,
+   "geometries": 27,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "stickynotes",
+  "zone": 10,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2383,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 222,
+  "mem": {
+   "textures": 9,
+   "geometries": 22,
+   "liveTextures": 5,
+   "liveTextureMB": 1.3
+  }
+ },
+ {
+  "id": "tape",
+  "zone": 10,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1890,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 250,
+  "mem": {
+   "textures": 6,
+   "geometries": 26,
+   "liveTextures": 2,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "bottle",
+  "zone": 11,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1636,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 212,
+  "mem": {
+   "textures": 6,
+   "geometries": 25,
+   "liveTextures": 2,
+   "liveTextureMB": 1.2
+  }
+ },
+ {
+  "id": "eggcarton",
+  "zone": 11,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2012,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 213,
+  "mem": {
+   "textures": 8,
+   "geometries": 46,
+   "liveTextures": 4,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "kettle",
+  "zone": 11,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2627,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 219,
+  "mem": {
+   "textures": 6,
+   "geometries": 30,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "microwave",
+  "zone": 11,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 3387,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 252,
+  "mem": {
+   "textures": 9,
+   "geometries": 43,
+   "liveTextures": 5,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "platestack",
+  "zone": 11,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1762,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 221,
+  "mem": {
+   "textures": 7,
+   "geometries": 34,
+   "liveTextures": 3,
+   "liveTextureMB": 5
+  }
+ },
+ {
+  "id": "pot",
+  "zone": 11,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2877,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 233,
+  "mem": {
+   "textures": 7,
+   "geometries": 29,
+   "liveTextures": 3,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "sodacan",
+  "zone": 11,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2005,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 267,
+  "mem": {
+   "textures": 7,
+   "geometries": 35,
+   "liveTextures": 3,
+   "liveTextureMB": 2.9
+  }
+ },
+ {
+  "id": "teacup",
+  "zone": 11,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1758,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 211,
+  "mem": {
+   "textures": 6,
+   "geometries": 28,
+   "liveTextures": 2,
+   "liveTextureMB": 1.4
+  }
+ },
+ {
+  "id": "tincan",
+  "zone": 11,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2628,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 246,
+  "mem": {
+   "textures": 7,
+   "geometries": 23,
+   "liveTextures": 3,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "toaster",
+  "zone": 11,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2761,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 218,
+  "mem": {
+   "textures": 7,
+   "geometries": 29,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "bubbletea",
+  "zone": 12,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2004,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 301,
+  "mem": {
+   "textures": 6,
+   "geometries": 61,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "coffeecup",
+  "zone": 12,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1882,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 261,
+  "mem": {
+   "textures": 6,
+   "geometries": 24,
+   "liveTextures": 2,
+   "liveTextureMB": 1.3
+  }
+ },
+ {
+  "id": "fizzycan",
+  "zone": 12,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2010,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 225,
+  "mem": {
+   "textures": 6,
+   "geometries": 34,
+   "liveTextures": 2,
+   "liveTextureMB": 1.8
+  }
+ },
+ {
+  "id": "juicebox",
+  "zone": 12,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1890,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 181,
+  "mem": {
+   "textures": 8,
+   "geometries": 27,
+   "liveTextures": 4,
+   "liveTextureMB": 1.6
+  }
+ },
+ {
+  "id": "juiceglass",
+  "zone": 12,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1259,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 243,
+  "mem": {
+   "textures": 7,
+   "geometries": 32,
+   "liveTextures": 3,
+   "liveTextureMB": 0.5
+  }
+ },
+ {
+  "id": "milkcarton",
+  "zone": 12,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2016,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 184,
+  "mem": {
+   "textures": 7,
+   "geometries": 25,
+   "liveTextures": 3,
+   "liveTextureMB": 1.7
+  }
+ },
+ {
+  "id": "milkshake",
+  "zone": 12,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2014,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 255,
+  "mem": {
+   "textures": 7,
+   "geometries": 42,
+   "liveTextures": 3,
+   "liveTextureMB": 0.5
+  }
+ },
+ {
+  "id": "sodabottle",
+  "zone": 12,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1514,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 258,
+  "mem": {
+   "textures": 6,
+   "geometries": 33,
+   "liveTextures": 2,
+   "liveTextureMB": 1.2
+  }
+ },
+ {
+  "id": "waterbottle",
+  "zone": 12,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2141,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 284,
+  "mem": {
+   "textures": 6,
+   "geometries": 30,
+   "liveTextures": 2,
+   "liveTextureMB": 1.2
+  }
+ },
+ {
+  "id": "waterjug",
+  "zone": 12,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1758,
+  "appearFrameMs": 17,
+  "breakFrameMs": 33,
+  "errors": [],
+  "failed": [],
+  "loadMs": 245,
+  "mem": {
+   "textures": 7,
+   "geometries": 39,
+   "liveTextures": 3,
+   "liveTextureMB": 1.1
+  }
+ },
+ {
+  "id": "frozenpeas",
+  "zone": 13,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1640,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 234,
+  "mem": {
+   "textures": 8,
+   "geometries": 35,
+   "liveTextures": 4,
+   "liveTextureMB": 3.2
+  }
+ },
+ {
+  "id": "iceblock",
+  "zone": 13,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2137,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 357,
+  "mem": {
+   "textures": 8,
+   "geometries": 38,
+   "liveTextures": 4,
+   "liveTextureMB": 1.7
+  }
+ },
+ {
+  "id": "icecream",
+  "zone": 13,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2010,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 234,
+  "mem": {
+   "textures": 6,
+   "geometries": 49,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "icecreamtub",
+  "zone": 13,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2140,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 250,
+  "mem": {
+   "textures": 8,
+   "geometries": 28,
+   "liveTextures": 4,
+   "liveTextureMB": 3.8
+  }
+ },
+ {
+  "id": "icecube",
+  "zone": 13,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1635,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 339,
+  "mem": {
+   "textures": 6,
+   "geometries": 31,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "icesandwich",
+  "zone": 13,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2390,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 221,
+  "mem": {
+   "textures": 8,
+   "geometries": 37,
+   "liveTextures": 4,
+   "liveTextureMB": 1.7
+  }
+ },
+ {
+  "id": "iceswan",
+  "zone": 13,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2515,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 233,
+  "mem": {
+   "textures": 6,
+   "geometries": 34,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "icicles",
+  "zone": 13,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1263,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 209,
+  "mem": {
+   "textures": 8,
+   "geometries": 46,
+   "liveTextures": 4,
+   "liveTextureMB": 1.7
+  }
+ },
+ {
+  "id": "popsicle",
+  "zone": 13,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1631,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 236,
+  "mem": {
+   "textures": 8,
+   "geometries": 29,
+   "liveTextures": 4,
+   "liveTextureMB": 0.7
+  }
+ },
+ {
+  "id": "shavedice",
+  "zone": 13,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1890,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 205,
+  "mem": {
+   "textures": 7,
+   "geometries": 24,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "cameralens",
+  "zone": 14,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2135,
+  "appearFrameMs": 17,
+  "breakFrameMs": 33,
+  "errors": [],
+  "failed": [],
+  "loadMs": 349,
+  "mem": {
+   "textures": 7,
+   "geometries": 31,
+   "liveTextures": 3,
+   "liveTextureMB": 1.2
+  }
+ },
+ {
+  "id": "earbuds",
+  "zone": 14,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1764,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 217,
+  "mem": {
+   "textures": 5,
+   "geometries": 38,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "headphones",
+  "zone": 14,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1765,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 253,
+  "mem": {
+   "textures": 5,
+   "geometries": 45,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "laptop",
+  "zone": 14,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 3004,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 338,
+  "mem": {
+   "textures": 7,
+   "geometries": 28,
+   "liveTextures": 3,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "mouse",
+  "zone": 14,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2137,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 207,
+  "mem": {
+   "textures": 5,
+   "geometries": 31,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "phone",
+  "zone": 14,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1885,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 233,
+  "mem": {
+   "textures": 6,
+   "geometries": 30,
+   "liveTextures": 2,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "remote",
+  "zone": 14,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1628,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 203,
+  "mem": {
+   "textures": 5,
+   "geometries": 41,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "robot",
+  "zone": 14,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 3138,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 227,
+  "mem": {
+   "textures": 6,
+   "geometries": 62,
+   "liveTextures": 2,
+   "liveTextureMB": 0.7
+  }
+ },
+ {
+  "id": "smartwatch",
+  "zone": 14,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1887,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 247,
+  "mem": {
+   "textures": 6,
+   "geometries": 30,
+   "liveTextures": 2,
+   "liveTextureMB": 1
+  }
+ },
+ {
+  "id": "speaker",
+  "zone": 14,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1905,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 222,
+  "mem": {
+   "textures": 6,
+   "geometries": 32,
+   "liveTextures": 2,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "anvil",
+  "zone": 15,
+  "ok": true,
+  "taps": 2,
+  "breakMs": 5623,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 216,
+  "mem": {
+   "textures": 6,
+   "geometries": 30,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "bolts",
+  "zone": 15,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2877,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 203,
+  "mem": {
+   "textures": 5,
+   "geometries": 36,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "brick",
+  "zone": 15,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2633,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 216,
+  "mem": {
+   "textures": 6,
+   "geometries": 26,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "hardhat",
+  "zone": 15,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2258,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 211,
+  "mem": {
+   "textures": 5,
+   "geometries": 27,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "lightbulb",
+  "zone": 15,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1262,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 233,
+  "mem": {
+   "textures": 5,
+   "geometries": 28,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "padlock",
+  "zone": 15,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2882,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 193,
+  "mem": {
+   "textures": 5,
+   "geometries": 33,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "paintcan",
+  "zone": 15,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2264,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 229,
+  "mem": {
+   "textures": 6,
+   "geometries": 44,
+   "liveTextures": 2,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "pipe",
+  "zone": 15,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2761,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 196,
+  "mem": {
+   "textures": 6,
+   "geometries": 26,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "toolbox",
+  "zone": 15,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 3008,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 216,
+  "mem": {
+   "textures": 5,
+   "geometries": 33,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "woodblock",
+  "zone": 15,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2257,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 200,
+  "mem": {
+   "textures": 7,
+   "geometries": 20,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "baseball",
+  "zone": 16,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2505,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 225,
+  "mem": {
+   "textures": 6,
+   "geometries": 21,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "basketball",
+  "zone": 16,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1886,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 304,
+  "mem": {
+   "textures": 6,
+   "geometries": 23,
+   "liveTextures": 2,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "bowlingball",
+  "zone": 16,
+  "ok": true,
+  "taps": 2,
+  "breakMs": 5738,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 278,
+  "mem": {
+   "textures": 7,
+   "geometries": 26,
+   "liveTextures": 3,
+   "liveTextureMB": 5
+  }
+ },
+ {
+  "id": "bowlingpin",
+  "zone": 16,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1996,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 213,
+  "mem": {
+   "textures": 5,
+   "geometries": 28,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "dumbbell",
+  "zone": 16,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 3373,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 441,
+  "mem": {
+   "textures": 7,
+   "geometries": 27,
+   "liveTextures": 3,
+   "liveTextureMB": 1
+  }
+ },
+ {
+  "id": "golfball",
+  "zone": 16,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2258,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 274,
+  "mem": {
+   "textures": 7,
+   "geometries": 21,
+   "liveTextures": 3,
+   "liveTextureMB": 9.6
+  }
+ },
+ {
+  "id": "puck",
+  "zone": 16,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2999,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 231,
+  "mem": {
+   "textures": 7,
+   "geometries": 21,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "shuttlecock",
+  "zone": 16,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1881,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 209,
+  "mem": {
+   "textures": 7,
+   "geometries": 28,
+   "liveTextures": 3,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "soccerball",
+  "zone": 16,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1887,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 418,
+  "mem": {
+   "textures": 7,
+   "geometries": 20,
+   "liveTextures": 3,
+   "liveTextureMB": 5.5
+  }
+ },
+ {
+  "id": "tennisball",
+  "zone": 16,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2133,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 241,
+  "mem": {
+   "textures": 6,
+   "geometries": 20,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "broccoli",
+  "zone": 17,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1911,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 244,
+  "mem": {
+   "textures": 7,
+   "geometries": 43,
+   "liveTextures": 3,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "cabbage",
+  "zone": 17,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1881,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 317,
+  "mem": {
+   "textures": 8,
+   "geometries": 37,
+   "liveTextures": 4,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "carrot",
+  "zone": 17,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1633,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 197,
+  "mem": {
+   "textures": 6,
+   "geometries": 34,
+   "liveTextures": 2,
+   "liveTextureMB": 0.4
+  }
+ },
+ {
+  "id": "corn",
+  "zone": 17,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2387,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 338,
+  "mem": {
+   "textures": 7,
+   "geometries": 31,
+   "liveTextures": 3,
+   "liveTextureMB": 0.5
+  }
+ },
+ {
+  "id": "cucumber",
+  "zone": 17,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2261,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 448,
+  "mem": {
+   "textures": 6,
+   "geometries": 24,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "eggplant",
+  "zone": 17,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2135,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 294,
+  "mem": {
+   "textures": 5,
+   "geometries": 22,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "mushroom",
+  "zone": 17,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2116,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 217,
+  "mem": {
+   "textures": 8,
+   "geometries": 27,
+   "liveTextures": 4,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "onion",
+  "zone": 17,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1518,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 260,
+  "mem": {
+   "textures": 6,
+   "geometries": 22,
+   "liveTextures": 2,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "pepper",
+  "zone": 17,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1384,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 248,
+  "mem": {
+   "textures": 5,
+   "geometries": 24,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "potato",
+  "zone": 17,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2632,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 252,
+  "mem": {
+   "textures": 6,
+   "geometries": 20,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "chatterteeth",
+  "zone": 18,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1760,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 248,
+  "mem": {
+   "textures": 5,
+   "geometries": 61,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "giantwhoopee",
+  "zone": 18,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 3011,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 207,
+  "mem": {
+   "textures": 6,
+   "geometries": 26,
+   "liveTextures": 2,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "noiseputty",
+  "zone": 18,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2389,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 227,
+  "mem": {
+   "textures": 7,
+   "geometries": 32,
+   "liveTextures": 3,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "rubberchicken",
+  "zone": 18,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2383,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 225,
+  "mem": {
+   "textures": 6,
+   "geometries": 40,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "rubberpoop",
+  "zone": 18,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2384,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 224,
+  "mem": {
+   "textures": 5,
+   "geometries": 21,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "snakecan",
+  "zone": 18,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2012,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 258,
+  "mem": {
+   "textures": 7,
+   "geometries": 28,
+   "liveTextures": 3,
+   "liveTextureMB": 2.9
+  }
+ },
+ {
+  "id": "squirtflower",
+  "zone": 18,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2129,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 230,
+  "mem": {
+   "textures": 7,
+   "geometries": 41,
+   "liveTextures": 3,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "stinkbomb",
+  "zone": 18,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1391,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 237,
+  "mem": {
+   "textures": 7,
+   "geometries": 37,
+   "liveTextures": 3,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "waterballoon",
+  "zone": 18,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1510,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 246,
+  "mem": {
+   "textures": 5,
+   "geometries": 33,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "whoopee",
+  "zone": 18,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2757,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 218,
+  "mem": {
+   "textures": 6,
+   "geometries": 23,
+   "liveTextures": 2,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "alienegg",
+  "zone": 19,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1647,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 284,
+  "mem": {
+   "textures": 7,
+   "geometries": 32,
+   "liveTextures": 3,
+   "liveTextureMB": 1.7
+  }
+ },
+ {
+  "id": "cloudpuff",
+  "zone": 19,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1996,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 780,
+  "mem": {
+   "textures": 6,
+   "geometries": 28,
+   "liveTextures": 2,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "crystalball",
+  "zone": 19,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1886,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 338,
+  "mem": {
+   "textures": 6,
+   "geometries": 32,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "dragonegg",
+  "zone": 19,
+  "ok": true,
+  "taps": 2,
+  "breakMs": 5767,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 252,
+  "mem": {
+   "textures": 7,
+   "geometries": 22,
+   "liveTextures": 3,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "geode",
+  "zone": 19,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2267,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 489,
+  "mem": {
+   "textures": 6,
+   "geometries": 28,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "lavarock",
+  "zone": 19,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2259,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 236,
+  "mem": {
+   "textures": 7,
+   "geometries": 22,
+   "liveTextures": 3,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "magicpotion",
+  "zone": 19,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1390,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 205,
+  "mem": {
+   "textures": 8,
+   "geometries": 42,
+   "liveTextures": 4,
+   "liveTextureMB": 1
+  }
+ },
+ {
+  "id": "moonrock",
+  "zone": 19,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2258,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 275,
+  "mem": {
+   "textures": 7,
+   "geometries": 23,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "rainbowcube",
+  "zone": 19,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2394,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 371,
+  "mem": {
+   "textures": 6,
+   "geometries": 19,
+   "liveTextures": 2,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "starjelly",
+  "zone": 19,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2141,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 234,
+  "mem": {
+   "textures": 6,
+   "geometries": 41,
+   "liveTextures": 2,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "avocado",
+  "zone": 20,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2265,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 389,
+  "mem": {
+   "textures": 8,
+   "geometries": 23,
+   "liveTextures": 4,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "bagel",
+  "zone": 20,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2379,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 308,
+  "mem": {
+   "textures": 6,
+   "geometries": 22,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "cereal",
+  "zone": 20,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2259,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 225,
+  "mem": {
+   "textures": 6,
+   "geometries": 29,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "friedegg",
+  "zone": 20,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2409,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 230,
+  "mem": {
+   "textures": 6,
+   "geometries": 22,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "honeyjar",
+  "zone": 20,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1635,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 175,
+  "mem": {
+   "textures": 6,
+   "geometries": 29,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "jamjar",
+  "zone": 20,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1768,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 195,
+  "mem": {
+   "textures": 8,
+   "geometries": 28,
+   "liveTextures": 4,
+   "liveTextureMB": 2.1
+  }
+ },
+ {
+  "id": "sandwich",
+  "zone": 20,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2630,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 279,
+  "mem": {
+   "textures": 10,
+   "geometries": 40,
+   "liveTextures": 6,
+   "liveTextureMB": 2.1
+  }
+ },
+ {
+  "id": "sausages",
+  "zone": 20,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2510,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 219,
+  "mem": {
+   "textures": 6,
+   "geometries": 19,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "toast",
+  "zone": 20,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1891,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 185,
+  "mem": {
+   "textures": 7,
+   "geometries": 24,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "yogurt",
+  "zone": 20,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1885,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 241,
+  "mem": {
+   "textures": 7,
+   "geometries": 27,
+   "liveTextures": 3,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "burger",
+  "zone": 21,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2509,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 396,
+  "mem": {
+   "textures": 6,
+   "geometries": 25,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "fries",
+  "zone": 21,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1898,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 322,
+  "mem": {
+   "textures": 6,
+   "geometries": 22,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "hotdog",
+  "zone": 21,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2506,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 332,
+  "mem": {
+   "textures": 5,
+   "geometries": 22,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "ketchup",
+  "zone": 21,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1512,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 181,
+  "mem": {
+   "textures": 6,
+   "geometries": 23,
+   "liveTextures": 2,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "megaburger",
+  "zone": 21,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 3015,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 373,
+  "mem": {
+   "textures": 7,
+   "geometries": 34,
+   "liveTextures": 3,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "nuggets",
+  "zone": 21,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2025,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 186,
+  "mem": {
+   "textures": 6,
+   "geometries": 27,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "onionrings",
+  "zone": 21,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2012,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 185,
+  "mem": {
+   "textures": 6,
+   "geometries": 24,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "pizza",
+  "zone": 21,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2145,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 277,
+  "mem": {
+   "textures": 7,
+   "geometries": 26,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "sodacup",
+  "zone": 21,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1885,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 187,
+  "mem": {
+   "textures": 7,
+   "geometries": 22,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "taco",
+  "zone": 21,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2024,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 300,
+  "mem": {
+   "textures": 7,
+   "geometries": 25,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "bento",
+  "zone": 22,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 3136,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 442,
+  "mem": {
+   "textures": 11,
+   "geometries": 41,
+   "liveTextures": 7,
+   "liveTextureMB": 3.3
+  }
+ },
+ {
+  "id": "cupnoodles",
+  "zone": 22,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2015,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 284,
+  "mem": {
+   "textures": 7,
+   "geometries": 32,
+   "liveTextures": 3,
+   "liveTextureMB": 3.9
+  }
+ },
+ {
+  "id": "dumplings",
+  "zone": 22,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2391,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 198,
+  "mem": {
+   "textures": 6,
+   "geometries": 22,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "fishbread",
+  "zone": 22,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2390,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 229,
+  "mem": {
+   "textures": 7,
+   "geometries": 19,
+   "liveTextures": 3,
+   "liveTextureMB": 3.5
+  }
+ },
+ {
+  "id": "hotteok",
+  "zone": 22,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2515,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 236,
+  "mem": {
+   "textures": 7,
+   "geometries": 29,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "riceball",
+  "zone": 22,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2244,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 334,
+  "mem": {
+   "textures": 8,
+   "geometries": 21,
+   "liveTextures": 4,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "ricerolls",
+  "zone": 22,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2392,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 277,
+  "mem": {
+   "textures": 7,
+   "geometries": 23,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "springrolls",
+  "zone": 22,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2134,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 303,
+  "mem": {
+   "textures": 8,
+   "geometries": 26,
+   "liveTextures": 4,
+   "liveTextureMB": 1.6
+  }
+ },
+ {
+  "id": "takoyaki",
+  "zone": 22,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2259,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 211,
+  "mem": {
+   "textures": 7,
+   "geometries": 25,
+   "liveTextures": 3,
+   "liveTextureMB": 0.7
+  }
+ },
+ {
+  "id": "tteokbokki",
+  "zone": 22,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2383,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 220,
+  "mem": {
+   "textures": 7,
+   "geometries": 30,
+   "liveTextures": 3,
+   "liveTextureMB": 0.5
+  }
+ },
+ {
+  "id": "brownie",
+  "zone": 23,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2503,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 223,
+  "mem": {
+   "textures": 7,
+   "geometries": 34,
+   "liveTextures": 3,
+   "liveTextureMB": 1.2
+  }
+ },
+ {
+  "id": "chocobunny",
+  "zone": 23,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1521,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 208,
+  "mem": {
+   "textures": 5,
+   "geometries": 44,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "chococoins",
+  "zone": 23,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2377,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 212,
+  "mem": {
+   "textures": 7,
+   "geometries": 33,
+   "liveTextures": 3,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "chocofountain",
+  "zone": 23,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2762,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 232,
+  "mem": {
+   "textures": 6,
+   "geometries": 43,
+   "liveTextures": 2,
+   "liveTextureMB": 0.4
+  }
+ },
+ {
+  "id": "chocospread",
+  "zone": 23,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1768,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 238,
+  "mem": {
+   "textures": 6,
+   "geometries": 32,
+   "liveTextures": 2,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "cocoamug",
+  "zone": 23,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1519,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 194,
+  "mem": {
+   "textures": 7,
+   "geometries": 31,
+   "liveTextures": 3,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "cocoapod",
+  "zone": 23,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2142,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 221,
+  "mem": {
+   "textures": 6,
+   "geometries": 29,
+   "liveTextures": 2,
+   "liveTextureMB": 1.7
+  }
+ },
+ {
+  "id": "fudge",
+  "zone": 23,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2513,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 373,
+  "mem": {
+   "textures": 8,
+   "geometries": 29,
+   "liveTextures": 4,
+   "liveTextureMB": 0.7
+  }
+ },
+ {
+  "id": "pralines",
+  "zone": 23,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1763,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 238,
+  "mem": {
+   "textures": 5,
+   "geometries": 52,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "truffles",
+  "zone": 23,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2506,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 230,
+  "mem": {
+   "textures": 6,
+   "geometries": 34,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "balloons",
+  "zone": 24,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1372,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 220,
+  "mem": {
+   "textures": 8,
+   "geometries": 25,
+   "liveTextures": 4,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "cakepops",
+  "zone": 24,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2134,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 239,
+  "mem": {
+   "textures": 7,
+   "geometries": 31,
+   "liveTextures": 3,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "confetti",
+  "zone": 24,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1515,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 256,
+  "mem": {
+   "textures": 7,
+   "geometries": 27,
+   "liveTextures": 3,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "giantgift",
+  "zone": 24,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 3003,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 228,
+  "mem": {
+   "textures": 7,
+   "geometries": 35,
+   "liveTextures": 3,
+   "liveTextureMB": 3
+  }
+ },
+ {
+  "id": "giftbox",
+  "zone": 24,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2500,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 232,
+  "mem": {
+   "textures": 6,
+   "geometries": 26,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "glowsticks",
+  "zone": 24,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1896,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 318,
+  "mem": {
+   "textures": 8,
+   "geometries": 64,
+   "liveTextures": 4,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "partyblower",
+  "zone": 24,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2267,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 221,
+  "mem": {
+   "textures": 6,
+   "geometries": 20,
+   "liveTextures": 2,
+   "liveTextureMB": 0.4
+  }
+ },
+ {
+  "id": "partyhat",
+  "zone": 24,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2018,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 235,
+  "mem": {
+   "textures": 8,
+   "geometries": 28,
+   "liveTextures": 4,
+   "liveTextureMB": 1.2
+  }
+ },
+ {
+  "id": "partypopper",
+  "zone": 24,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1511,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 383,
+  "mem": {
+   "textures": 7,
+   "geometries": 28,
+   "liveTextures": 3,
+   "liveTextureMB": 1
+  }
+ },
+ {
+  "id": "pinata",
+  "zone": 24,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1769,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 204,
+  "mem": {
+   "textures": 6,
+   "geometries": 43,
+   "liveTextures": 2,
+   "liveTextureMB": 0.4
+  }
+ },
+ {
+  "id": "beachball",
+  "zone": 25,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1761,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 348,
+  "mem": {
+   "textures": 6,
+   "geometries": 21,
+   "liveTextures": 2,
+   "liveTextureMB": 2.9
+  }
+ },
+ {
+  "id": "coolerbox",
+  "zone": 25,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2502,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 292,
+  "mem": {
+   "textures": 8,
+   "geometries": 45,
+   "liveTextures": 4,
+   "liveTextureMB": 1.2
+  }
+ },
+ {
+  "id": "flipflops",
+  "zone": 25,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2509,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 214,
+  "mem": {
+   "textures": 6,
+   "geometries": 32,
+   "liveTextures": 2,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "sandbucket",
+  "zone": 25,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1759,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 214,
+  "mem": {
+   "textures": 6,
+   "geometries": 28,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "seashells",
+  "zone": 25,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1762,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 379,
+  "mem": {
+   "textures": 10,
+   "geometries": 28,
+   "liveTextures": 6,
+   "liveTextureMB": 3.2
+  }
+ },
+ {
+  "id": "snorkel",
+  "zone": 25,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1893,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 255,
+  "mem": {
+   "textures": 7,
+   "geometries": 29,
+   "liveTextures": 3,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "starfish",
+  "zone": 25,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2137,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 236,
+  "mem": {
+   "textures": 6,
+   "geometries": 20,
+   "liveTextures": 2,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "sunscreen",
+  "zone": 25,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2134,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 236,
+  "mem": {
+   "textures": 6,
+   "geometries": 23,
+   "liveTextures": 2,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "swimring",
+  "zone": 25,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1883,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 237,
+  "mem": {
+   "textures": 6,
+   "geometries": 24,
+   "liveTextures": 2,
+   "liveTextureMB": 0.7
+  }
+ },
+ {
+  "id": "tropicaldrink",
+  "zone": 25,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1384,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 419,
+  "mem": {
+   "textures": 9,
+   "geometries": 32,
+   "liveTextures": 5,
+   "liveTextureMB": 0.7
+  }
+ },
+ {
+  "id": "blockcastle",
+  "zone": 26,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2137,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 248,
+  "mem": {
+   "textures": 6,
+   "geometries": 38,
+   "liveTextures": 2,
+   "liveTextureMB": 0.4
+  }
+ },
+ {
+  "id": "bouncyballs",
+  "zone": 26,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2009,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 217,
+  "mem": {
+   "textures": 11,
+   "geometries": 24,
+   "liveTextures": 7,
+   "liveTextureMB": 2.3
+  }
+ },
+ {
+  "id": "bricktower",
+  "zone": 26,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1644,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 210,
+  "mem": {
+   "textures": 5,
+   "geometries": 24,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "marbles",
+  "zone": 26,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1645,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 240,
+  "mem": {
+   "textures": 11,
+   "geometries": 33,
+   "liveTextures": 7,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "slinky",
+  "zone": 26,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2387,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 214,
+  "mem": {
+   "textures": 6,
+   "geometries": 19,
+   "liveTextures": 2,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "spintop",
+  "zone": 26,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1751,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 217,
+  "mem": {
+   "textures": 6,
+   "geometries": 29,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "teddy",
+  "zone": 26,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2511,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 239,
+  "mem": {
+   "textures": 7,
+   "geometries": 38,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "toytrain",
+  "zone": 26,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1885,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 219,
+  "mem": {
+   "textures": 5,
+   "geometries": 41,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "woodblocks",
+  "zone": 26,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2016,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 252,
+  "mem": {
+   "textures": 15,
+   "geometries": 25,
+   "liveTextures": 11,
+   "liveTextureMB": 6.1
+  }
+ },
+ {
+  "id": "yoyo",
+  "zone": 26,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1770,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 223,
+  "mem": {
+   "textures": 6,
+   "geometries": 30,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "boombox",
+  "zone": 27,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2391,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 271,
+  "mem": {
+   "textures": 10,
+   "geometries": 48,
+   "liveTextures": 6,
+   "liveTextureMB": 1.8
+  }
+ },
+ {
+  "id": "cassette",
+  "zone": 27,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1756,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 244,
+  "mem": {
+   "textures": 7,
+   "geometries": 25,
+   "liveTextures": 3,
+   "liveTextureMB": 1.9
+  }
+ },
+ {
+  "id": "harmonica",
+  "zone": 27,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2509,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 237,
+  "mem": {
+   "textures": 5,
+   "geometries": 28,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "maracas",
+  "zone": 27,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1888,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 228,
+  "mem": {
+   "textures": 8,
+   "geometries": 29,
+   "liveTextures": 4,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "recorder",
+  "zone": 27,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2010,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 205,
+  "mem": {
+   "textures": 5,
+   "geometries": 28,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "tambourine",
+  "zone": 27,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1746,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 244,
+  "mem": {
+   "textures": 7,
+   "geometries": 26,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "toydrum",
+  "zone": 27,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2004,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 209,
+  "mem": {
+   "textures": 7,
+   "geometries": 31,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "ukulele",
+  "zone": 27,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1887,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 241,
+  "mem": {
+   "textures": 6,
+   "geometries": 37,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "vinyl",
+  "zone": 27,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1519,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 216,
+  "mem": {
+   "textures": 6,
+   "geometries": 21,
+   "liveTextures": 2,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "xylophone",
+  "zone": 27,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2135,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 232,
+  "mem": {
+   "textures": 7,
+   "geometries": 38,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "birdhouse",
+  "zone": 28,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1876,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 175,
+  "mem": {
+   "textures": 7,
+   "geometries": 30,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "bonsai",
+  "zone": 28,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2254,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 279,
+  "mem": {
+   "textures": 8,
+   "geometries": 30,
+   "liveTextures": 4,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "cactus",
+  "zone": 28,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2137,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 240,
+  "mem": {
+   "textures": 8,
+   "geometries": 27,
+   "liveTextures": 4,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "flowerpot",
+  "zone": 28,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1515,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 378,
+  "mem": {
+   "textures": 9,
+   "geometries": 27,
+   "liveTextures": 5,
+   "liveTextureMB": 2.1
+  }
+ },
+ {
+  "id": "gnome",
+  "zone": 28,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1883,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 171,
+  "mem": {
+   "textures": 5,
+   "geometries": 34,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "seedpackets",
+  "zone": 28,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2382,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 214,
+  "mem": {
+   "textures": 10,
+   "geometries": 23,
+   "liveTextures": 6,
+   "liveTextureMB": 3.6
+  }
+ },
+ {
+  "id": "succulent",
+  "zone": 28,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2262,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 284,
+  "mem": {
+   "textures": 8,
+   "geometries": 21,
+   "liveTextures": 4,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "sunflower",
+  "zone": 28,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2136,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 178,
+  "mem": {
+   "textures": 8,
+   "geometries": 26,
+   "liveTextures": 4,
+   "liveTextureMB": 1
+  }
+ },
+ {
+  "id": "terrarium",
+  "zone": 28,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1639,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 422,
+  "mem": {
+   "textures": 11,
+   "geometries": 36,
+   "liveTextures": 7,
+   "liveTextureMB": 2.7
+  }
+ },
+ {
+  "id": "wateringcan",
+  "zone": 28,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2638,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 216,
+  "mem": {
+   "textures": 6,
+   "geometries": 31,
+   "liveTextures": 2,
+   "liveTextureMB": 0.4
+  }
+ },
+ {
+  "id": "candycorn",
+  "zone": 29,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1755,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 187,
+  "mem": {
+   "textures": 6,
+   "geometries": 20,
+   "liveTextures": 2,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "cauldron",
+  "zone": 29,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2637,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 183,
+  "mem": {
+   "textures": 6,
+   "geometries": 34,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "eyegummies",
+  "zone": 29,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2258,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 234,
+  "mem": {
+   "textures": 10,
+   "geometries": 25,
+   "liveTextures": 6,
+   "liveTextureMB": 0.5
+  }
+ },
+ {
+  "id": "ghostplush",
+  "zone": 29,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2246,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 179,
+  "mem": {
+   "textures": 6,
+   "geometries": 28,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "hauntedcake",
+  "zone": 29,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2632,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 270,
+  "mem": {
+   "textures": 8,
+   "geometries": 32,
+   "liveTextures": 4,
+   "liveTextureMB": 3.2
+  }
+ },
+ {
+  "id": "potionset",
+  "zone": 29,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1514,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 265,
+  "mem": {
+   "textures": 8,
+   "geometries": 39,
+   "liveTextures": 4,
+   "liveTextureMB": 1.2
+  }
+ },
+ {
+  "id": "pumpkinlantern",
+  "zone": 29,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1648,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 200,
+  "mem": {
+   "textures": 7,
+   "geometries": 23,
+   "liveTextures": 3,
+   "liveTextureMB": 9.6
+  }
+ },
+ {
+  "id": "spidertoy",
+  "zone": 29,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2262,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 261,
+  "mem": {
+   "textures": 6,
+   "geometries": 23,
+   "liveTextures": 2,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "toyskull",
+  "zone": 29,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1888,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 198,
+  "mem": {
+   "textures": 6,
+   "geometries": 31,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "witchhat",
+  "zone": 29,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2013,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 176,
+  "mem": {
+   "textures": 6,
+   "geometries": 22,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "baubles",
+  "zone": 30,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1510,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 198,
+  "mem": {
+   "textures": 9,
+   "geometries": 31,
+   "liveTextures": 5,
+   "liveTextureMB": 5
+  }
+ },
+ {
+  "id": "candlelantern",
+  "zone": 30,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1391,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 192,
+  "mem": {
+   "textures": 5,
+   "geometries": 43,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "gingerbread",
+  "zone": 30,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1762,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 191,
+  "mem": {
+   "textures": 6,
+   "geometries": 28,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "gingerhouse",
+  "zone": 30,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2277,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 241,
+  "mem": {
+   "textures": 9,
+   "geometries": 34,
+   "liveTextures": 5,
+   "liveTextureMB": 3.9
+  }
+ },
+ {
+  "id": "minitree",
+  "zone": 30,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1767,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 178,
+  "mem": {
+   "textures": 6,
+   "geometries": 30,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "mittens",
+  "zone": 30,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2392,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 189,
+  "mem": {
+   "textures": 6,
+   "geometries": 23,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "nutcracker",
+  "zone": 30,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1888,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 193,
+  "mem": {
+   "textures": 7,
+   "geometries": 55,
+   "liveTextures": 3,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "snowballs",
+  "zone": 30,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2015,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 185,
+  "mem": {
+   "textures": 7,
+   "geometries": 30,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "stocking",
+  "zone": 30,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2138,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 224,
+  "mem": {
+   "textures": 8,
+   "geometries": 25,
+   "liveTextures": 4,
+   "liveTextureMB": 3.3
+  }
+ },
+ {
+  "id": "wreath",
+  "zone": 30,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2145,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 186,
+  "mem": {
+   "textures": 6,
+   "geometries": 25,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "batteries",
+  "zone": 31,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2630,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 239,
+  "mem": {
+   "textures": 9,
+   "geometries": 32,
+   "liveTextures": 5,
+   "liveTextureMB": 4.2
+  }
+ },
+ {
+  "id": "beaker",
+  "zone": 31,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1387,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 434,
+  "mem": {
+   "textures": 7,
+   "geometries": 41,
+   "liveTextures": 3,
+   "liveTextureMB": 1.3
+  }
+ },
+ {
+  "id": "goggles",
+  "zone": 31,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2014,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 362,
+  "mem": {
+   "textures": 6,
+   "geometries": 28,
+   "liveTextures": 2,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "goojar",
+  "zone": 31,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2133,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 282,
+  "mem": {
+   "textures": 7,
+   "geometries": 40,
+   "liveTextures": 3,
+   "liveTextureMB": 1.2
+  }
+ },
+ {
+  "id": "magnet",
+  "zone": 31,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2760,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 278,
+  "mem": {
+   "textures": 7,
+   "geometries": 26,
+   "liveTextures": 3,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "magnifier",
+  "zone": 31,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1761,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 258,
+  "mem": {
+   "textures": 5,
+   "geometries": 29,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "microscope",
+  "zone": 31,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2888,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 244,
+  "mem": {
+   "textures": 5,
+   "geometries": 56,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "petridish",
+  "zone": 31,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1519,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 425,
+  "mem": {
+   "textures": 9,
+   "geometries": 41,
+   "liveTextures": 5,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "testtubes",
+  "zone": 31,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1388,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 204,
+  "mem": {
+   "textures": 7,
+   "geometries": 60,
+   "liveTextures": 3,
+   "liveTextureMB": 1.2
+  }
+ },
+ {
+  "id": "volcano",
+  "zone": 31,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2010,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 257,
+  "mem": {
+   "textures": 8,
+   "geometries": 45,
+   "liveTextures": 4,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "brushjar",
+  "zone": 32,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1506,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 228,
+  "mem": {
+   "textures": 5,
+   "geometries": 45,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "claypot",
+  "zone": 32,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1649,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 232,
+  "mem": {
+   "textures": 6,
+   "geometries": 24,
+   "liveTextures": 2,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "glitterjar",
+  "zone": 32,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1514,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 274,
+  "mem": {
+   "textures": 8,
+   "geometries": 30,
+   "liveTextures": 4,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "inkbottle",
+  "zone": 32,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1392,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 358,
+  "mem": {
+   "textures": 7,
+   "geometries": 27,
+   "liveTextures": 3,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "markers",
+  "zone": 32,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1513,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 217,
+  "mem": {
+   "textures": 6,
+   "geometries": 53,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "paintbuckets",
+  "zone": 32,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2519,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 254,
+  "mem": {
+   "textures": 8,
+   "geometries": 45,
+   "liveTextures": 4,
+   "liveTextureMB": 3.8
+  }
+ },
+ {
+  "id": "painttubes",
+  "zone": 32,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2019,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 225,
+  "mem": {
+   "textures": 8,
+   "geometries": 35,
+   "liveTextures": 4,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "palette",
+  "zone": 32,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2017,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 228,
+  "mem": {
+   "textures": 6,
+   "geometries": 41,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "sketchbook",
+  "zone": 32,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2514,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 210,
+  "mem": {
+   "textures": 6,
+   "geometries": 27,
+   "liveTextures": 2,
+   "liveTextureMB": 3.1
+  }
+ },
+ {
+  "id": "spraycan",
+  "zone": 32,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2136,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 250,
+  "mem": {
+   "textures": 6,
+   "geometries": 26,
+   "liveTextures": 2,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "ballcap",
+  "zone": 33,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2387,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 172,
+  "mem": {
+   "textures": 7,
+   "geometries": 21,
+   "liveTextures": 3,
+   "liveTextureMB": 2.1
+  }
+ },
+ {
+  "id": "hairdryer",
+  "zone": 33,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1884,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 164,
+  "mem": {
+   "textures": 6,
+   "geometries": 31,
+   "liveTextures": 2,
+   "liveTextureMB": 0.4
+  }
+ },
+ {
+  "id": "handbag",
+  "zone": 33,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2508,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 192,
+  "mem": {
+   "textures": 7,
+   "geometries": 32,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "jewelrybox",
+  "zone": 33,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2265,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 473,
+  "mem": {
+   "textures": 7,
+   "geometries": 52,
+   "liveTextures": 3,
+   "liveTextureMB": 1
+  }
+ },
+ {
+  "id": "lipstick",
+  "zone": 33,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2013,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 202,
+  "mem": {
+   "textures": 5,
+   "geometries": 26,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "pearls",
+  "zone": 33,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2012,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 325,
+  "mem": {
+   "textures": 5,
+   "geometries": 21,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "perfume",
+  "zone": 33,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1516,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 232,
+  "mem": {
+   "textures": 7,
+   "geometries": 31,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "sneakers",
+  "zone": 33,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2760,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 199,
+  "mem": {
+   "textures": 6,
+   "geometries": 38,
+   "liveTextures": 2,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "sunglasses",
+  "zone": 33,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1888,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 232,
+  "mem": {
+   "textures": 6,
+   "geometries": 30,
+   "liveTextures": 2,
+   "liveTextureMB": 0.4
+  }
+ },
+ {
+  "id": "wristwatch",
+  "zone": 33,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1893,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 238,
+  "mem": {
+   "textures": 6,
+   "geometries": 31,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "binoculars",
+  "zone": 34,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2012,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 184,
+  "mem": {
+   "textures": 6,
+   "geometries": 40,
+   "liveTextures": 2,
+   "liveTextureMB": 0.4
+  }
+ },
+ {
+  "id": "camplantern",
+  "zone": 34,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1643,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 180,
+  "mem": {
+   "textures": 5,
+   "geometries": 35,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "campstove",
+  "zone": 34,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 3140,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 171,
+  "mem": {
+   "textures": 5,
+   "geometries": 37,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "compass",
+  "zone": 34,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1644,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 192,
+  "mem": {
+   "textures": 6,
+   "geometries": 29,
+   "liveTextures": 2,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "firewood",
+  "zone": 34,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2126,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 181,
+  "mem": {
+   "textures": 7,
+   "geometries": 23,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "flashlight",
+  "zone": 34,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2626,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 183,
+  "mem": {
+   "textures": 7,
+   "geometries": 28,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "sleepingbag",
+  "zone": 34,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2779,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 184,
+  "mem": {
+   "textures": 7,
+   "geometries": 27,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "smores",
+  "zone": 34,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2273,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 307,
+  "mem": {
+   "textures": 7,
+   "geometries": 27,
+   "liveTextures": 3,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "thermos",
+  "zone": 34,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2514,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 175,
+  "mem": {
+   "textures": 6,
+   "geometries": 26,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "tinmug",
+  "zone": 34,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2401,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 218,
+  "mem": {
+   "textures": 6,
+   "geometries": 22,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "chewball",
+  "zone": 35,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2135,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 210,
+  "mem": {
+   "textures": 6,
+   "geometries": 21,
+   "liveTextures": 2,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "dogbowl",
+  "zone": 35,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2645,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 181,
+  "mem": {
+   "textures": 8,
+   "geometries": 28,
+   "liveTextures": 4,
+   "liveTextureMB": 3.8
+  }
+ },
+ {
+  "id": "fishbowl",
+  "zone": 35,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1763,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 297,
+  "mem": {
+   "textures": 7,
+   "geometries": 44,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "fishfood",
+  "zone": 35,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2135,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 185,
+  "mem": {
+   "textures": 6,
+   "geometries": 22,
+   "liveTextures": 2,
+   "liveTextureMB": 3
+  }
+ },
+ {
+  "id": "hamsterwheel",
+  "zone": 35,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1887,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 181,
+  "mem": {
+   "textures": 5,
+   "geometries": 32,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "seedbell",
+  "zone": 35,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1759,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 177,
+  "mem": {
+   "textures": 6,
+   "geometries": 26,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "squeakybone",
+  "zone": 35,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2388,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 178,
+  "mem": {
+   "textures": 6,
+   "geometries": 28,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "tankcastle",
+  "zone": 35,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1879,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 179,
+  "mem": {
+   "textures": 6,
+   "geometries": 54,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "toymouse",
+  "zone": 35,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2269,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 194,
+  "mem": {
+   "textures": 6,
+   "geometries": 26,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "yarnball",
+  "zone": 35,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2258,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 185,
+  "mem": {
+   "textures": 7,
+   "geometries": 21,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "applecrate",
+  "zone": 36,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2136,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 325,
+  "mem": {
+   "textures": 8,
+   "geometries": 25,
+   "liveTextures": 4,
+   "liveTextureMB": 1.7
+  }
+ },
+ {
+  "id": "breadloaf",
+  "zone": 36,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2634,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 170,
+  "mem": {
+   "textures": 6,
+   "geometries": 19,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "cheesewheel",
+  "zone": 36,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2881,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 192,
+  "mem": {
+   "textures": 7,
+   "geometries": 25,
+   "liveTextures": 3,
+   "liveTextureMB": 0.7
+  }
+ },
+ {
+  "id": "eggbasket",
+  "zone": 36,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1890,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 360,
+  "mem": {
+   "textures": 9,
+   "geometries": 34,
+   "liveTextures": 5,
+   "liveTextureMB": 1.8
+  }
+ },
+ {
+  "id": "giantcheese",
+  "zone": 36,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 3017,
+  "appearFrameMs": 17,
+  "breakFrameMs": 33,
+  "errors": [],
+  "failed": [],
+  "loadMs": 246,
+  "mem": {
+   "textures": 6,
+   "geometries": 23,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "grainsack",
+  "zone": 36,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2389,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 395,
+  "mem": {
+   "textures": 10,
+   "geometries": 27,
+   "liveTextures": 6,
+   "liveTextureMB": 3.6
+  }
+ },
+ {
+  "id": "haybale",
+  "zone": 36,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2760,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 251,
+  "mem": {
+   "textures": 6,
+   "geometries": 22,
+   "liveTextures": 2,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "honeycomb",
+  "zone": 36,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2260,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 318,
+  "mem": {
+   "textures": 6,
+   "geometries": 27,
+   "liveTextures": 2,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "milkbottle",
+  "zone": 36,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1387,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 229,
+  "mem": {
+   "textures": 6,
+   "geometries": 23,
+   "liveTextures": 2,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "picklejar",
+  "zone": 36,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1767,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 291,
+  "mem": {
+   "textures": 8,
+   "geometries": 37,
+   "liveTextures": 4,
+   "liveTextureMB": 1.4
+  }
+ },
+ {
+  "id": "alienplush",
+  "zone": 37,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2139,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 242,
+  "mem": {
+   "textures": 9,
+   "geometries": 35,
+   "liveTextures": 5,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "moonlamp",
+  "zone": 37,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1636,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 332,
+  "mem": {
+   "textures": 8,
+   "geometries": 27,
+   "liveTextures": 4,
+   "liveTextureMB": 2.9
+  }
+ },
+ {
+  "id": "planets",
+  "zone": 37,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1792,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 240,
+  "mem": {
+   "textures": 12,
+   "geometries": 26,
+   "liveTextures": 8,
+   "liveTextureMB": 2
+  }
+ },
+ {
+  "id": "satellite",
+  "zone": 37,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2636,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 243,
+  "mem": {
+   "textures": 7,
+   "geometries": 36,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "spacefood",
+  "zone": 37,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2134,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 238,
+  "mem": {
+   "textures": 6,
+   "geometries": 25,
+   "liveTextures": 2,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "spacehelmet",
+  "zone": 37,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2011,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 236,
+  "mem": {
+   "textures": 6,
+   "geometries": 31,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "stationmodel",
+  "zone": 37,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 3138,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 224,
+  "mem": {
+   "textures": 9,
+   "geometries": 39,
+   "liveTextures": 5,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "telescope",
+  "zone": 37,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2638,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 226,
+  "mem": {
+   "textures": 6,
+   "geometries": 36,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "toyrocket",
+  "zone": 37,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1896,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 201,
+  "mem": {
+   "textures": 5,
+   "geometries": 30,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "toyufo",
+  "zone": 37,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2639,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 216,
+  "mem": {
+   "textures": 5,
+   "geometries": 32,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "bikehelmet",
+  "zone": 38,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2256,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 253,
+  "mem": {
+   "textures": 6,
+   "geometries": 24,
+   "liveTextures": 2,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "firetruck",
+  "zone": 38,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 3017,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 250,
+  "mem": {
+   "textures": 8,
+   "geometries": 35,
+   "liveTextures": 4,
+   "liveTextureMB": 1.1
+  }
+ },
+ {
+  "id": "rollerskate",
+  "zone": 38,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2009,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 251,
+  "mem": {
+   "textures": 5,
+   "geometries": 25,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "skateboard",
+  "zone": 38,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2374,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 256,
+  "mem": {
+   "textures": 6,
+   "geometries": 25,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "tire",
+  "zone": 38,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2760,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 231,
+  "mem": {
+   "textures": 6,
+   "geometries": 19,
+   "liveTextures": 2,
+   "liveTextureMB": 2.6
+  }
+ },
+ {
+  "id": "toyboat",
+  "zone": 38,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1755,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 252,
+  "mem": {
+   "textures": 8,
+   "geometries": 29,
+   "liveTextures": 4,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "toybus",
+  "zone": 38,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2641,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 244,
+  "mem": {
+   "textures": 6,
+   "geometries": 28,
+   "liveTextures": 2,
+   "liveTextureMB": 0.6
+  }
+ },
+ {
+  "id": "toyplane",
+  "zone": 38,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2014,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 229,
+  "mem": {
+   "textures": 7,
+   "geometries": 27,
+   "liveTextures": 3,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "toytruck",
+  "zone": 38,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2762,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 241,
+  "mem": {
+   "textures": 6,
+   "geometries": 29,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "trafficcone",
+  "zone": 38,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2382,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 221,
+  "mem": {
+   "textures": 6,
+   "geometries": 21,
+   "liveTextures": 2,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "amber",
+  "zone": 39,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2133,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 220,
+  "mem": {
+   "textures": 5,
+   "geometries": 28,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "bigbone",
+  "zone": 39,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1524,
+  "appearFrameMs": 17,
+  "breakFrameMs": null,
+  "errors": [],
+  "failed": [],
+  "loadMs": 208,
+  "mem": {
+   "textures": 6,
+   "geometries": 22,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "dinoegg",
+  "zone": 39,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1771,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 216,
+  "mem": {
+   "textures": 6,
+   "geometries": 21,
+   "liveTextures": 2,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "dinogummies",
+  "zone": 39,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2397,
+  "appearFrameMs": null,
+  "breakFrameMs": null,
+  "errors": [],
+  "failed": [],
+  "loadMs": 224,
+  "mem": {
+   "textures": 5,
+   "geometries": 26,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "dinoskull",
+  "zone": 39,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2015,
+  "appearFrameMs": 17,
+  "breakFrameMs": null,
+  "errors": [],
+  "failed": [],
+  "loadMs": 340,
+  "mem": {
+   "textures": 6,
+   "geometries": 24,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "footprint",
+  "zone": 39,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 887,
+  "appearFrameMs": 17,
+  "breakFrameMs": null,
+  "errors": [],
+  "failed": [],
+  "loadMs": 379,
+  "mem": {
+   "textures": 6,
+   "geometries": 21,
+   "liveTextures": 2,
+   "liveTextureMB": 0.9
+  }
+ },
+ {
+  "id": "fossil",
+  "zone": 39,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2262,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 393,
+  "mem": {
+   "textures": 7,
+   "geometries": 22,
+   "liveTextures": 3,
+   "liveTextureMB": 1.5
+  }
+ },
+ {
+  "id": "gianttooth",
+  "zone": 39,
+  "ok": true,
+  "taps": 2,
+  "breakMs": 5501,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 560,
+  "mem": {
+   "textures": 7,
+   "geometries": 21,
+   "liveTextures": 3,
+   "liveTextureMB": 2.8
+  }
+ },
+ {
+  "id": "toytrex",
+  "zone": 39,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 1890,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 310,
+  "mem": {
+   "textures": 5,
+   "geometries": 35,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ },
+ {
+  "id": "toytricera",
+  "zone": 39,
+  "ok": true,
+  "taps": 1,
+  "breakMs": 2013,
+  "appearFrameMs": 17,
+  "breakFrameMs": 17,
+  "errors": [],
+  "failed": [],
+  "loadMs": 241,
+  "mem": {
+   "textures": 5,
+   "geometries": 36,
+   "liveTextures": 1,
+   "liveTextureMB": 0.3
+  }
+ }
+]

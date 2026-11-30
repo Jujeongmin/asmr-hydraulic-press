@@ -6,8 +6,8 @@
 // Progress is only about seeing new things:
 // - zones of 10 items (the 10th is the zone's finale), opened with gold
 // - after the last zone the world repeats (★2, ★3, ...) with bigger gold numbers, so it never ends
-// - reasons to come back (no attendance rewards): collection silhouettes, a daily special,
-//   delivery boxes that pile up while the game is closed (1 per hour, up to 8)
+// - reasons to come back (no attendance rewards, and nothing is paid for being away): collection silhouettes,
+//   a daily special, surprises and fever in play
 
 /** How it breaks: soft squashes flat, liquid splats, hard holds then shatters, metal folds. */
 export type Material = "soft" | "liquid" | "hard" | "metal";
@@ -16,7 +16,7 @@ export type Strain = "wet" | "crunch" | "glass" | "plastic";
 
 export type ItemDef = {
   id: string;
-  zone: number;        // 0.. for world items, -1 for daily specials and the delivery box
+  zone: number;        // 0.. for world items, -1 for daily specials and the treasure chest
   mat: Material;
   time: number;        // seconds. soft/liquid/metal: how long the squash takes. hard (and burst): how long it holds before breaking
   names: { en: string; ko: string };
@@ -28,13 +28,15 @@ export type ItemDef = {
   powder?: boolean;    // explodes into fine dust (Prince Rupert's drop)
   hits?: number;       // full presses it survives before breaking (default 1); `time` is per press
   crumble?: boolean;   // brittle pile (chips, cookies): crunches down steadily into crumbs instead of holding
+  air?: boolean;       // full of air (balls, balloons, a swim ring): bulges flat under the press, then pops; nothing sprays
+  confetti?: boolean;  // a party popper or confetti cannon: confetti flies when it breaks
 };
-type Opt = Partial<Pick<ItemDef, "juice" | "boss" | "burst" | "strain" | "powder" | "hits" | "crumble">>;
+type Opt = Partial<Pick<ItemDef, "juice" | "boss" | "burst" | "strain" | "powder" | "hits" | "crumble" | "air" | "confetti">>;
 const I = (id: string, zone: number, mat: Material, time: number, en: string, ko: string, sfx: string, o: Opt = {}): ItemDef =>
   ({ id, zone, mat, time, names: { en, ko }, sfx, ...o });
 
 /** True when the item holds against the press for `time`, then breaks all at once. */
-export const resists = (d: ItemDef) => (d.mat === "hard" && !d.crumble) || !!d.burst;
+export const resists = (d: ItemDef) => (d.mat === "hard" && !d.crumble) || !!d.burst || !!d.air;
 
 const G = { strain: "glass" as Strain }, P = { strain: "plastic" as Strain }, K = { strain: "crunch" as Strain };
 
@@ -42,7 +44,7 @@ export const ITEMS: ItemDef[] = [
   // 0 Squishy Shop: flattens the moment it is touched
   I("pudding", 0, "liquid", 1.0, "Pudding", "푸딩", "crush-pudding", { juice: 0xf5c542 }),
   I("marshmallow", 0, "soft", 1.3, "Marshmallows", "마시멜로", "crush-marshmallow"),
-  I("mochi", 0, "soft", 1.4, "Mochi", "찹쌀떡", "crush-mochi", { juice: 0xe0233f }),
+  I("mochi", 0, "soft", 1.4, "Mochi", "찹쌀떡", "crush-mochi", { juice: 0xff7aa2 }),
   I("jelly", 0, "liquid", 1.1, "Jelly Cubes", "젤리", "crush-jelly", { juice: 0x45c8ff }),
   I("butter", 0, "soft", 1.3, "Butter", "버터", "crush-butter", { juice: 0xffe07a }),
   I("squishybun", 0, "soft", 1.2, "Bear Bun", "곰돌이 빵", "crush-bread-bun"),
@@ -64,12 +66,12 @@ export const ITEMS: ItemDef[] = [
   // 2 Glass Fruit: holds, creaks, then bursts into shards and juice
   I("gstrawberry", 2, "hard", 0.5, "Glass Strawberry", "유리 딸기", "crush-glass-fruit", { juice: 0xff2d55, ...G }),
   I("ggrape", 2, "hard", 0.5, "Glass Grapes", "유리 포도", "crush-glass-grapes", { juice: 0x8e44ff, ...G }),
-  I("gcherry", 2, "hard", 0.55, "Glass Cherries", "유리 체리", "crush-glass-fruit", { juice: 0xd1102a, ...G }),
+  I("gcherry", 2, "hard", 0.55, "Glass Cherries", "유리 체리", "crush-gcherry", { juice: 0xff3d7f, ...G }),
   I("gorange", 2, "hard", 0.6, "Glass Orange", "유리 오렌지", "crush-glass-juicy", { juice: 0xff9a1f, ...G }),
   I("gbanana", 2, "hard", 0.6, "Glass Banana", "유리 바나나", "crush-glass-long", { juice: 0xffe14d, ...G }),
-  I("gapple", 2, "hard", 0.7, "Glass Apple", "유리 사과", "crush-glass-juicy", { juice: 0xff3b3b, ...G }),
-  I("gmango", 2, "hard", 0.7, "Glass Mango", "유리 망고", "crush-glass-juicy", { juice: 0xffb02e, ...G }),
-  I("gpineapple", 2, "hard", 0.8, "Glass Pineapple", "유리 파인애플", "crush-glass-long", { juice: 0xffd23f, ...G }),
+  I("gapple", 2, "hard", 0.7, "Glass Apple", "유리 사과", "crush-gapple", { juice: 0xff3b3b, ...G }),
+  I("gmango", 2, "hard", 0.7, "Glass Mango", "유리 망고", "crush-gmango", { juice: 0xffb02e, ...G }),
+  I("gpineapple", 2, "hard", 0.8, "Glass Pineapple", "유리 파인애플", "crush-gpineapple", { juice: 0xffd23f, ...G }),
   I("gmelon", 2, "hard", 1.0, "Glass Watermelon", "유리 수박", "crush-glass-watermelon", { juice: 0xff3b5c, ...G }),
   // the toughest thing in the game: it shrugs off two full presses and only gives up on the third
   I("rupert", 2, "hard", 2.2, "Prince Rupert's Drop", "루퍼트 왕자의 눈물", "crush-rupert-drop", { boss: true, powder: true, hits: 3, ...G }),
@@ -89,9 +91,9 @@ export const ITEMS: ItemDef[] = [
   I("cup", 4, "metal", 1.4, "Silver Cup", "은 컵", "crush-silver-cup"),
   I("goldbar", 4, "metal", 1.8, "Gold Bars", "금괴", "crush-gold"),
   I("crown", 4, "metal", 1.5, "Crown", "왕관", "crush-crown"),
-  I("ruby", 4, "hard", 1.2, "Ruby", "루비", "crush-gemstone", G),
-  I("emerald", 4, "hard", 1.3, "Emerald", "에메랄드", "crush-gemstone", G),
-  I("sapphire", 4, "hard", 1.4, "Sapphire", "사파이어", "crush-gemstone", G),
+  I("ruby", 4, "hard", 1.2, "Ruby", "루비", "crush-ruby", G),
+  I("emerald", 4, "hard", 1.3, "Emerald", "에메랄드", "crush-emerald", G),
+  I("sapphire", 4, "hard", 1.4, "Sapphire", "사파이어", "crush-sapphire", G),
   I("trophy", 4, "metal", 1.6, "Gold Trophy", "황금 트로피", "crush-trophy"),
   I("safe", 4, "metal", 2.4, "Safe", "금고", "crush-safe"),
   I("diamond", 4, "hard", 2.6, "Diamond", "다이아몬드", "crush-diamond", { boss: true, ...G }),
@@ -122,7 +124,7 @@ export const ITEMS: ItemDef[] = [
   I("jawbreaker", 7, "hard", 1.2, "Jawbreaker", "왕사탕", "crush-jawbreaker", G),
   I("cottoncandy", 7, "soft", 0.9, "Cotton Candy", "솜사탕", "crush-cottoncandy"),
   I("candycane", 7, "hard", 0.4, "Candy Canes", "지팡이 사탕", "crush-candycane", G),
-  I("gumballs", 7, "hard", 0.5, "Gumballs", "풍선껌 볼", "crush-gumballs", K),
+  I("gumballs", 7, "hard", 0.5, "Gumballs", "껌볼", "crush-gumballs", K),
   I("jellybeans", 7, "hard", 0.6, "Jelly Bean Jar", "젤리빈 병", "crush-jellybeans", G),
   I("candyapple", 7, "hard", 0.6, "Candy Apple", "사과 사탕", "crush-candyapple", { juice: 0xff3b3b, ...G }),
   I("tanghulu", 7, "hard", 0.45, "Tanghulu", "탕후루", "crush-tanghulu", { juice: 0xff2d55, ...G }),
@@ -136,7 +138,7 @@ export const ITEMS: ItemDef[] = [
   I("toothpaste", 8, "liquid", 1.2, "Toothpaste", "치약", "crush-toothpaste", { juice: 0x7fe0d8 }),
   I("shampoo", 8, "liquid", 1.3, "Shampoo", "샴푸", "crush-shampoo", { juice: 0xff8fc8 }),
   I("candle", 8, "soft", 1.4, "Candle", "양초", "crush-candle"),
-  I("bathsalt", 8, "hard", 0.6, "Bath Salts", "배쓰 솔트", "crush-bathsalt", { juice: 0xffd1e8, ...G }),
+  I("bathsalt", 8, "hard", 0.6, "Bath Salts", "목욕 소금", "crush-bathsalt", G),
   I("loofah", 8, "soft", 1.1, "Shower Puff", "샤워볼", "crush-loofah"),
   I("giantsoap", 8, "soft", 1.9, "Giant Soap", "거대 비누", "crush-giantsoap", { boss: true }),
   // 9 ASMR Lab: the classics of crushing videos: sand, foam, clay, beads
@@ -145,17 +147,17 @@ export const ITEMS: ItemDef[] = [
   I("claystack", 9, "soft", 1.4, "Rainbow Clay", "무지개 점토", "crush-claystack"),
   I("waterbeads", 9, "liquid", 1.0, "Water Beads", "개구리알", "crush-waterbeads", { juice: 0x45c8ff }),
   I("chalk", 9, "hard", 0.7, "Chalk", "분필", "crush-chalk", { crumble: true }),
-  I("playdough", 9, "soft", 1.3, "Play Dough", "플레이도우", "crush-playdough"),
+  I("playdough", 9, "soft", 1.3, "Modeling Dough", "말랑 점토", "crush-playdough"),
   I("glitterslime", 9, "liquid", 1.3, "Glitter Slime", "반짝이 슬라임", "crush-glitterslime", { juice: 0xc86bff }),
-  I("bubblewrap", 9, "soft", 1.5, "Bubble Wrap", "뽁뽁이", "crush-bubblewrap"),
+  I("bubblewrap", 9, "soft", 1.5, "Bubble Sheet", "뽁뽁이", "crush-bubblewrap"),
   I("foambricks", 9, "soft", 1.2, "Foam Bricks", "스펀지 블록", "crush-foambricks"),
   I("foamtower", 9, "hard", 1.6, "Foam Tower", "플로랄 폼 탑", "crush-foamtower", { crumble: true, boss: true }),
   // 10 Desk: stationery: paper stacks sink, plastic snaps
   I("pencils", 10, "hard", 0.4, "Pencils", "연필", "crush-pencils", K),
   I("eraser", 10, "soft", 1.2, "Eraser", "지우개", "crush-eraser"),
-  I("stickynotes", 10, "soft", 1.3, "Sticky Notes", "포스트잇", "crush-stickynotes"),
+  I("stickynotes", 10, "soft", 1.3, "Sticky Notes", "붙임쪽지", "crush-stickynotes"),
   I("tape", 10, "hard", 0.7, "Tape Roll", "테이프", "crush-tape", P),
-  I("gluestick", 10, "liquid", 1.1, "Glue Stick", "딱풀", "crush-gluestick", { juice: 0xf4f0e6 }),
+  I("gluestick", 10, "liquid", 1.1, "Glue Stick", "고체 풀", "crush-gluestick", { juice: 0xf4f0e6 }),
   I("carddeck", 10, "soft", 1.4, "Card Deck", "카드 한 벌", "crush-carddeck"),
   I("book", 10, "soft", 1.6, "Book", "책", "crush-book"),
   I("calculator", 10, "hard", 0.8, "Calculator", "계산기", "crush-calculator", P),
@@ -165,7 +167,7 @@ export const ITEMS: ItemDef[] = [
   I("sodacan", 11, "metal", 1.0, "Soda Can", "음료수 캔", "crush-sodacan", { juice: 0xffffff }),
   I("tincan", 11, "metal", 1.4, "Tin Can", "통조림", "crush-tincan", { juice: 0xe8281e }),
   I("eggcarton", 11, "liquid", 0.9, "Egg Carton", "계란 한 판", "crush-eggcarton", { juice: 0xffc21a }),
-  I("teacup", 11, "hard", 0.4, "Tea Cup", "찻잔", "crush-teacup", G),
+  I("teacup", 11, "hard", 0.4, "Tea Cup", "찻잔", "crush-teacup", { juice: 0xc0702e, ...G }),
   I("platestack", 11, "hard", 0.6, "Plates", "접시 더미", "crush-platestack", G),
   I("bottle", 11, "hard", 0.7, "Glass Bottle", "유리병", "crush-bottle", G),
   I("pot", 11, "metal", 1.7, "Cooking Pot", "냄비", "crush-pot"),
@@ -180,19 +182,19 @@ export const ITEMS: ItemDef[] = [
   I("coffeecup", 12, "liquid", 0.9, "Coffee Cup", "커피 컵", "crush-coffeecup", { juice: 0x6b3f1c }),
   I("sodabottle", 12, "liquid", 0.6, "Soda Bottle", "탄산음료", "crush-sodabottle", { juice: 0x5a2f14, burst: true, ...P }),
   I("juiceglass", 12, "hard", 0.3, "Juice Glass", "주스 잔", "crush-juiceglass", { juice: 0xff3b5c, ...G }),
-  I("fizzycan", 12, "metal", 1.0, "Fizzy Can", "탄산 캔", "crush-fizzycan", { juice: 0x7cf03a }),
-  I("milkshake", 12, "liquid", 1.0, "Milkshake", "밀크셰이크", "crush-milkshake", { juice: 0xffb3d1 }),
+  I("fizzycan", 12, "metal", 1.0, "Fizzy Can", "사이다 캔", "crush-fizzycan", { juice: 0x7cf03a }),
+  I("milkshake", 12, "hard", 0.45, "Milkshake", "밀크셰이크", "crush-milkshake-v2", { juice: 0xffb3d1, ...G }),
   I("waterjug", 12, "liquid", 0.9, "Water Jug", "생수통", "crush-waterjug", { juice: 0x9fdcff, burst: true, boss: true, ...P }),
   // 13 Freezer: ice cracks, ice cream melts flat
   I("icecube", 13, "hard", 0.5, "Ice Cubes", "얼음", "crush-icecube", { juice: 0xdff4ff, ...G }),
-  I("popsicle", 13, "hard", 0.5, "Popsicle", "아이스바", "crush-popsicle", { juice: 0xff5a7a, ...K }),
+  I("popsicle", 13, "hard", 0.5, "Ice Pop", "아이스바", "crush-popsicle", { juice: 0xff5a7a, ...K }),
   I("icecream", 13, "soft", 1.0, "Ice Cream Cone", "아이스크림 콘", "crush-icecream", { juice: 0xffd1e0 }),
   I("shavedice", 13, "soft", 0.9, "Shaved Ice", "빙수", "crush-shavedice", { juice: 0x7fd6ff }),
   I("icecreamtub", 13, "liquid", 1.2, "Ice Cream Tub", "아이스크림 통", "crush-icecreamtub", { juice: 0xfff3d6 }),
   I("icesandwich", 13, "soft", 1.1, "Ice Cream Sandwich", "아이스크림 샌드", "crush-icesandwich", { juice: 0xfff3d6 }),
   I("iceblock", 13, "hard", 1.2, "Ice Block", "얼음 덩어리", "crush-iceblock", { juice: 0xdff4ff, ...G }),
   I("icicles", 13, "hard", 0.3, "Icicles", "고드름", "crush-icicles", G),
-  I("frozenpeas", 13, "hard", 0.6, "Frozen Peas", "냉동 완두콩", "crush-frozenpeas", K),
+  I("frozenpeas", 13, "hard", 0.6, "Frozen Peas", "냉동 완두콩", "crush-frozenpeas", { crumble: true, ...K }),
   I("iceswan", 13, "hard", 1.5, "Ice Swan", "얼음 백조", "crush-iceswan", { juice: 0xdff4ff, boss: true, ...G }),
   // 14 Gadgets: screens crack, cases snap
   I("phone", 14, "hard", 0.9, "Phone", "스마트폰", "crush-phone", G),
@@ -220,8 +222,8 @@ export const ITEMS: ItemDef[] = [
   I("tennisball", 16, "soft", 1.0, "Tennis Ball", "테니스공", "crush-tennisball"),
   I("golfball", 16, "hard", 1.1, "Golf Ball", "골프공", "crush-golfball", P),
   I("baseball", 16, "soft", 1.4, "Baseball", "야구공", "crush-baseball"),
-  I("basketball", 16, "hard", 0.8, "Basketball", "농구공", "crush-basketball", P),
-  I("soccerball", 16, "hard", 0.8, "Soccer Ball", "축구공", "crush-soccerball", P),
+  I("basketball", 16, "soft", 1.0, "Basketball", "농구공", "crush-basketball", { air: true, ...P }),
+  I("soccerball", 16, "soft", 0.9, "Soccer Ball", "축구공", "crush-soccerball", { air: true, ...P }),
   I("bowlingpin", 16, "hard", 0.9, "Bowling Pins", "볼링핀", "crush-bowlingpin", P),
   I("shuttlecock", 16, "soft", 0.8, "Shuttlecocks", "셔틀콕", "crush-shuttlecock"),
   I("puck", 16, "soft", 1.6, "Hockey Puck", "하키 퍽", "crush-puck"),
@@ -233,7 +235,7 @@ export const ITEMS: ItemDef[] = [
   I("broccoli", 17, "soft", 1.0, "Broccoli", "브로콜리", "crush-broccoli", { juice: 0x3f9b3a }),
   I("onion", 17, "hard", 0.5, "Onion", "양파", "crush-onion", { juice: 0xf4e8ff, ...K }),
   I("potato", 17, "soft", 1.4, "Potato", "감자", "crush-potato", { juice: 0xf2e2a8 }),
-  I("pepper", 17, "liquid", 0.4, "Bell Pepper", "피망", "crush-pepper", { juice: 0xe8281e, burst: true, strain: "wet" }),
+  I("pepper", 17, "hard", 0.4, "Bell Pepper", "피망", "crush-pepper", { juice: 0xfff4e0, ...K }),
   I("cucumber", 17, "soft", 1.0, "Cucumber", "오이", "crush-cucumber", { juice: 0xb8f09a }),
   I("eggplant", 17, "soft", 1.2, "Eggplant", "가지", "crush-eggplant", { juice: 0xe8e0c8 }),
   I("mushroom", 17, "soft", 0.9, "Mushrooms", "버섯", "crush-mushroom"),
@@ -280,49 +282,49 @@ export const ITEMS: ItemDef[] = [
   I("taco", 21, "hard", 0.7, "Taco", "타코", "crush-taco", { crumble: true }),
   I("onionrings", 21, "hard", 0.7, "Onion Rings", "어니언 링", "crush-onionrings", { crumble: true }),
   I("ketchup", 21, "liquid", 0.5, "Ketchup Bottle", "케첩", "crush-ketchup", { juice: 0xd0201a, burst: true, ...P }),
-  I("sodacup", 21, "liquid", 0.9, "Soda Cup", "탄산 컵", "crush-sodacup", { juice: 0x5a2f14 }),
+  I("sodacup", 21, "liquid", 0.9, "Soda Cup", "콜라 컵", "crush-sodacup", { juice: 0x5a2f14 }),
   I("megaburger", 21, "soft", 2.0, "Mega Burger", "메가 버거", "crush-megaburger", { juice: 0xe8281e, boss: true }),
   // 22 Street Food: market snacks: soft, saucy, some crisp
   I("dumplings", 22, "soft", 1.1, "Dumplings", "만두", "crush-dumplings", { juice: 0xfff3d6 }),
-  I("cupnoodles", 22, "liquid", 1.0, "Cup Noodles", "컵라면", "crush-cupnoodles", { juice: 0xff8a1f }),
+  I("cupnoodles", 22, "liquid", 1.0, "Instant Noodles", "컵라면", "crush-cupnoodles", { juice: 0xff8a1f }),
   I("ricerolls", 22, "soft", 1.0, "Rice Rolls", "김밥", "crush-ricerolls"),
   I("riceball", 22, "soft", 1.1, "Rice Ball", "주먹밥", "crush-riceball"),
   I("takoyaki", 22, "soft", 1.0, "Takoyaki", "타코야키", "crush-takoyaki", { juice: 0x6b3f1c }),
   I("springrolls", 22, "hard", 0.7, "Spring Rolls", "춘권", "crush-springrolls", { crumble: true }),
   I("tteokbokki", 22, "liquid", 1.1, "Tteokbokki", "떡볶이", "crush-tteokbokki", { juice: 0xe8281e }),
   I("hotteok", 22, "soft", 1.2, "Sweet Pancake", "호떡", "crush-hotteok", { juice: 0xc8791a }),
-  I("fishbread", 22, "soft", 1.1, "Fish Bread", "붕어빵", "crush-fishbread", { juice: 0x8a3a2a }),
+  I("fishbread", 22, "soft", 1.1, "Fish Bread", "붕어빵", "crush-fishbread", { juice: 0x5b3a2e }),
   I("bento", 22, "soft", 1.8, "Lunch Box", "도시락", "crush-bento", { boss: true }),
   // 23 Chocolate Factory: chocolate: snaps when hard, oozes when soft
   I("truffles", 23, "soft", 1.2, "Truffles", "트러플 초콜릿", "crush-truffles", { juice: 0x5a2f14 }),
   I("brownie", 23, "soft", 1.3, "Brownies", "브라우니", "crush-brownie"),
-  I("chococoins", 23, "metal", 1.0, "Chocolate Coins", "초콜릿 금화", "crush-chococoins"),
+  I("chococoins", 23, "soft", 1.0, "Chocolate Coins", "초콜릿 금화", "crush-chococoins", { juice: 0x5a2f14 }),
   I("cocoamug", 23, "hard", 0.4, "Cocoa Mug", "코코아 잔", "crush-cocoamug", { juice: 0x6b3f1c, ...G }),
   I("chocobunny", 23, "hard", 0.6, "Chocolate Bunny", "초콜릿 토끼", "crush-chocobunny", K),
   I("fudge", 23, "soft", 1.4, "Fudge Cubes", "퍼지", "crush-fudge"),
-  I("pralines", 23, "hard", 0.6, "Praline Box", "프랄린 상자", "crush-pralines", K),
+  I("pralines", 23, "hard", 0.6, "Chocolate Box", "초콜릿 상자", "crush-pralines", K),
   I("cocoapod", 23, "hard", 0.9, "Cocoa Pod", "카카오 열매", "crush-cocoapod", { juice: 0xfff3d6, ...K }),
   I("chocospread", 23, "hard", 0.6, "Chocolate Spread", "초코잼", "crush-chocospread", { juice: 0x4a2410, ...G }),
   I("chocofountain", 23, "liquid", 1.8, "Chocolate Fountain", "초콜릿 분수", "crush-chocofountain", { juice: 0x5a2f14, boss: true }),
   // 24 Party Time: party things: pop, rustle, squash
-  I("balloons", 24, "hard", 0.4, "Balloons", "풍선", "crush-balloons", P),
-  I("partypopper", 24, "hard", 0.5, "Party Popper", "파티 폭죽", "crush-partypopper", P),
+  I("balloons", 24, "soft", 0.3, "Balloons", "풍선", "crush-balloons", { air: true, ...P }),
+  I("partypopper", 24, "hard", 0.5, "Party Popper", "파티 폭죽", "crush-partypopper", { confetti: true, ...P }),
   I("giftbox", 24, "soft", 1.3, "Gift Box", "선물 상자", "crush-giftbox"),
   I("pinata", 24, "hard", 0.8, "Pinata", "피냐타", "crush-pinata", K),
   I("partyhat", 24, "soft", 0.9, "Party Hats", "고깔모자", "crush-partyhat"),
-  I("confetti", 24, "hard", 0.5, "Confetti Cannon", "컨페티 캐넌", "crush-confetti", P),
+  I("confetti", 24, "hard", 0.5, "Confetti Cannon", "꽃가루 대포", "crush-confetti", { confetti: true, ...P }),
   I("glowsticks", 24, "hard", 0.5, "Glow Sticks", "야광봉", "crush-glowsticks", { juice: 0x7cf03a, ...P }),
   I("partyblower", 24, "soft", 1.0, "Party Blower", "피리 풍선", "crush-partyblower"),
   I("cakepops", 24, "soft", 1.0, "Cake Pops", "케이크 팝", "crush-cakepops", { juice: 0xff9ac8 }),
   I("giantgift", 24, "soft", 2.0, "Giant Gift", "거대 선물", "crush-giantgift", { boss: true }),
   // 25 Beach: beach gear: plastic pops and cracks, shells crunch
   I("sandbucket", 25, "hard", 0.8, "Sand Bucket", "모래 양동이", "crush-sandbucket", P),
-  I("beachball", 25, "hard", 0.7, "Beach Ball", "비치볼", "crush-beachball", P),
+  I("beachball", 25, "soft", 0.6, "Beach Ball", "비치볼", "crush-beachball", { air: true, ...P }),
   I("flipflops", 25, "soft", 1.3, "Flip Flops", "슬리퍼", "crush-flipflops"),
   I("seashells", 25, "hard", 0.5, "Seashells", "조개껍데기", "crush-seashells", K),
   I("starfish", 25, "soft", 1.0, "Rubber Starfish", "고무 불가사리", "crush-starfish"),
   I("sunscreen", 25, "liquid", 1.1, "Sunscreen", "선크림", "crush-sunscreen", { juice: 0xfff6ec }),
-  I("swimring", 25, "hard", 0.8, "Swim Ring", "튜브", "crush-swimring", P),
+  I("swimring", 25, "soft", 0.7, "Swim Ring", "튜브", "crush-swimring", { air: true, ...P }),
   I("snorkel", 25, "hard", 0.8, "Snorkel Mask", "스노클", "crush-snorkel", P),
   I("tropicaldrink", 25, "hard", 0.4, "Tropical Drink", "열대 음료", "crush-tropicaldrink", { juice: 0xffb02e, ...G }),
   I("coolerbox", 25, "hard", 1.4, "Cooler Box", "아이스박스", "crush-coolerbox", { juice: 0x9fdcff, boss: true, ...P }),
@@ -354,7 +356,7 @@ export const ITEMS: ItemDef[] = [
   I("wateringcan", 28, "metal", 1.4, "Watering Can", "물뿌리개", "crush-wateringcan", { juice: 0x9fdcff }),
   I("seedpackets", 28, "soft", 1.2, "Seed Packets", "씨앗 봉투", "crush-seedpackets"),
   I("gnome", 28, "hard", 0.9, "Garden Gnome", "정원 요정", "crush-gnome", K),
-  I("sunflower", 28, "soft", 1.0, "Sunflower", "해바라기", "crush-sunflower", { juice: 0xffd23f }),
+  I("sunflower", 28, "soft", 1.0, "Sunflower", "해바라기", "crush-sunflower"),
   I("succulent", 28, "soft", 1.0, "Succulent", "다육이", "crush-succulent", { juice: 0x8fd43a }),
   I("birdhouse", 28, "hard", 0.9, "Bird House", "새집", "crush-birdhouse", K),
   I("terrarium", 28, "hard", 0.6, "Terrarium", "테라리움", "crush-terrarium", G),
@@ -390,7 +392,7 @@ export const ITEMS: ItemDef[] = [
   I("volcano", 31, "hard", 0.9, "Volcano Model", "화산 모형", "crush-volcano", { juice: 0xff5a10, ...K }),
   I("goggles", 31, "hard", 0.7, "Safety Goggles", "보안경", "crush-goggles", P),
   I("magnifier", 31, "hard", 0.5, "Magnifier", "돋보기", "crush-magnifier", G),
-  I("goojar", 31, "liquid", 1.1, "Goo Jar", "끈적이 병", "crush-goojar", { juice: 0x7cf03a }),
+  I("goojar", 31, "hard", 0.5, "Goo Jar", "끈적이 병", "crush-goojar-v2", { juice: 0x7cf03a, ...G }),
   I("microscope", 31, "metal", 1.9, "Microscope", "현미경", "crush-microscope", { boss: true }),
   // 32 Art Studio: paint squirts, jars shatter
   I("painttubes", 32, "liquid", 0.9, "Paint Tubes", "물감", "crush-painttubes", { juice: 0x2f7bff }),
@@ -399,7 +401,7 @@ export const ITEMS: ItemDef[] = [
   I("claypot", 32, "hard", 0.6, "Clay Pot", "도자기", "crush-claypot", K),
   I("sketchbook", 32, "soft", 1.4, "Sketchbook", "스케치북", "crush-sketchbook"),
   I("spraycan", 32, "metal", 1.1, "Spray Paint", "스프레이 페인트", "crush-spraycan", { juice: 0xff4fa3 }),
-  I("glitterjar", 32, "hard", 0.5, "Glitter Jar", "반짝이 병", "crush-glitterjar", { juice: 0xffd23f, ...G }),
+  I("glitterjar", 32, "hard", 0.5, "Glitter Jar", "반짝이 병", "crush-glitterjar", G),
   I("markers", 32, "hard", 0.5, "Markers", "마커 세트", "crush-markers", P),
   I("inkbottle", 32, "hard", 0.4, "Ink Bottle", "잉크병", "crush-inkbottle", { juice: 0x1a1a2e, ...G }),
   I("paintbuckets", 32, "metal", 1.6, "Paint Buckets", "페인트 통 탑", "crush-paintbuckets", { juice: 0xff8a1f, boss: true }),
@@ -417,9 +419,9 @@ export const ITEMS: ItemDef[] = [
   // 34 Campsite: camp gear: tin folds, glass pops, soft things squash
   I("flashlight", 34, "metal", 1.3, "Flashlight", "손전등", "crush-flashlight"),
   I("camplantern", 34, "hard", 0.7, "Camp Lantern", "캠핑 랜턴", "crush-camplantern", G),
-  I("thermos", 34, "metal", 1.6, "Thermos", "보온병", "crush-thermos", { juice: 0x6b3f1c }),
+  I("thermos", 34, "metal", 1.6, "Camp Flask", "보온병", "crush-thermos", { juice: 0x6b3f1c }),
   I("compass", 34, "hard", 0.6, "Compass", "나침반", "crush-compass", G),
-  I("smores", 34, "soft", 1.0, "Smores", "스모어", "crush-smores", { juice: 0x5a2f14 }),
+  I("smores", 34, "soft", 1.0, "S'mores", "스모어", "crush-smores", { juice: 0x5a2f14 }),
   I("tinmug", 34, "metal", 1.2, "Tin Mug", "양철 컵", "crush-tinmug"),
   I("binoculars", 34, "hard", 0.9, "Binoculars", "쌍안경", "crush-binoculars", P),
   I("sleepingbag", 34, "soft", 1.6, "Sleeping Bag", "침낭", "crush-sleepingbag"),
@@ -427,14 +429,14 @@ export const ITEMS: ItemDef[] = [
   I("campstove", 34, "metal", 2.0, "Camp Stove", "캠핑 버너", "crush-campstove", { boss: true }),
   // 35 Pet Shop: pet toys and supplies (no animals)
   I("squeakybone", 35, "soft", 1.1, "Squeaky Bone", "삑삑이 뼈다귀", "crush-squeakybone"),
-  I("dogbowl", 35, "metal", 1.3, "Dog Bowl", "강아지 밥그릇", "crush-dogbowl", { juice: 0xb8794a }),
+  I("dogbowl", 35, "metal", 1.3, "Dog Bowl", "강아지 밥그릇", "crush-dogbowl"),
   I("toymouse", 35, "soft", 1.0, "Toy Mouse", "쥐 장난감", "crush-toymouse"),
   I("hamsterwheel", 35, "hard", 0.8, "Hamster Wheel", "쳇바퀴", "crush-hamsterwheel", P),
   I("fishfood", 35, "metal", 1.0, "Fish Food Tin", "물고기 밥", "crush-fishfood"),
   I("seedbell", 35, "hard", 0.7, "Seed Bell", "새 모이 종", "crush-seedbell", { crumble: true }),
-  I("chewball", 35, "soft", 1.0, "Chew Ball", "씹는 공", "crush-chewball"),
+  I("chewball", 35, "soft", 1.0, "Chew Ball", "강아지 공", "crush-chewball"),
   I("yarnball", 35, "soft", 1.1, "Yarn Ball", "털실 뭉치", "crush-yarnball"),
-  I("tankcastle", 35, "hard", 0.8, "Tank Castle", "어항 성", "crush-tankcastle", K),
+  I("tankcastle", 35, "hard", 0.8, "Aquarium Castle", "어항 성", "crush-tankcastle", K),
   I("fishbowl", 35, "liquid", 0.8, "Fish Bowl", "어항", "crush-fishbowl", { juice: 0x9fdcff, burst: true, boss: true, ...G }),
   // 36 Farm Shop: farm food: cheese sinks, jars shatter, sacks sag
   I("cheesewheel", 36, "soft", 1.5, "Cheese Wheel", "치즈 덩어리", "crush-cheesewheel", { juice: 0xffd23f }),
@@ -443,7 +445,7 @@ export const ITEMS: ItemDef[] = [
   I("breadloaf", 36, "soft", 1.4, "Bread Loaf", "식빵", "crush-breadloaf"),
   I("haybale", 36, "soft", 1.5, "Hay Bale", "건초 더미", "crush-haybale"),
   I("eggbasket", 36, "liquid", 0.8, "Egg Basket", "계란 바구니", "crush-eggbasket", { juice: 0xffc21a }),
-  I("applecrate", 36, "hard", 0.9, "Apple Crate", "사과 상자", "crush-applecrate", { juice: 0xff3b3b, ...K }),
+  I("applecrate", 36, "hard", 0.9, "Apple Crate", "사과 상자", "crush-applecrate", { juice: 0xfff0a0, ...K }),
   I("picklejar", 36, "hard", 0.6, "Pickle Jar", "피클 병", "crush-picklejar", { juice: 0xb8d94a, ...G }),
   I("grainsack", 36, "soft", 1.3, "Grain Sack", "곡식 자루", "crush-grainsack", { juice: 0xf2d98a }),
   I("giantcheese", 36, "soft", 2.0, "Giant Cheese", "거대 치즈", "crush-giantcheese", { juice: 0xffd23f, boss: true }),
@@ -490,13 +492,14 @@ export const DAILY: ItemDef[] = [
   I("cake", -1, "liquid", 1.3, "Birthday Cake", "생일 케이크", "crush-cake", { juice: 0xfff3e0 }),
   I("disco", -1, "hard", 0.6, "Disco Ball", "디스코 볼", "crush-disco-ball", G),
   I("pumpkin", -1, "liquid", 0.6, "Pumpkin", "호박", "crush-pumpkin", { juice: 0xff8a1f, burst: true, strain: "wet" }),
-  I("goldduck", -1, "metal", 1.4, "Golden Duck", "황금 오리", "crush-gold"),
+  I("goldduck", -1, "metal", 1.4, "Golden Duck", "황금 오리", "crush-goldduck"),
   I("rainbow", -1, "soft", 1.3, "Rainbow Squishy", "무지개 말랑이", "crush-rainbow-squishy"),
   I("snowman", -1, "soft", 1.2, "Snowman", "눈사람", "crush-snow", { juice: 0xffffff }),
   I("melon", -1, "liquid", 0.7, "Watermelon", "수박", "crush-watermelon", { juice: 0xe8344a, burst: true, strain: "wet" }),
   I("rockcandy", -1, "hard", 0.5, "Rock Candy", "얼음 사탕", "crush-rockcandy", G),
 ];
-export const CRATE: ItemDef = I("crate", -1, "soft", 1.1, "Delivery Box", "택배 상자", "crush-cardboard");
+/** A treasure chest that a surprise drops onto the plate: it holds a moment, then bursts open in coins. */
+export const CHEST: ItemDef = I("chest", -1, "hard", 0.7, "Treasure Chest", "보물상자", "crush-coin-pile", K);
 
 // ---- gold ----
 const STEP = 1.045; // each next item pays 4.5% more
@@ -509,19 +512,20 @@ export type Progress = {
   zone: number; cycle: number;
   found: Set<string>;        // "cycle:id"
   daily: string;             // date key of the last daily item crushed
-  crates: number;            // delivery boxes waiting
-  lastSeen: number;          // ms timestamp, for delivery boxes
+  lastSeen: number;          // ms timestamp of the last save
   spawns: number;            // items spawned, to space out the daily item
   bonus: number;             // zone-clear bonus gold not yet claimed (survives a reload)
   counts: Record<string, number>; // "cycle:id" -> how many times it has been crushed (stars come from this)
   cleared: number;           // how many zones have paid their clear bonus (cycle * ZONES + zone + 1 of the latest)
   open: number;              // how many of the current zone's ten items have arrived so far (3..10)
   arrive: number;            // crushes counted toward the next arrival
+  fever: number;             // crushes in the fever gauge (0..FEVER_FILL-1), when no fever is running
+  feverLeft: number;         // crushes left in the running fever (0: none)
+  chest: number;             // treasure chests a surprise has dropped, waiting to come onto the plate
 };
 export type UpgradeKey = "spd" | "inc";
 
 export const SPD_MAX = 20;
-export const CRATE_HOURS_MAX = 8;
 export const DAILY_EVERY = 6; // the daily item shows up every 6th spawn until crushed
 
 // ---- the machine: Speed ----
@@ -535,8 +539,11 @@ export const speed = (p: Progress) => 1.5 * pace(p);
 export const clearSeconds = (pc: number, finale: boolean) => (finale ? 1.6 : 1.0) / pc;
 /** Seconds for the old item to leave and the next to hop in. */
 export const swapSeconds = (pc: number) => 0.55 / pc;
-/** Rough length of one whole cycle for an item that takes `crush` seconds (for balance checks). */
-export const cycleSeconds = (p: Progress, crush: number) => 2 / (speed(p) * 1.3) + crush + clearSeconds(pace(p), false) + swapSeconds(pace(p));
+/** Rough length of one whole cycle for an item that takes `crush` seconds (for balance checks). A fever speeds it all up. */
+export const cycleSeconds = (p: Progress, crush: number) => {
+  const m = feverMachine(p), pc = pace(p) * m;
+  return 2 / (speed(p) * m * 1.3) + crushTime(p, crush) + clearSeconds(pc, false) + swapSeconds(pc);
+};
 
 // ---- zones ----
 export const foundKey = (cycle: number, id: string) => `${cycle}:${id}`;
@@ -549,18 +556,32 @@ export const zoneFoundCount = (p: Progress, z: number) => zoneItems(z).filter((o
 // zone, and the finale is the last to come. So something new is never far away, and nothing (gold, upgrades,
 // ads) can skip the wait: this is what makes the items last.
 export const START_OPEN = 3;
-/** Crushes between two arrivals: 2 in the very first zone, one more per zone, never more than 30 (later worlds stay at 30). */
-export const arrivalGap = (zone: number, cycle = 0) => Math.min(30, 2 + zone + cycle * ZONES);
+/** Inside a zone the first two arrivals come quickly and the later ones a little slower (one entry per arrival, fourth
+ *  item to finale). They add up to 7, so a zone is as long as its average says, but it does not open on the same three
+ *  items for a minute. */
+const ARRIVAL_SHAPE = [0.4, 0.7, 1.1, 1.2, 1.2, 1.2, 1.2];
+/** No arrival ever waits for more crushes than this. */
+const GAP_MAX = 30;
+/** Crushes between two arrivals, averaged over a zone: 2 in the very first zone, one more per zone, up to 30 (later worlds stay at 30). */
+const zoneGap = (zone: number, cycle: number) => Math.min(GAP_MAX, 2 + zone + cycle * ZONES);
+/** Crushes until item number `open` arrives (3 = the fourth item ... 9 = the finale), never more than 30; without `open`, the average of the zone. */
+export const arrivalGap = (zone: number, cycle = 0, open?: number) =>
+  open === undefined ? zoneGap(zone, cycle)
+    : Math.max(2, Math.min(GAP_MAX, Math.round(zoneGap(zone, cycle) * ARRIVAL_SHAPE[Math.min(ARRIVAL_SHAPE.length - 1, Math.max(0, open - START_OPEN))])));
 /** The item that arrives next in the current zone (shown as a silhouette), or null when all ten are here. */
 export const nextArrival = (p: Progress): ItemDef | null => (p.open < PER_ZONE ? zoneItems(p.zone)[p.open] : null);
 /** How close the next arrival is, 0..1. */
-export const arrivalProgress = (p: Progress) => (p.open >= PER_ZONE ? 1 : p.arrive / arrivalGap(p.zone, p.cycle));
+export const arrivalProgress = (p: Progress) => (p.open >= PER_ZONE ? 1 : p.arrive / arrivalGap(p.zone, p.cycle, p.open));
 /** Crushes a zone takes at the very least (before its finale has even arrived). */
-export const zoneCrushes = (zone: number, cycle = 0) => (PER_ZONE - START_OPEN) * arrivalGap(zone, cycle) + PER_ZONE;
+export const zoneCrushes = (zone: number, cycle = 0) => {
+  let n = PER_ZONE;
+  for (let open = START_OPEN; open < PER_ZONE; open++) n += arrivalGap(zone, cycle, open);
+  return n;
+};
 
 // ---- stars: an item is worth crushing again ----
 /** Crushes of one item needed for its 1st, 2nd and 3rd star. */
-export const STAR_AT = [1, 5, 15];
+export const STAR_AT = [1, 3, 8]; // the second star comes in the first minutes of play, the third in the first session
 export const MAX_STARS = STAR_AT.length;
 export const starsFor = (count: number) => STAR_AT.filter((n) => count >= n).length;
 export const countOf = (p: Progress, def: ItemDef) => p.counts[foundKey(p.cycle, def.id)] ?? 0;
@@ -585,7 +606,8 @@ function gateOf(n: number) {
   const zone = n % ZONES, cycle = Math.floor(n / ZONES);
   const typical = ladder(PER_ZONE * zone + 4.5, cycle);
   const usualGold = 1 + 0.2 * n; // the Gold multiplier players have around zone n
-  return Math.max(40, Math.round(typical * zoneCrushes(zone, cycle) * usualGold * GATE_SHARE));
+  // the very first gate is half price: the first new zone must not wait for gold, even for a player who buys every upgrade that lights up
+  return Math.max(40, Math.round(typical * zoneCrushes(zone, cycle) * usualGold * GATE_SHARE * (n === 0 ? 0.5 : 1)));
 }
 /** Gold needed to open what comes next (the next zone, or the next world after the last zone). */
 export const nextPrice = (p: Progress) => gateOf(absZone(p));
@@ -602,10 +624,20 @@ export function openNext(p: Progress): { zone: number; newCycle: boolean } | nul
 }
 
 export const incomeMul = (p: Progress) => 1 + 0.15 * (p.inc - 1);
+/** The press grows parts as it is upgraded (looks only: the crush never changes). Speed adds machinery, Gold adds
+ *  shine. A tier is reached at these levels; the pacing bot reaches the last Speed one near zone 35, the last Gold
+ *  one near zone 30, the first ones within the first zones. */
+export const PRESS_TIERS: Record<UpgradeKey, number[]> = { spd: [3, 6, 10, 15, 20], inc: [5, 12, 22, 35, 50] };
+/** How many parts of each kind the press shows at these levels. */
+export const pressParts = (spd: number, inc: number) => ({
+  spd: PRESS_TIERS.spd.filter((l) => spd >= l).length,
+  inc: PRESS_TIERS.inc.filter((l) => inc >= l).length,
+});
+const SPD_ZONES_PER_LEVEL = 2.2;
 export const cost: Record<UpgradeKey, (p: Progress) => number> = {
-  // Speed level L costs a slice of the gate two zones further on for each level, so there is one to buy every
-  // couple of zones and the last one comes near the end of the world.
-  spd: (p) => Math.max(8, Math.round(0.12 * gateOf(2 * (p.spd - 1)))),
+  // Speed level L costs a slice of the gate 2.2 zones further on for each level, so there is one to buy every
+  // couple of zones and the last one comes near the end of the world (zone 36 for the pacing bot).
+  spd: (p) => Math.max(8, Math.round(0.12 * gateOf(SPD_ZONES_PER_LEVEL * (p.spd - 1)))),
   inc: (p) => Math.round(25 * Math.pow(1.45, p.inc - 1)),
 };
 export const maxLevel: Record<UpgradeKey, number> = { spd: SPD_MAX, inc: Infinity };
@@ -623,8 +655,43 @@ export function buy(p: Progress, key: UpgradeKey): boolean {
   return true;
 }
 
+// ---- surprises and fever: a crush you cannot predict ----
+// Now and then an item carries a surprise (it glows before the crush, so the player sees it coming). Breaking it
+// gives one of: a coin fountain (x3 pay), a jump of the Next bar, or a treasure chest that drops onto the plate.
+// Every crush fills the fever gauge (the lever); when it is full, the next FEVER_CRUSHES items all carry a surprise.
+// Fever is counted in crushes, never in seconds, so nobody is pushed to hurry past an item.
+export type Surprise = "coins" | "jump" | "chest";
+export const SURPRISE_SHARE = 1 / 8;
+export const SURPRISE_COINS = 3;         // a coin fountain pays three times the item
+export const SURPRISE_ODDS = { chest: 0.05, jump: 0.1 }; // the rest is coins
+export const JUMP_SHARE = 0.25;           // a jump fills this much of the gap to the next arrival
+export const FEVER_FILL = 20, FEVER_CRUSHES = 8;
+/** Seconds without a crush before the gauge starts to drain, and seconds per crush drained after that. */
+export const FEVER_IDLE = 8, FEVER_DRAIN_EVERY = 2;
+export const CHEST_GATE_SHARE = 0.15, CHEST_MAX = 3;
+export const inFever = (p: Progress) => p.feverLeft > 0;
+/** In a fever the press goes wild (owner, 2026-11-30: "tap, splat, tap, splat"): it slams down the moment the lever is
+ *  touched, everything gives way at once (even the tough ones, in one press), and the next item is there straight away.
+ *  The one place the crush is ever sped up. */
+export const FEVER_MACHINE = 10, FEVER_CRUSH_SECONDS = 0.1;
+export const feverMachine = (p: Progress) => (inFever(p) ? FEVER_MACHINE : 1);
+/** How long a crush of `seconds` (all presses together) takes right now. */
+export const crushTime = (p: Progress, seconds: number) => (inFever(p) ? Math.min(seconds, FEVER_CRUSH_SECONDS) : seconds);
+/** The lever's fill, 0..1: the gauge filling up, or what is left of a running fever. */
+export const feverLevel = (p: Progress) => (inFever(p) ? p.feverLeft / FEVER_CRUSHES : p.fever / FEVER_FILL);
+/** The player left the lever alone for a while: the gauge drops one crush (a running fever never drains). */
+export function drainFever(p: Progress) { if (!inFever(p) && p.fever > 0) p.fever--; }
+export function rollSurprise(p: Progress, rnd: () => number = Math.random): Surprise | undefined {
+  if (!inFever(p) && rnd() >= SURPRISE_SHARE) return undefined;
+  const r = rnd();
+  if (r < SURPRISE_ODDS.chest) return "chest";
+  // a jump only outside fever (in fever every item has a surprise: jumps would rush the arrivals); nothing left to arrive: coins
+  if (r < SURPRISE_ODDS.chest + SURPRISE_ODDS.jump && !inFever(p) && p.open < PER_ZONE) return "jump";
+  return "coins";
+}
+
 /** A spawn = which item, in which world, and what it pays. */
-export type Spawn = { def: ItemDef; cycle: number; value: number; kind: "world" | "daily" | "crate"; count?: number };
+export type Spawn = { def: ItemDef; cycle: number; value: number; kind: "world" | "daily" | "chest"; count?: number; surprise?: Surprise };
 /** Now and then an item the player already knows (two or more crushes, never a finale) comes as a row of three and pays three times. */
 export const TRIPLE_SHARE = 0.1;
 
@@ -638,14 +705,13 @@ export function dailyFor(key: string): ItemDef {
 }
 /** Share of spawns that are guests: items of earlier zones dropping by, so a late zone is never the same ten. */
 export const GUEST_SHARE = 0.3;
-/** Reasons to come back are worth the same share of a gate in every zone: the daily special, a delivery box. */
-export const DAILY_GATE_SHARE = 0.1, CRATE_GATE_SHARE = 0.03;
+/** The daily special pays what clearing a zone pays, the same share of a gate in every zone. */
+export const DAILY_GATE_SHARE = 0.3;
 
 export function nextSpawn(p: Progress, prevId?: string, now = new Date(), rnd: () => number = Math.random): Spawn {
   p.spawns++;
-  if (p.crates > 0) {
-    p.crates--;
-    return { def: CRATE, cycle: p.cycle, value: 0, kind: "crate" }; // gold is decided when it opens
+  if (p.chest > 0) { // a surprise dropped a treasure chest: it comes next (and comes back after a reload until crushed)
+    return { def: CHEST, cycle: p.cycle, value: Math.max(10, Math.round(nextPrice(p) * CHEST_GATE_SHARE)), kind: "chest" };
   }
   const today = dateKey(now);
   if (p.daily !== today && p.spawns % DAILY_EVERY === 0) {
@@ -659,7 +725,8 @@ export function nextSpawn(p: Progress, prevId?: string, now = new Date(), rnd: (
   const lessCrushed = (pool: ItemDef[]) => { const a = pick(pool), b = pick(pool); return countOf(p, a) <= countOf(p, b) ? a : b; };
   const served = (def: ItemDef, value: number): Spawn => {
     const count = !def.boss && countOf(p, def) >= 2 && rnd() < TRIPLE_SHARE ? 3 : 1;
-    return { def, cycle: p.cycle, value: value * count, kind: "world", count };
+    const surprise = rollSurprise(p, rnd); // a brand-new arrival never carries one: its first crush is the show
+    return { def, cycle: p.cycle, value: value * count, kind: "world", count, ...(surprise ? { surprise } : {}) };
   };
   const older = ITEMS.filter((o) => o.zone < p.zone && o.id !== prevId);
   if (older.length && rnd() < GUEST_SHARE) {
@@ -672,24 +739,34 @@ export function nextSpawn(p: Progress, prevId?: string, now = new Date(), rnd: (
   return served(def, itemValue(def, p.cycle));
 }
 
-/** What a crush pays: Gold level, and for items of this world their stars (x2 with two, x3 with three). */
+/** What a crush pays: Gold level, and for items of this world their stars (x2 with two, x3 with three) and a coin fountain (x3). */
 export const reward = (p: Progress, s: Spawn) =>
-  s.kind === "world" ? Math.round(s.value * incomeMul(p) * starPay(itemStars(p, s.def))) : Math.round(s.value);
-
-/** Gold inside a delivery box: a slice of the next gate, sometimes a jackpot. */
-export function crateGold(p: Progress, rnd: () => number = Math.random) {
-  const jackpot = rnd() < 0.15;
-  const gold = Math.max(5, Math.round(nextPrice(p) * CRATE_GATE_SHARE * (0.8 + rnd() * 0.4) * (jackpot ? 3 : 1)));
-  return { gold, jackpot };
-}
+  s.kind === "world" ? Math.round(s.value * incomeMul(p) * starPay(itemStars(p, s.def)) * (s.surprise === "coins" ? SURPRISE_COINS : 1)) : Math.round(s.value);
 
 /** star: the star just earned by this crush (1..3), or 0. arrived: a new item of the zone has just come in. */
-export type BreakResult = { firstTime: boolean; cleared: boolean; star: number; arrived: ItemDef | null };
+/** jumped: a surprise pushed the Next bar on. feverStart / feverEnd: this crush filled the gauge, or was the last of a fever. */
+export type BreakResult = { firstTime: boolean; cleared: boolean; star: number; arrived: ItemDef | null; jumped: boolean; feverStart: boolean; feverEnd: boolean };
 
 /** Record a crushed item. `cleared` is true the moment the current zone's finale is crushed for the first time. */
 export function recordBreak(p: Progress, s: Spawn, now = new Date()): BreakResult {
-  const res: BreakResult = { firstTime: false, cleared: false, star: 0, arrived: null };
-  if (s.kind === "daily") { p.daily = dateKey(now); return res; }
+  const res: BreakResult = { firstTime: false, cleared: false, star: 0, arrived: null, jumped: false, feverStart: false, feverEnd: false };
+  if (s.kind === "daily") p.daily = dateKey(now);
+  if (s.kind === "chest") p.chest = Math.max(0, p.chest - 1);
+  if (s.surprise === "chest") p.chest = Math.min(CHEST_MAX, p.chest + 1);
+  // every crush counts toward fever, whatever was on the plate
+  if (p.feverLeft > 0) { if (--p.feverLeft === 0) res.feverEnd = true; }
+  else if (++p.fever >= FEVER_FILL) { p.fever = 0; p.feverLeft = FEVER_CRUSHES; res.feverStart = true; }
+  // every crush brings the next arrival closer, a chest or the daily special too
+  if (s.cycle === p.cycle && p.open < PER_ZONE && ++p.arrive >= arrivalGap(p.zone, p.cycle, p.open)) {
+    p.arrive = 0;
+    res.arrived = zoneItems(p.zone)[p.open++];
+  }
+  if (s.surprise === "jump" && s.cycle === p.cycle && p.open < PER_ZONE) { // the Next bar jumps forward (it may bring the arrival at once)
+    res.jumped = true;
+    p.arrive += Math.max(1, Math.round(arrivalGap(p.zone, p.cycle, p.open) * JUMP_SHARE));
+    if (!res.arrived && p.arrive >= arrivalGap(p.zone, p.cycle, p.open)) { p.arrive = 0; res.arrived = zoneItems(p.zone)[p.open++]; }
+    else p.arrive = Math.min(p.arrive, arrivalGap(p.zone, p.cycle, p.open) - 1);
+  }
   if (s.kind !== "world") return res;
   const key = foundKey(s.cycle, s.def.id);
   res.firstTime = !p.found.has(key);
@@ -697,33 +774,18 @@ export function recordBreak(p: Progress, s: Spawn, now = new Date()): BreakResul
   const before = p.counts[key] ?? 0;
   p.counts[key] = before + 1;
   if (starsFor(before + 1) > starsFor(before)) res.star = starsFor(before + 1);
-  if (s.cycle === p.cycle && p.open < PER_ZONE && ++p.arrive >= arrivalGap(p.zone, p.cycle)) { // every crush brings the next arrival closer
-    p.arrive = 0;
-    res.arrived = zoneItems(p.zone)[p.open++];
-  }
   const zoneNo = s.cycle * ZONES + s.def.zone + 1;
   if (res.firstTime && s.def.boss && s.def.zone === p.zone && s.cycle === p.cycle && p.cleared < zoneNo) { res.cleared = true; p.cleared = zoneNo; }
   return res;
 }
 
-/** Delivery boxes earned while away: 1 per full hour, up to 8 waiting. */
-export function collectAway(p: Progress, nowMs: number): number {
-  if (!p.lastSeen) { p.lastSeen = nowMs; return 0; }
-  const hours = Math.floor((nowMs - p.lastSeen) / 3_600_000);
-  if (hours <= 0) return 0;
-  const add = Math.max(0, Math.min(hours, CRATE_HOURS_MAX - p.crates));
-  p.crates += add;
-  p.lastSeen = nowMs;
-  return add;
-}
-
 export const newProgress = (): Progress => ({
-  money: 0, spd: 1, inc: 1, zone: 0, cycle: 0, found: new Set(), daily: "", crates: 0, lastSeen: 0, spawns: 0, bonus: 0, counts: {}, cleared: 0,
-  open: START_OPEN, arrive: 0,
+  money: 0, spd: 1, inc: 1, zone: 0, cycle: 0, found: new Set(), daily: "", lastSeen: 0, spawns: 0, bonus: 0, counts: {}, cleared: 0,
+  open: START_OPEN, arrive: 0, fever: 0, feverLeft: 0, chest: 0,
 });
 
 export function serialize(p: Progress): string {
-  return JSON.stringify({ ...p, found: [...p.found] });
+  return JSON.stringify({ ...p, found: [...p.found], zones: ZONES }); // zones: how many the game had (the catalogue grows)
 }
 export function deserialize(raw: string | null): Progress {
   const p = newProgress();
@@ -736,12 +798,15 @@ export function deserialize(raw: string | null): Progress {
     p.inc = Math.floor(num(d.inc, 1));
     p.zone = Math.min(ZONES - 1, Math.floor(num(d.zone, 0)));
     p.cycle = Math.floor(num(d.cycle, 0));
-    p.crates = Math.min(CRATE_HOURS_MAX, Math.floor(num(d.crates, 0)));
+    // older saves may still hold delivery boxes (d.crates): they are gone, nothing is paid for time away
     p.lastSeen = num(d.lastSeen, 0);
     p.spawns = Math.floor(num(d.spawns, 0));
     p.bonus = Math.floor(num(d.bonus, 0));
     p.cleared = Math.floor(num(d.cleared, p.cycle * ZONES + p.zone)); // older saves: every zone before this one is done
     p.daily = typeof d.daily === "string" ? d.daily : "";
+    p.fever = Math.min(FEVER_FILL - 1, Math.floor(num(d.fever, 0)));
+    p.feverLeft = Math.min(FEVER_CRUSHES, Math.floor(num(d.feverLeft, 0)));
+    p.chest = Math.min(CHEST_MAX, Math.floor(num(d.chest, 0)));
     if (d.counts && typeof d.counts === "object") {
       for (const [k, v] of Object.entries(d.counts)) {
         const id = k.split(":")[1];
@@ -757,11 +822,22 @@ export function deserialize(raw: string | null): Progress {
     }
     for (const k of p.found) if (!p.counts[k]) p.counts[k] = 1; // saves from before stars: found = crushed once
     for (const k of Object.keys(p.counts)) p.found.add(k);
+    // a save from a game with fewer zones that had moved on to a later world: back to world 1, at the first zone
+    // it has not cleared, so the zones added since are not skipped (its later-world finds count for world 1)
+    const moved = Math.floor(num(d.zones, 0)) < ZONES && p.cycle > 0;
+    if (moved) {
+      const counts: Record<string, number> = {};
+      for (const [k, v] of Object.entries(p.counts)) { const id = k.split(":")[1], k0 = foundKey(0, id); counts[k0] = (counts[k0] ?? 0) + v; }
+      p.counts = counts; p.found = new Set(Object.keys(counts));
+      p.cycle = 0; p.zone = 0;
+      while (p.zone < ZONES - 1 && zoneCleared(p)) p.zone++;
+      p.cleared = p.zone; // every zone before this one has paid its clear bonus (in the new numbering)
+    }
     // arrivals: never fewer than the player has already found in this zone (saves from before arrivals)
     const zone = zoneItems(p.zone);
     const lastFound = zone.reduce((n, o, i) => (isFound(p, o) ? i + 1 : n), 0);
-    p.open = Math.min(PER_ZONE, Math.max(START_OPEN, lastFound, Math.floor(num(d.open, 0))));
-    p.arrive = Math.min(arrivalGap(p.zone, p.cycle) - 1, Math.floor(num(d.arrive, 0)));
+    p.open = Math.min(PER_ZONE, Math.max(START_OPEN, lastFound, moved ? 0 : Math.floor(num(d.open, 0))));
+    p.arrive = moved ? 0 : Math.min(arrivalGap(p.zone, p.cycle, p.open) - 1, Math.floor(num(d.arrive, 0)));
   } catch {
     /* corrupted save: start fresh */
   }

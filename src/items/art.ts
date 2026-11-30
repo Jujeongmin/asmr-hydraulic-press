@@ -133,19 +133,19 @@ function paintTube(g: G, name: string, r: number, len: number, capped = true) {
 }
 
 export const art: Record<string, Builder> = {
-  // Three tubes of paint: a fat red one and a yellow one standing on their caps, and a blue one lying in front with its cap off
+  // Three tubes of paint: a fat blue one (the colour that squirts out) and a yellow one standing on their caps, and a red one lying in front with its cap off
   // and a worm of paint squeezed out onto the plate.
   painttubes(g) {
     const sx = -0.17, sz = -0.16;
-    paintTube(sub(g, sx, 0, sz), "red", 0.13, 0.66);
+    paintTube(sub(g, sx, 0, sz), "blue", 0.13, 0.66);
     const y2 = sub(g, 0.21, 0, -0.24); y2.rotation.y = -0.4; paintTube(y2, "yellow", 0.115, 0.52);
-    // the blue one lies across the front, crimp resting on the plate, nozzle to the right
+    // the red one lies across the front, crimp resting on the plate, nozzle to the right
     const r = 0.105, len = 0.5, sh = (0.17 * r) / 0.115, th = Math.atan((r - 0.008) / (len + 0.03));
     const o = sub(g, 0.1, sh * Math.sin(th) + r * Math.cos(th), 0.27), oy = o.position.y; o.rotation.y = 1.33;
     const t = sub(o); t.rotation.x = -(Math.PI / 2 + th);
-    paintTube(t, "blue", r, len, false);
+    paintTube(t, "red", r, len, false);
     const f = 0.036 - oy; // height of the worm lying on the plate
-    add(o, rope([[0, 0, -0.07], [0, 0, 0.0], [0, -0.035, 0.065], [0.01, f + 0.01, 0.13], [0.07, f, 0.18], [-0.05, f, 0.235], [0.05, f, 0.29], [-0.01, f, 0.33], [0.015, f + 0.03, 0.315]], 0.034, 72, 12), wet("blue"));
+    add(o, rope([[0, 0, -0.07], [0, 0, 0.0], [0, -0.035, 0.065], [0.01, f + 0.01, 0.13], [0.07, f, 0.18], [-0.05, f, 0.235], [0.05, f, 0.29], [-0.01, f, 0.33], [0.015, f + 0.03, 0.315]], 0.034, 72, 12), wet("red"));
     // its cap, left where it was unscrewed
     add(g, flute(new THREE.CylinderGeometry(0.06, 0.069, 0.091, 28, 1), 14, 0.035), gloss("artTubeCap", 0xf4f0e6, 0.35), 0.47, 0.0455, 0.0);
     eyesAt(g, 0.062, [[sx - 0.068, 0.56, sz + 0.066, -0.22, 0.25, 0.95], [sx + 0.068, 0.56, sz + 0.066, 0.22, 0.25, 0.95]]);

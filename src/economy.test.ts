@@ -1,12 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
-  CRATE, CRATE_GATE_SHARE, CRATE_HOURS_MAX, DAILY, DAILY_EVERY, ITEMS, MAX_STARS, PER_ZONE, SPD_MAX, STAR_AT, START_OPEN, ZONES,
-  arrivalGap, buy, canBuy, canOpenNext, collectAway, cost, countOf, crateGold, cycleSeconds, dailyFor, dateKey, deserialize, foundKey,
+  CHEST, CHEST_GATE_SHARE, PRESS_TIERS, pressParts, crushTime, FEVER_CRUSHES, FEVER_FILL, SURPRISE_COINS, drainFever, feverLevel, inFever, rollSurprise,
+  DAILY, DAILY_EVERY, ITEMS, MAX_STARS, PER_ZONE, SPD_MAX, STAR_AT, START_OPEN, ZONES,
+  arrivalGap, buy, canBuy, canOpenNext, cost, countOf, cycleSeconds, dailyFor, dateKey, deserialize, foundKey,
   itemStars, itemValue, newProgress, nextArrival, nextPrice, nextSpawn, openNext, recordBreak, resists, reward, serialize, zoneCleared,
   zoneItems, zoneStars, type Progress, type Spawn,
 } from "./economy";
 import { clearBonus } from "./adrules";
 import { BUILDERS } from "./items";
+import { short } from "./i18n";
+vi.mock("./platform", () => ({ storage: { get: () => null, set: () => {} } })); // i18n reads the saved language; no browser here
 
 const seq = (...v: number[]) => { let i = 0; return () => v[i++ % v.length]; };
 const world = (def: (typeof ITEMS)[number], cycle = 0): Spawn => ({ def, cycle, value: itemValue(def, cycle), kind: "world" });
@@ -29,7 +32,7 @@ describe("items", () => {
     }
   });
   it("has unique ids and a 3D model for every item", () => {
-    const all = [...ITEMS, ...DAILY, CRATE];
+    const all = [...ITEMS, ...DAILY, CHEST];
     expect(new Set(all.map((o) => o.id)).size).toBe(all.length);
     for (const o of all) expect(typeof BUILDERS[o.id], o.id).toBe("function");
   });
@@ -75,6 +78,38 @@ describe("arrivals", () => {
     expect(arrivalGap(ZONES - 1)).toBeLessThanOrEqual(30);
     expect(arrivalGap(0, 1)).toBe(30); // later worlds do not start short again
   });
+  it("inside a zone the fourth item comes quickly, the finale takes longest, and no arrival waits more than 30 crushes", () => {
+    const opens = [3, 4, 5, 6, 7, 8, 9];
+    expect(opens.map((open) => arrivalGap(0, 0, open))).toEqual([2, 2, 2, 2, 2, 2, 2]); // the very first zone is as it always was
+    for (const [z, c] of [[1, 0], [9, 0], [20, 0], [29, 0], [ZONES - 1, 0], [0, 1], [ZONES - 1, 1]]) {
+      const gaps = opens.map((open) => arrivalGap(z, c, open));
+      for (let i = 1; i < gaps.length; i++) expect(gaps[i]).toBeGreaterThanOrEqual(gaps[i - 1]);
+      expect(gaps[0]).toBeGreaterThanOrEqual(2);
+      expect(gaps[0]).toBeLessThanOrEqual(Math.ceil(arrivalGap(z, c) / 2));  // a new zone does not sit on its first three items
+      expect(Math.max(...gaps)).toBeLessThanOrEqual(30);                      // nothing waits longer than it ever did
+      expect(gaps.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(7 * arrivalGap(z, c) + 3); // and the zone is no longer than its average says
+    }
+    const p = noDaily(newProgress()); p.zone = 29; // the bar and the count follow the gap of the arrival that is next
+    for (let i = 0; i < arrivalGap(29, 0, START_OPEN) - 1; i++) expect(recordBreak(p, world(zoneItems(29)[0]), day).arrived).toBe(null);
+    expect(recordBreak(p, world(zoneItems(29)[0]), day).arrived).toBe(zoneItems(29)[START_OPEN]);
+    expect(p.arrive).toBe(0);
+    const saved = deserialize(JSON.stringify({ zone: 30, open: 3, arrive: 29 })); // a save made under the old, longer first wait
+    expect(saved.arrive).toBe(arrivalGap(30, 0, 3) - 1);
+    expect(recordBreak(saved, world(zoneItems(30)[0]), day).arrived).toBe(zoneItems(30)[3]);
+  });
+  it("a treasure chest or the daily special moves the next arrival along like any other crush", () => {
+    const p = noDaily(newProgress()); p.chest = 2;
+    const box: Spawn = { def: CHEST, cycle: 0, value: 10, kind: "chest" };
+    expect(recordBreak(p, box, day).arrived).toBe(null);
+    expect(recordBreak(p, box, day).arrived).toBe(zoneItems(0)[START_OPEN]); // zone 1: every second crush
+    expect(p.open).toBe(START_OPEN + 1);
+    expect(p.chest).toBe(0);
+    expect(countOf(p, CHEST)).toBe(0); // a chest is not collected and earns no stars
+    const special: Spawn = { def: DAILY[0], cycle: 0, value: 10, kind: "daily" };
+    recordBreak(p, special, day);
+    expect(p.arrive).toBe(1);
+    expect(p.daily).toBe(dateKey(day));
+  });
 });
 
 describe("progression", () => {
@@ -98,6 +133,16 @@ describe("progression", () => {
     expect(nextSpawn(p).cycle).toBe(1);
     expect(nextPrice(p)).toBeGreaterThan(nextPrice({ ...p, cycle: 0, zone: ZONES - 1 }));
   });
+  it("the first gate costs less than the first zone pays, so the first new zone never waits for gold", () => {
+    const first = zoneItems(0).reduce((n, o) => n + itemValue(o, 0), 0); // every item of the zone crushed once
+    expect(nextPrice(newProgress())).toBeLessThan(first);
+    const p = newProgress(); p.zone = 1;
+    expect(nextPrice(p)).toBeGreaterThan(nextPrice(newProgress()) * 2); // only the first one is cut
+  });
+  it("every Speed level costs more than the one before", () => {
+    const p = newProgress();
+    for (let l = 2; l < SPD_MAX; l++) { const before = cost.spd(p); p.spd = l; expect(cost.spd(p), `level ${l + 1}`).toBeGreaterThan(before); }
+  });
   it("buys an upgrade only with enough gold", () => {
     const p = newProgress();
     expect(buy(p, "inc")).toBe(false);
@@ -115,7 +160,8 @@ describe("progression", () => {
 });
 
 describe("stars", () => {
-  it("an item earns its stars at 1, 5 and 15 crushes, pays more with each, and the save keeps the count", () => {
+  it("an item earns its stars at 1, 3 and 8 crushes, pays more with each, and the save keeps the count", () => {
+    expect(STAR_AT).toEqual([1, 3, 8]);
     const p = newProgress(), def = ITEMS[0], s = world(def);
     const earned: number[] = [], pay: number[] = [];
     for (let i = 1; i <= 16; i++) { if (recordBreak(p, s).star) { earned.push(i); pay.push(reward(p, s)); } }
@@ -149,24 +195,11 @@ describe("surprises", () => {
 });
 
 describe("reasons to come back", () => {
-  it("delivery boxes: 1 per hour away, capped", () => {
-    const p = newProgress();
-    expect(collectAway(p, 1_000)).toBe(0); // first visit just starts the clock
-    expect(collectAway(p, 1_000 + 3 * 3_600_000)).toBe(3);
-    expect(collectAway(p, 1_000 + 30 * 3_600_000)).toBe(CRATE_HOURS_MAX - 3);
-    expect(p.crates).toBe(CRATE_HOURS_MAX);
-  });
-  it("boxes come first and are worth a slice of the next gate in every zone", () => {
-    const p = newProgress(); p.crates = 2;
-    expect(nextSpawn(p).kind).toBe("crate");
-    expect(p.crates).toBe(1);
-    expect(crateGold(p, seq(0.01, 0.5)).jackpot).toBe(true);
-    for (const z of [0, 10, ZONES - 1]) {
-      p.zone = z;
-      const share = crateGold(p, seq(0.5, 0.5)).gold / nextPrice(p);
-      if (z > 0) expect(share).toBeCloseTo(CRATE_GATE_SHARE, 2);
-      expect(share).toBeGreaterThan(0);
-    }
+  it("the daily special pays what clearing a zone pays", () => {
+    const p = newProgress(); p.zone = 20; p.spawns = DAILY_EVERY - 1;
+    const special = nextSpawn(p, undefined, new Date(2026, 10, 27), () => 0.9);
+    expect(special.kind).toBe("daily");
+    expect(special.value).toBe(clearBonus(nextPrice(p)));
   });
   it("the daily item appears every few spawns until crushed today", () => {
     const p = newProgress(), today = new Date(2026, 10, 27);
@@ -182,18 +215,114 @@ describe("reasons to come back", () => {
 describe("save", () => {
   it("round-trips, and old saves keep what still exists", () => {
     const p = newProgress();
-    p.money = 42; p.found.add(foundKey(1, "duck")); p.zone = 2; p.crates = 3; p.open = 7; p.arrive = 1;
+    p.money = 42; p.found.add(foundKey(1, "duck")); p.zone = 2; p.chest = 1; p.open = 7; p.arrive = 1;
     const back = deserialize(serialize(p));
     expect(back.money).toBe(42);
     expect(back.found.has("1:duck")).toBe(true);
     expect(back.zone).toBe(2);
-    expect(back.crates).toBe(3);
+    expect(back.chest).toBe(1);
     expect(back.open).toBe(7);
     expect(back.arrive).toBe(1);
     const old = deserialize('{"money":5,"pow":30,"found":["duck","0:gpeach","nope"]}');
     expect([...old.found]).toEqual(["0:duck"]);
     expect(old.open).toBe(9); // the duck is the ninth item of its zone: a save from before arrivals keeps it
     expect(deserialize("not json").money).toBe(0);
+  });
+  it("a save from a game with fewer zones that had moved on to world 2 goes back to the new zones of world 1", () => {
+    // the 5-zone build: zones 0..4 cleared, then world 2 opened and one of its items crushed
+    const found = ITEMS.filter((o) => o.zone < 5).map((o) => foundKey(0, o.id)).concat(foundKey(1, ITEMS[0].id));
+    const old = deserialize(JSON.stringify({ money: 99, zone: 0, cycle: 1, cleared: 6, found, counts: { [foundKey(1, ITEMS[0].id)]: 2 } }));
+    expect(old.cycle).toBe(0);
+    expect(old.zone).toBe(5); // the first zone it has not cleared
+    expect(old.cleared).toBe(5); // so zone 6's finale still pays its clear bonus
+    expect(old.open).toBe(START_OPEN);
+    expect(old.arrive).toBe(0);
+    expect([...old.found].every((k) => k.startsWith("0:"))).toBe(true);
+    expect(countOf(old, ITEMS[0])).toBe(3); // world-2 crushes add to world 1
+    expect(old.money).toBe(99);
+    const boss = zoneItems(5).find((o) => o.boss)!;
+    for (const o of zoneItems(5)) if (o !== boss) recordBreak(old, { def: o, cycle: 0, value: 1, kind: "world" });
+    expect(recordBreak(old, { def: boss, cycle: 0, value: 1, kind: "world" }).cleared).toBe(true);
+    // a save of this build in world 2 stays where it is
+    const now = newProgress(); now.cycle = 1; now.zone = 3;
+    const back = deserialize(serialize(now));
+    expect([back.cycle, back.zone]).toEqual([1, 3]);
+  });
+});
+
+describe("numbers on screen", () => {
+  it("never run out of unit letters and stay short, however far a player gets", () => {
+    expect([short(9999), short(12345), short(999_960), short(59e33), short(92.1e33 * 1000)]).toEqual(["9,999", "12.3K", "1.0M", "59.0Dc", "92.1aa"]);
+    const seen = new Set<string>();
+    for (let e = 4; e <= 300; e += 0.25) {
+      const s = short(Math.pow(10, e));
+      expect(s.length, s).toBeLessThanOrEqual(6);
+      expect(s, s).toMatch(/^[\d.,]+[A-Za-z]{0,2}$/);
+      seen.add(s.replace(/[\d.,]/g, ""));
+    }
+    expect(seen.size).toBeGreaterThan(90); // every thousand has its own unit
+  });
+});
+
+describe("surprises and fever", () => {
+  const known = (p: Progress) => { findAll(p, 0, true, 2); return p; };
+  it("about one item in eight carries a surprise; brand-new arrivals never do", () => {
+    const p = known(noDaily(newProgress()));
+    let n = 0; for (let i = 0; i < 4000; i++) if (rollSurprise(p)) n++;
+    expect(n / 4000).toBeGreaterThan(0.09); expect(n / 4000).toBeLessThan(0.16);
+    const q = noDaily(newProgress());
+    expect(nextSpawn(q, undefined, day, () => 0.01).surprise).toBeUndefined(); // the pudding, never crushed yet
+  });
+  it("a coin fountain pays three times", () => {
+    const p = known(noDaily(newProgress())), def = zoneItems(0)[0];
+    const plain = reward(p, world(def)), rich = reward(p, { ...world(def), surprise: "coins" });
+    expect(rich).toBe(plain * SURPRISE_COINS);
+  });
+  it("a jump moves the Next bar on; a chest comes next and pays a slice of the gate", () => {
+    const p = noDaily(newProgress()); p.zone = 10; findAll(p, 10, false); p.open = START_OPEN;
+    recordBreak(p, { ...world(zoneItems(10)[0]), surprise: "jump" }, day);
+    expect(p.arrive).toBeGreaterThan(1);
+    recordBreak(p, { ...world(zoneItems(10)[0]), surprise: "chest" }, day);
+    const chest = nextSpawn(p, undefined, day);
+    expect(chest.def).toBe(CHEST);
+    expect(chest.value).toBe(Math.round(nextPrice(p) * CHEST_GATE_SHARE));
+    recordBreak(p, chest, day);
+    expect(nextSpawn(p, undefined, day).kind).not.toBe("chest");
+  });
+  it("every crush fills the gauge; full, the next items all carry a surprise, counted in crushes", () => {
+    const p = known(noDaily(newProgress()));
+    let started = 0;
+    for (let i = 0; i < FEVER_FILL; i++) if (recordBreak(p, world(zoneItems(0)[0]), day).feverStart) started = i + 1;
+    expect(started).toBe(FEVER_FILL);
+    expect(inFever(p)).toBe(true);
+    for (let i = 0; i < FEVER_CRUSHES; i++) {
+      const s = nextSpawn(p, undefined, day, () => 0.5);
+      expect(s.surprise).toBeDefined();
+      expect(recordBreak(p, s, day).feverEnd).toBe(i === FEVER_CRUSHES - 1);
+    }
+    expect(inFever(p)).toBe(false);
+  });
+  it("in a fever every crush is near instant and the whole cycle is far shorter; outside it nothing changes", () => {
+    const p = known(noDaily(newProgress()));
+    const calm = cycleSeconds(p, 2), calmCrush = crushTime(p, 2);
+    p.feverLeft = FEVER_CRUSHES;
+    expect(calmCrush).toBe(2);
+    expect(crushTime(p, 2)).toBeLessThanOrEqual(0.15);
+    expect(cycleSeconds(p, 2)).toBeLessThan(calm / 4);
+  });
+  it("the press gets its first parts early and every part within the first world", () => {
+    expect(pressParts(1, 1)).toEqual({ spd: 0, inc: 0 });
+    expect(pressParts(PRESS_TIERS.spd[0], PRESS_TIERS.inc[0])).toEqual({ spd: 1, inc: 1 });
+    expect(pressParts(SPD_MAX, 999)).toEqual({ spd: PRESS_TIERS.spd.length, inc: PRESS_TIERS.inc.length });
+    expect(PRESS_TIERS.spd[PRESS_TIERS.spd.length - 1]).toBeLessThanOrEqual(SPD_MAX);
+  });
+  it("leaving the lever alone drains the gauge, never a running fever; the save keeps it", () => {
+    const p = known(noDaily(newProgress()));
+    for (let i = 0; i < 5; i++) recordBreak(p, world(zoneItems(0)[0]), day);
+    drainFever(p); expect(p.fever).toBe(4);
+    expect(deserialize(serialize(p)).fever).toBe(4);
+    p.fever = 0; p.feverLeft = 3; drainFever(p); expect(p.feverLeft).toBe(3);
+    expect(feverLevel(p)).toBeCloseTo(3 / FEVER_CRUSHES);
   });
 });
 
@@ -204,25 +333,55 @@ describe("pacing", () => {
     let seed = 7; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     const p = noDaily(newProgress());
     let t = 0, n = 0, prev: string | undefined, zoneStart = 0;
-    const minutes: number[] = [], spdAtZone: number[] = [];
+    const minutes: number[] = [], spdAtZone: number[] = [], starsAtZone: number[] = [], firstStar = [0, -1, -1, -1];
+    let arrivalWait = 0, longestArrival = 0;
     while (p.cycle === 0 && n < 200000) {
       const s = nextSpawn(p, prev, day, rnd); prev = s.def.id;
       t += cycleSeconds(p, s.def.time * (s.def.hits ?? 1)); n++;
       p.money += reward(p, s);
-      if (recordBreak(p, s, day).cleared) p.money += clearBonus(nextPrice(p));
+      const r = recordBreak(p, s, day);
+      if (r.cleared) p.money += clearBonus(nextPrice(p));
+      if (r.star && firstStar[r.star] < 0) firstStar[r.star] = t / 60;
+      if (r.arrived || p.open >= PER_ZONE) arrivalWait = 0; else longestArrival = Math.max(longestArrival, ++arrivalWait);
       for (let k = 0; k < 40; k++) {
         const key = cost.inc(p) <= cost.spd(p) || !canBuy(p, "spd") ? "inc" : "spd";
         if (canBuy(p, key) && cost[key](p) < p.money * 0.2) buy(p, key); else break;
       }
-      if (canOpenNext(p)) { minutes.push((t - zoneStart) / 60); spdAtZone.push(p.spd); zoneStart = t; openNext(p); }
+      if (canOpenNext(p)) { minutes.push((t - zoneStart) / 60); spdAtZone.push(p.spd); starsAtZone.push(zoneStars(p, p.zone)); zoneStart = t; arrivalWait = 0; openNext(p); }
     }
     const hours = t / 3600;
     console.log(`pacing: ${hours.toFixed(2)} h, ${n} crushes, ${(n / ITEMS.length).toFixed(1)} per item; minutes per zone: ${minutes.map((m) => m.toFixed(1)).join(" ")}; speed by zone: ${spdAtZone.join(" ")}`);
     expect(minutes.length).toBe(ZONES);
     expect(minutes[0]).toBeLessThan(2.5);                 // the first zone hooks
     expect(Math.max(...minutes)).toBeLessThan(25);        // no zone drags
-    expect(hours).toBeGreaterThan(3.5);
+    expect(hours).toBeGreaterThan(2.5); // owner, 2026-11-30: lowered from 3.5 so a fever can run flat out (tap, splat, tap, splat)
     expect(hours).toBeLessThan(6);
     expect(spdAtZone[Math.floor(ZONES / 2)]).toBeLessThan(SPD_MAX); // Speed is still something to buy halfway through
+    expect(spdAtZone[Math.floor(ZONES * 0.8)]).toBeLessThan(SPD_MAX); // and still in the last fifth of the world
+    expect(spdAtZone[ZONES - 1]).toBe(SPD_MAX);                     // but the track is finished before the world is
+    console.log(`pacing: first second star ${firstStar[2].toFixed(1)} min, first third star ${firstStar[3].toFixed(1)} min; stars by zone: ${starsAtZone.join(" ")}; longest wait for an arrival: ${longestArrival} crushes`);
+    expect(firstStar[2]).toBeGreaterThan(0);
+    expect(firstStar[2]).toBeLessThan(3);    // the star row moves in the first zones
+    expect(firstStar[3]).toBeGreaterThan(0);
+    expect(firstStar[3]).toBeLessThan(30);   // and triple pay is seen in a first session
+    expect(Math.max(...starsAtZone.slice(1, 5))).toBeGreaterThan(PER_ZONE + 2); // zones 2 to 5 are left with second stars, not one star each
+    expect(longestArrival).toBeLessThanOrEqual(30); // the next arrival is never further away than it ever was
+  });
+  it("a player who buys every upgrade the moment it lights up still leaves the first zone quickly", () => {
+    let seed = 7; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const p = noDaily(newProgress());
+    let t = 0, prev: string | undefined;
+    for (let n = 0; n < 500 && !canOpenNext(p); n++) {
+      const s = nextSpawn(p, prev, day, rnd); prev = s.def.id;
+      t += cycleSeconds(p, s.def.time * (s.def.hits ?? 1));
+      p.money += reward(p, s);
+      if (recordBreak(p, s, day).cleared) p.money += clearBonus(nextPrice(p));
+      for (let k = 0; k < 40; k++) {
+        const key = cost.inc(p) <= cost.spd(p) || !canBuy(p, "spd") ? "inc" : "spd";
+        if (!buy(p, key)) break;
+      }
+    }
+    expect(canOpenNext(p)).toBe(true);
+    expect(t / 60).toBeLessThan(2.5);
   });
 });

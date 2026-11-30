@@ -600,7 +600,7 @@ export const street: Record<string, Builder> = {
       rest(h);
       if (i === 1) mid = s;
     });
-    eyesOn(g, mid!, 0.044, [[-0.069, 0.265], [0.063, 0.265]]);
+    eyesOn(g, mid!, 0.06, [[-0.072, 0.25], [0.066, 0.25]]);
     flatten(g);
     g.rotation.y = 0.14;
   },
@@ -682,17 +682,16 @@ export const street: Record<string, Builder> = {
     const L = 0.84, r = 0.108, m = friedM(), y1 = r * 0.98;
     // x, y, z, yaw
     const rolls = [[-0.02, y1, -0.28, 0.07], [0.03, y1, -0.05, -0.05], [0.0, y1 + r * 1.62, -0.165, 0.2]];
-    let front: THREE.Mesh | null = null;
-    rolls.forEach(([x, y, z, yaw], i) => { add(g, rollGeo(L * (0.96 + 0.04 * i), r, i * 1.7), m, x, y, z).rotation.y = yaw; });
+    let top: THREE.Mesh | null = null;
+    rolls.forEach(([x, y, z, yaw], i) => { const o = add(g, rollGeo(L * (0.96 + 0.04 * i), r, i * 1.7), m, x, y, z); o.rotation.y = yaw; if (i === 2) top = o; });
     const fill = M("streetRollFillM", { map: rollFillTex(), roughness: 0.7, side: THREE.DoubleSide });
     // the fourth roll, cut in two on the slant and pulled apart: both cut faces toward the viewer
     for (const cut of [1, -1]) {
       const half = sub(g, -cut * 0.075, y1, 0.25 - (cut > 0 ? 0 : 0.03)); half.rotation.y = -cut * 0.3 + (cut > 0 ? 0 : 0.06);
-      const o = add(half, rollGeo(L, r, 7.3 + cut, cut), m);
+      add(half, rollGeo(L, r, 7.3 + cut, cut), m);
       add(half, rollFaceGeo(r, 7.3 + cut, cut), fill);
-      if (cut > 0) front = o;
     }
-    eyesOn(g, front!, 0.05, [[-0.33, 0.1], [-0.2, 0.1]]);
+    eyesOn(g, top!, 0.066, [[-0.1, 0.28], [0.045, 0.28]]); // on the top roll, where they read in the wide shot
     flatten(g);
     g.rotation.y = 0.16;
   },

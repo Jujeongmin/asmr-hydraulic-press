@@ -46,8 +46,9 @@ describe("rewarded", () => {
     expect(canFreeUpgrade(s, 99999, 0)).toBe(false); // however long the player stays in the zone
     expect(canFreeUpgrade(s, 99999, 1)).toBe(true);
   });
-  it("zone-clear bonus is a tenth of the next price, at least 1", () => {
-    expect(clearBonus(1000)).toBe(100);
+  it("zone-clear bonus is three tenths of the next price, at least 1; the ad never pays more than the gate itself", () => {
+    expect(clearBonus(1000)).toBe(300);
+    expect(AD.clearBonusShare * AD.clearAdMul).toBeLessThan(1);
     expect(clearBonus(1)).toBe(1);
   });
 });

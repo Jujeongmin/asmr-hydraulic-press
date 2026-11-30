@@ -201,15 +201,18 @@ export const pets: Record<string, Builder> = {
     const ex = 0.095, ey = 0.17, er = 0.5 - ((ey - 0.045) / 0.24) * 0.075, ez = Math.sqrt(er * er - ex * ex);
     eyesAt(g, 0.068, [[-ex, ey, ez, -0.2, 0.3, 0.93], [ex, ey, ez, 0.2, 0.3, 0.93]]);
   },
-  // Cat-toy mouse: grey felt teardrop with a stitched back seam, big pink felt ears, pink nose, whiskers and a long cord tail.
+  // Cat-toy mouse: purple felt teardrop with a chunky stitched back seam and a jingle bell at the tail root, big pink felt ears, pink nose, whiskers and a long cord tail.
   toymouse(g) {
-    const feltTex = canvasTex("petsMouseFelt", 256, 256, (c, w, h) => {
-      c.fillStyle = "#666e88"; c.fillRect(0, 0, w, h);
-      for (let i = 0; i < 2600; i++) { c.globalAlpha = 0.25 + Math.random() * 0.3; c.fillStyle = i % 2 ? "#7c85a0" : "#515970"; c.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2); }
-      c.globalAlpha = 1; c.strokeStyle = "#f4f0e6"; c.lineWidth = 5; c.lineCap = "round"; c.setLineDash([13, 12]);  // the hand-stitched seam along the back
+    const feltTex = canvasTex("petsMouseFelt2", 256, 256, (c, w, h) => {
+      c.fillStyle = "#8a52e6"; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 2600; i++) { c.globalAlpha = 0.25 + Math.random() * 0.3; c.fillStyle = i % 2 ? "#a271f2" : "#6d3bc4"; c.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2); }
+      c.globalAlpha = 1; c.strokeStyle = "#f4f0e6"; c.lineWidth = 11; c.lineCap = "round"; c.setLineDash([14, 12]);  // the hand-stitched seam along the back
       c.beginPath(); c.moveTo(w / 2, 26); c.lineTo(w / 2, h - 70); c.stroke(); c.setLineDash([]);
+      c.lineWidth = 7; c.beginPath();                                                                     // cross stitches over it
+      for (let y = 40; y < h - 76; y += 26) { c.moveTo(w / 2 - 16, y); c.lineTo(w / 2 + 16, y); }
+      c.stroke();
     });
-    const felt = M("petsMouse", { map: feltTex, roughness: 0.95, envMapIntensity: 0.5, sheen: 0.3, sheenColor: 0xa8b4d8, sheenRoughness: 0.7, emissive: 0x141a30, emissiveIntensity: 0.3 }, Phys);
+    const felt = M("petsMouse", { map: feltTex, roughness: 0.95, envMapIntensity: 0.5, sheen: 0.3, sheenColor: 0xd2b8ff, sheenRoughness: 0.7, emissive: 0x2a1050, emissiveIntensity: 0.3 }, Phys);
     const pink = M("petsMousePink", { color: 0xff5f9a, roughness: 0.85, sheen: 0.5, sheenColor: 0xffc0d8, emissive: 0x80143c, emissiveIntensity: 0.3 }, Phys);
     const m = sub(g, 0.08, 0, -0.1); m.rotation.y = 0.6; m.scale.setScalar(1.3);
     const R = 0.27, L = 0.8, back = 0.36;
@@ -227,6 +230,10 @@ export const pets: Record<string, Builder> = {
     }
     add(m, mergeGeometries(wh), mat("petsMouseWhisker", 0x2a2a32, 0.5));
     add(m, rope([[0, 0.1, -0.33], [-0.1, 0.035, -0.46], [-0.3, 0.021, -0.42], [-0.42, 0.021, -0.2], [-0.4, 0.021, 0.04], [-0.5, 0.021, 0.2]], 0.02, 70, 10), pink);
+    // a jingle bell threaded on the tail: the cue that this is a toy
+    S(m, 0.056, gold("petsMouseBell"), -0.2, 0.056, -0.45, 1, 1, 1, 20, 14);
+    add(m, new THREE.BoxGeometry(0.115, 0.012, 0.012), mat("petsMouseBellSlit", 0x2a1c08, 0.6), -0.2, 0.034, -0.45).rotation.y = 0.6;
+    add(m, new THREE.TorusGeometry(0.018, 0.006, 6, 14), gold("petsMouseBell"), -0.2, 0.115, -0.45);
     eyesVia(g, m, 0.07, [[-0.075, 0.208, 0.3, -0.25, 0.55, 0.8], [0.075, 0.208, 0.3, 0.25, 0.55, 0.8]]); // both look forward-up so the far eye still faces the camera after the turn
     flatten(g);
   },

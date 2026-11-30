@@ -207,7 +207,8 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
   press.add(box(3.6, 0.55, 0.85, paint, 0, 4.2, 0));
   const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.9, 32), darkSteel);
   sleeve.position.y = 3.5; sleeve.castShadow = true; press.add(sleeve);
-  const ram = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1, 32), M("chrome", { color: 0xdfe4e8, metalness: 1, roughness: 0.12 }));
+  const chrome = M("chrome", { color: 0xdfe4e8, metalness: 1, roughness: 0.12 });
+  const ram = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1, 32), chrome);
   ram.castShadow = true; press.add(ram);
   const head = new THREE.Group(); press.add(head);
   head.add(box(2.55, 0.55, 1.65, steel, 0, 0.275, 0));
@@ -217,17 +218,22 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
   });
   const stripe = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 0.2), M("hazardMat", { map: hazardTex, roughness: 0.6 }));
   stripe.position.set(0, 0.13, 0.826); head.add(stripe);
+  const hoseCurves: THREE.CatmullRomCurve3[] = [];
   for (const s of [-1, 1]) {
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(s * 0.42, 3.7, 0.15), new THREE.Vector3(s * 0.9, 3.9, 0.4),
       new THREE.Vector3(s * 1.35, 3.3, 0.45), new THREE.Vector3(s * 1.42, 2.4, 0.35),
     ]);
     const hose = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.055, 8), rubberBlack); hose.castShadow = true; press.add(hose);
+    hoseCurves.push(curve);
   }
+  const rods: THREE.Mesh[] = []; // the twin pistons (a Speed part) follow the head like the main ram
   const place = (headY: number) => {
     head.position.y = headY;
     const top = headY + 0.55, len = Math.max(0.05, BEAM - top);
     ram.scale.y = len; ram.position.y = top + len / 2;
+    const rl = Math.max(0.05, BEAM - 0.3 - top);
+    for (const r of rods) { r.scale.y = rl; r.position.y = top + rl / 2 - BEAM; } // in the piston group, which hangs from the beam
   };
 
   /** The press frame and the studio change colour with every zone, so progress is visible at a glance. */
@@ -265,8 +271,190 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
     spot.target.position.copy(focus);
     spot.intensity = 1.5 * closeness;
   };
+  /** An upgrade was bought: the whole machine flashes in `color` and fades back (these materials are the press's own). */
+  let shineT = 0;
+  const shineCol = new THREE.Color(), tmpC = new THREE.Color();
+  const shine = (color: number) => { shineT = 1; shineCol.setHex(color); };
+  const tickShine = (dt: number) => {
+    if (shineT <= 0) return;
+    shineT = Math.max(0, shineT - dt / 0.8);
+    const k = shineT * shineT * 1.1;
+    paint.emissive.setHex(golden ? 0x6a4300 : 0x000000).add(tmpC.copy(shineCol).multiplyScalar(k));
+    for (const m of [steel, darkSteel, chrome]) m.emissive.copy(shineCol).multiplyScalar(k * 0.8);
+  };
+  // ---- press evolution: parts join the machine as Speed and Gold go up (looks only: the crush never changes) ----
+  // Speed adds machinery (twin pistons, glowing hydraulics, exhaust stacks, a light bar, a turbo fan); Gold adds
+  // shine (rivets, trim, a pressure gauge, a star emblem, gems). Built once, hidden until their level (PRESS_TIERS).
+  const glowMat = M("@pressGlow", { color: 0x9ff0ff, emissive: 0x30c8ff, emissiveIntensity: 1.4, roughness: 0.35 });
+  const goldMat = M("@pressGold", { color: 0xffc93c, metalness: 0.8, roughness: 0.25, emissive: 0x5a3a00, emissiveIntensity: 0.5 });
+  const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => {
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; return m;
+  };
+  /** One part: a group at `anchor` (it pops in from there); `build` places children in the parent's coordinates. */
+  const part = (anchor: [number, number, number], parent: THREE.Object3D, build: (add: <T extends THREE.Object3D>(o: T) => T) => void) => {
+    const g = new THREE.Group(); g.position.set(...anchor); g.visible = false; parent.add(g);
+    build((o) => { o.position.x -= anchor[0]; o.position.y -= anchor[1]; o.position.z -= anchor[2]; g.add(o); return o; });
+    return g;
+  };
+  // Speed 1: twin pistons beside the ram, with feet bolted to the head
+  const pistons = part([0, BEAM, 0], press, (add) => {
+    for (const x of [-0.78, 0.78]) {
+      add(mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.3, 24), darkSteel, x, BEAM - 0.15, 0));
+      add(mesh(new THREE.TorusGeometry(0.15, 0.025, 8, 24), chrome, x, BEAM - 0.3, 0)).rotation.x = Math.PI / 2;
+      rods.push(add(mesh(new THREE.CylinderGeometry(0.075, 0.075, 1, 20), chrome, x, BEAM - 0.8, 0)));
+    }
+  });
+  const feet = part([0, 0.6, 0], head, (add) => {
+    for (const x of [-0.78, 0.78]) add(mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.08, 20), darkSteel, x, 0.59, 0));
+  });
+  // Speed 2: glowing hydraulic lines along the hoses
+  const lines = part([0, 3.2, 0.4], press, (add) => {
+    for (const c of hoseCurves) {
+      const pts = c.points.map((v) => new THREE.Vector3(v.x, v.y + 0.02, v.z + 0.05));
+      add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.026, 6), glowMat));
+    }
+  });
+  // Speed 3: exhaust stacks on the beam (they puff steam as the press lifts)
+  const STACK_TOP = 4.475 + 0.72, stackX = [-1.25, 1.25];
+  const stacks = part([0, 4.475, -0.1], press, (add) => {
+    for (const x of stackX) {
+      add(mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.1, 24), darkSteel, x, 4.525, -0.1));
+      add(mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.66, 24, 1, true), chrome, x, 4.86, -0.1));
+      add(mesh(new THREE.TorusGeometry(0.1, 0.03, 8, 24), darkSteel, x, STACK_TOP - 0.02, -0.1)).rotation.x = Math.PI / 2;
+    }
+  });
+  // Speed 4: a light bar across the front of the head (the lights chase)
+  const lights: THREE.Mesh[] = [];
+  const lightBar = part([0, 0.42, 0.84], head, (add) => {
+    add(mesh(new THREE.BoxGeometry(2.3, 0.13, 0.04), darkSteel, 0, 0.42, 0.835));
+    for (let i = 0; i < 6; i++) lights.push(add(mesh(new THREE.BoxGeometry(0.27, 0.075, 0.03), glowMat, -0.95 + i * 0.38, 0.42, 0.86)));
+  });
+  // Speed 5: a turbo fan on the front of the cylinder, spinning while the press moves
+  const fanBlades = new THREE.Group();
+  const turbo = part([0, 3.5, 0.45], press, (add) => {
+    add(mesh(new THREE.TorusGeometry(0.3, 0.05, 10, 32), chrome, 0, 3.5, 0.45));
+    add(mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.08, 16), darkSteel, 0, 3.5, 0.47)).rotation.x = Math.PI / 2;
+    fanBlades.position.set(0, 3.5, 0.45); add(fanBlades);
+    for (let i = 0; i < 7; i++) {
+      const b = mesh(new THREE.BoxGeometry(0.24, 0.07, 0.015), glowMat, 0, 0, 0);
+      const a = (i / 7) * Math.PI * 2;
+      b.position.set(Math.cos(a) * 0.15, Math.sin(a) * 0.15, 0); b.rotation.set(0.35, 0, a);
+      fanBlades.add(b);
+    }
+  });
+  // Gold 1: gold rivets on the pillars, the beam and the base
+  const rivetGeo = new THREE.SphereGeometry(0.05, 12, 8);
+  const rivets = part([0, 2, 0.3], press, (add) => {
+    for (const x of [-1.6, 1.6]) for (const y of [0.25, 0.95, 1.65, 2.25, 3.15, 3.75]) add(mesh(rivetGeo, goldMat, x, y, 0.28)).scale.z = 0.5;
+    for (const x of [-1.66, 1.66]) for (const y of [4.06, 4.34]) add(mesh(rivetGeo, goldMat, x, y, 0.43)).scale.z = 0.5;
+    for (let i = 0; i < 6; i++) add(mesh(rivetGeo, goldMat, -1.7 + i * 0.68, -0.55, 1.155)).scale.z = 0.5;
+  });
+  // Gold 2: gold trim round the base and the beam, gold feet under the pillars
+  const trim = part([0, 2, 0], press, (add) => {
+    add(mesh(new THREE.BoxGeometry(3.94, 0.06, 2.34), goldMat, 0, -0.32, 0));
+    add(mesh(new THREE.BoxGeometry(3.64, 0.06, 0.89), goldMat, 0, 3.955, 0));
+    add(mesh(new THREE.BoxGeometry(3.64, 0.06, 0.89), goldMat, 0, 4.445, 0));
+    for (const x of [-1.6, 1.6]) add(mesh(new THREE.BoxGeometry(0.44, 0.12, 0.62), goldMat, x, -0.24, 0));
+  });
+  // Gold 3: a pressure gauge on the right pillar (the needle swings while the press works)
+  const gaugeFace = canvasTex("@gaugeFace", 128, 128, (c, w) => {
+    c.fillStyle = "#fbf7ec"; c.beginPath(); c.arc(w / 2, w / 2, w / 2, 0, 7); c.fill();
+    c.lineCap = "round";
+    for (let i = 0; i <= 10; i++) {
+      const a = Math.PI * 0.75 + (i / 10) * Math.PI * 1.5, r1 = w * 0.42, r0 = i % 5 ? w * 0.36 : w * 0.31;
+      c.strokeStyle = i >= 8 ? "#e5372b" : "#2c3035"; c.lineWidth = i % 5 ? 3 : 5;
+      c.beginPath(); c.moveTo(w / 2 + Math.cos(a) * r0, w / 2 + Math.sin(a) * r0); c.lineTo(w / 2 + Math.cos(a) * r1, w / 2 + Math.sin(a) * r1); c.stroke();
+    }
+  });
+  const needle = new THREE.Group();
+  const gauge = part([1.6, 2.7, 0.3], press, (add) => {
+    add(mesh(new THREE.CircleGeometry(0.19, 32), M("@gaugeFaceMat", { map: gaugeFace, roughness: 0.5 }), 1.6, 2.7, 0.315));
+    add(mesh(new THREE.TorusGeometry(0.2, 0.035, 10, 32), goldMat, 1.6, 2.7, 0.32));
+    needle.position.set(1.6, 2.7, 0.33); add(needle);
+    needle.add(mesh(new THREE.BoxGeometry(0.022, 0.16, 0.012), M("@needle", { color: 0xe5372b, roughness: 0.4 }), 0, 0.065, 0));
+    add(mesh(rivetGeo, goldMat, 1.6, 2.7, 0.335)).scale.set(0.6, 0.6, 0.4);
+  });
+  // Gold 4: a gold star emblem on the front of the base (the beam's middle sits under the item name on phones)
+  const starShape = new THREE.Shape();
+  for (let i = 0; i <= 10; i++) {
+    const r = i % 2 ? 0.085 : 0.2, a = Math.PI / 2 + (i / 10) * Math.PI * 2;
+    if (i) starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r); else starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  const emblem = part([0, -0.55, 1.16], press, (add) => {
+    add(mesh(new THREE.CircleGeometry(0.22, 40), darkSteel, 0, -0.55, 1.153));
+    add(mesh(new THREE.TorusGeometry(0.22, 0.022, 8, 40), goldMat, 0, -0.55, 1.155));
+    add(mesh(new THREE.ExtrudeGeometry(starShape, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.012, bevelSegments: 2 }), goldMat, 0, -0.55, 1.155)).scale.setScalar(0.85);
+  });
+  // Gold 5: gems set along the beam
+  const gems = part([0, 4.2, 0.44], press, (add) => {
+    const cols = [0xe0233f, 0x2f7bff, 0x19c27a, 0xa64dff];
+    [-1.18, -0.68, 0.68, 1.18].forEach((x, i) => {
+      const g = add(mesh(new THREE.OctahedronGeometry(0.09), M("@gem" + i, { color: cols[i], roughness: 0.08, metalness: 0.1, emissive: cols[i], emissiveIntensity: 0.25, flatShading: true }), x, 4.2, 0.45));
+      g.scale.z = 0.55; g.rotation.z = Math.PI / 4;
+    });
+  });
+  const TIERS = { spd: [[pistons, feet], [lines], [stacks], [lightBar], [turbo]], inc: [[rivets], [trim], [gauge], [emblem], [gems]] };
+  const popping: { g: THREE.Group; t: number }[] = [];
+  /** Show the parts for these counts (economy.pressParts). With `animate`, newly shown parts pop in. Returns how many appeared. */
+  const setParts = (counts: { spd: number; inc: number }, animate: boolean) => {
+    let added = 0;
+    for (const key of ["spd", "inc"] as const) TIERS[key].forEach((groups, i) => {
+      for (const g of groups) {
+        const on = i < counts[key];
+        if (on && !g.visible) { added++; if (animate) { g.scale.setScalar(0.001); popping.push({ g, t: 0 }); } }
+        g.visible = on;
+      }
+    });
+    return added;
+  };
+  // steam puffs from the stacks while the press lifts
+  const steamTex = canvasTex("@steam", 64, 64, (c, w) => {
+    const gr = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+    gr.addColorStop(0, "rgba(255,255,255,0.95)"); gr.addColorStop(0.6, "rgba(240,244,250,0.5)"); gr.addColorStop(1, "rgba(240,244,250,0)");
+    c.fillStyle = gr; c.fillRect(0, 0, w, w);
+  });
+  const puffs = Array.from({ length: 12 }, () => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex, transparent: true, depthWrite: false, opacity: 0 }));
+    sp.visible = false; scene.add(sp);
+    return { sp, life: 0, vx: 0 };
+  });
+  let partT = 0, lastHead = REST, puffT = 0, puffNext = 0, needleA = 0.9;
+  /** Every frame: parts pop in, lights pulse, the fan spins, the gauge needle and the steam follow the press. */
+  const tickParts = (dt: number, headY: number, pressing: boolean) => {
+    partT += dt;
+    const dy = headY - lastHead; lastHead = headY;
+    for (let i = popping.length - 1; i >= 0; i--) {
+      const q = popping[i]; q.t = Math.min(1, q.t + dt / 0.5);
+      const c = 1.7, k = 1 + (c + 1) * Math.pow(q.t - 1, 3) + c * Math.pow(q.t - 1, 2); // ease out with a little overshoot
+      q.g.scale.setScalar(Math.max(0.001, k));
+      if (q.t >= 1) { q.g.scale.setScalar(1); popping.splice(i, 1); }
+    }
+    glowMat.emissiveIntensity = 1.1 + 0.5 * Math.sin(partT * 3.5);
+    if (lightBar.visible) lights.forEach((l, i) => { const k = 1 + 0.4 * Math.max(0, Math.sin(partT * 7 - i * 0.9)); l.scale.set(k, k, 1); });
+    if (turbo.visible) fanBlades.rotation.z -= dt * (Math.abs(dy) > 1e-4 || pressing ? 28 : 2.5);
+    if (gauge.visible) {
+      const goal = pressing ? -1.7 + Math.sin(partT * 40) * 0.08 : Math.abs(dy) > 1e-4 ? -0.4 : 0.9;
+      needleA += (goal - needleA) * (1 - Math.exp(-dt * 8));
+      needle.rotation.z = needleA;
+    }
+    puffT += dt;
+    if (stacks.visible && dy > 1e-3 && puffT > 0.07) { // lifting: a puff from one stack, then the other
+      puffT = 0;
+      const p = puffs.find((q) => q.life <= 0);
+      if (p) { const x = stackX[puffNext++ % 2]; p.sp.position.set(x, STACK_TOP, -0.1); p.life = 1; p.vx = (x > 0 ? 1 : -1) * (0.15 + Math.random() * 0.2); p.sp.visible = true; }
+    }
+    for (const p of puffs) {
+      if (p.life <= 0) continue;
+      p.life -= dt / 0.9;
+      p.sp.position.y += dt * 1.3; p.sp.position.x += dt * p.vx;
+      const s = 0.25 + (1 - p.life) * 0.65; p.sp.scale.set(s, s, 1);
+      p.sp.material.opacity = Math.max(0, p.life) * 0.75;
+      if (p.life <= 0) p.sp.visible = false;
+    }
+  };
+
   const machine: Press = { head, place };
-  return { scene, press: machine, setTier, setGolden, follow };
+  return { scene, press: machine, setTier, setGolden, follow, shine, tickShine, setParts, tickParts };
 }
 
 /** Fit the whole press in view for any aspect (portrait or landscape). */

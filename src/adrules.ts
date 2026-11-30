@@ -1,10 +1,9 @@
 // Pure rules for ads (no SDK, no DOM), so they can be unit-tested.
 // Interstitials: only when a new zone opens, never early in a session, never close to another ad.
 // Rewarded ads are always the player's choice and never block progress:
-//   - zone clear: the bonus gold is tripled
+//   - zone clear: the bonus gold is tripled (30% of the next gate becomes 90%)
 //   - golden press: 60 seconds of triple gold and a faster press (how items crush never changes)
 //   - a free upgrade level when the player cannot afford one (once per zone)
-//   - a delivery box pays double
 // Times are seconds on one session clock, except the golden press, which counts play time only.
 
 export const AD = {
@@ -13,9 +12,8 @@ export const AD = {
   goldenSeconds: 60,
   goldenGold: 3,
   goldenSpeed: 1.5,
-  clearBonusShare: 0.1,        // zone-clear bonus = 10% of the price of the next zone
+  clearBonusShare: 0.3,        // zone-clear bonus = 30% of the price of the next zone (90% with the ad)
   clearAdMul: 3,
-  crateAdMul: 2,
   firstFreeUpgradeAfter: 90,   // a new session plays for a while before any ad button shows on the upgrades
   offerSeconds: 20,            // how long the golden press offer stays on screen
 };

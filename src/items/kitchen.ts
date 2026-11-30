@@ -165,7 +165,7 @@ export const kitchen: Record<string, Builder> = {
     RB(lid, 0.98, 0.17, 0.035, 0.016, pulp, 0, 0.085, 0.0175, 3);
     for (const s of [-1, 1]) RB(lid, 0.035, 0.17, 0.67, 0.016, pulp, s * 0.4725, 0.085, 0.335, 3);
     RB(lid, 0.9, 0.008, 0.59, 0.003, shade, 0, 0.134, 0.335, 1);
-    eyesAt(lid, 0.095, [[-0.12, 0.128, 0.37, 0, 0.26, 0.966], [0.12, 0.128, 0.37, 0, 0.26, 0.966]]);
+    eyesAt(lid, 0.095, [[-0.12, 0.128, 0.37, 0, -1, 0], [0.12, 0.128, 0.37, 0, -1, 0]]); // inner face of the opened lid (-Y in its frame)
   },
   // Tea cup: blue glaze with white dots, gold rims, hot tea, a tea bag string and a spoon.
   teacup(g) {

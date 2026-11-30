@@ -73,9 +73,11 @@ function findSpots(g: THREE.Object3D, box: THREE.Box3, scope: THREE.Object3D): {
  * Stick two eyes on item `g`. They are added to `parent` (the item's unscaled holder), not to the item itself,
  * so squashing the item moves them without flattening them. `box` is the bounding box in world space of the
  * part that gets the eyes: `scope`, which is the whole item unless several copies share one plate.
+ * `pivot` (in the frame of `g`) is the point that part squashes about: a copy in a row squashes in place.
  */
-export function createEyes(parent: THREE.Object3D, g: THREE.Object3D, box: THREE.Box3, scope: THREE.Object3D = g) {
+export function createEyes(parent: THREE.Object3D, g: THREE.Object3D, box: THREE.Box3, scope: THREE.Object3D = g, pivot?: THREE.Vector3) {
   const { r, spots } = findSpots(g, box, scope);
+  const pv = new THREE.Vector3(pivot?.x ?? 0, 0, pivot?.z ?? 0);
   const eyes: Eye[] = spots.map((s, i) => {
     const e = makeEye();
     parent.add(e.root);
@@ -101,7 +103,7 @@ export function createEyes(parent: THREE.Object3D, g: THREE.Object3D, box: THREE
       for (const e of eyes) {
         // ride on the item surface as it squashes; lean out a little as the eye bulges
         v2.copy(e.n).applyQuaternion(g.quaternion);
-        e.root.position.copy(e.at).multiply(v1.set(xz, sy, xz)).applyQuaternion(g.quaternion).add(g.position).addScaledVector(v2, (grow - 1) * r * 0.35);
+        e.root.position.copy(e.at).sub(pv).multiply(v1.set(xz, sy, xz)).add(pv).applyQuaternion(g.quaternion).add(g.position).addScaledVector(v2, (grow - 1) * r * 0.35);
         bx.crossVectors(UP, v2); if (bx.lengthSq() < 1e-4) bx.set(1, 0, 0); bx.normalize();
         by.crossVectors(v2, bx);
         e.root.quaternion.setFromRotationMatrix(m4.makeBasis(bx, by, v2));

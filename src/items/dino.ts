@@ -313,7 +313,7 @@ export const dino: Record<string, Builder> = {
   dinoskull(g) {
     const bone = boneMat(), ivory = gloss("dinoFang", 0xfff6dc, 0.28), dark = mat("dinoSocket", 0x35241a, 0.9);
     const shell = M("dinoSkullBone", { color: 0xffffff, map: boneTex(), vertexColors: true, roughness: 0.62, emissive: 0x2a1e0c, emissiveIntensity: 0.2 });
-    const turn = sub(g); turn.rotation.y = -1.14;
+    const turn = sub(g); turn.rotation.y = -1.3;
     const k = sub(turn, -0.09, 0, 0); k.scale.setScalar(1.1);
     // the upper skull is hinged at the back and tipped up; u runs 0 (back of the head) .. 1 (tip of the snout)
     const up = sub(k, -0.42, 0.21, 0); up.rotation.z = 0.15;

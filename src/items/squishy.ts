@@ -76,7 +76,10 @@ export const squishy: Record<string, Builder> = {
     const bun = M("bunSkin", { map: fadeTex("bunBake", [[0, "#f6d39a"], [0.55, "#e9a957"], [1, "#c97d2c"]]), roughness: 0.75, sheen: 0.5, sheenColor: 0xffe2b8 }, Phys);
     add(g, domeGeo(0.46, 0.6), bun);
     for (const s of [-1, 1]) S(g, 0.12, bun, s * 0.28, 0.55, -0.02, 1, 0.9, 0.7, 20, 14);
-    face(g, 0.43, 0.32, 1.1);
+    // eyes and blush sit on the dome itself (face() puts them on a flat plane at z = 0.43, in front of this slope)
+    eyesAt(g, 0.0825, [[-0.111, 0.322, 0.381, -0.251, 0.434, 0.864], [0.111, 0.322, 0.381, 0.251, 0.434, 0.864]]);
+    const blush = mat("blush", 0xff8fa8, 0.8);
+    for (const sx of [-1, 1]) S(g, 0.0495, blush, sx * 0.24, 0.248, 0.347, 1, 0.5, 0.3, 10, 8).rotation.set(-0.34, sx * 0.605, 0, "YXZ");
     S(g, 0.06, mat("bunNose", 0x5a3418, 0.5), 0, 0.25, 0.44, 1, 0.7, 0.6, 12, 8);
   },
   // Cat stress ball: soft speckled skin, ears, whiskers, little paws.

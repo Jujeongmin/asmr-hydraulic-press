@@ -314,8 +314,7 @@ export const mystery: Record<string, Builder> = {
     [0x6f22d8, 0x9a4dff, 0xcfa6ff].forEach((color, i) => {
       if (shades[i].length) add(s, mergeGeometries(shades[i])!, M("mysteryAmethyst" + i, { color, roughness: 0.08, flatShading: true, clearcoat: 1, emissive: color, emissiveIntensity: 0.3 }, Phys));
     });
-    const n = [sy * st, ct, cyw * st];
-    eyesAt(s, 0.1, [[-0.12, -0.06, -0.03, ...n], [0.12, -0.06, -0.03, ...n]]);
+    eyesAt(s, 0.1, [[-0.12, 0.01, -0.03, 0, 1, 0], [0.12, 0.01, -0.03, 0, 1, 0]]); // on the cut face, in s's own frame (+y looks out of the opening)
   },
   // Lava rock: black crusted plates with the molten glow showing through every crack, and two chips that fell off.
   lavarock(g) {

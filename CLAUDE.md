@@ -22,33 +22,55 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 - No serving plates, saucers or boards under an item: it sits straight on the press plate (containers that are the
   item itself, like a bowl, a jar or an egg cup, are fine).
 - The first-run hint on the lever shows a tap, not a pull (the lever answers both).
+- Comic words (SQUISH!, CRUNCH!) are drawn above the HUD, never behind it.
 - No BOSS label in the UI. Item names stay on one line (the HUD shrinks the type to fit).
 - Brittle piles (chips, cookies, macarons) crunch down into crumbs (`crumble`); they do not explode.
 - Items keep their real look in every world (no gold/ice re-skins of food). Later worlds are marked ★2, ★3.
 - Models should look made with care (rounded shapes, saturated colour, surface texture, small details). Made-up
   items are welcome. No real brands or characters.
-- Reasons to come back, without attendance rewards: collection silhouettes, a daily special, delivery boxes
-  earned while away (1 per hour, up to 8).
+- Reasons to come back, without attendance rewards: collection silhouettes, a daily special, surprises and fever.
+  **Nothing is paid for time away** (owner, 2026-11-30: delivery boxes were removed; do not add idle/offline rewards).
 - The catalogue has 400 items in 40 zones plus 9 daily specials; every item has its own recorded clip
   (`public/sfx/crush-<id>.mp3`). New zones: a file in `src/items/`, rows in `economy.ts`, names in `i18n.ts`.
-- Pacing: what keeps a player going is something new arriving all the time, not a longer wait. A zone hands out
-  its ten items one by one (three at the start, each further one after 2 to 30 crushes, the finale last) and the
-  Next button always shows the next arrival as a silhouette with a filling bar. Stars (1, 5, 15 crushes) pay x2
-  and x3. 30% of spawns are guests from earlier zones, paid at the current zone's rate. One spawn in ten of a
-  well-known item is a row of three (x3 gold). Gate, Speed price, zone-clear bonus, delivery boxes and the daily
-  special all come from one curve in `economy.ts`, so upgrades and ads cannot skip the arrivals.
-  A pacing bot in `economy.test.ts` fails if the first world (no ads) leaves 3.5 to 6 hours, if zone 1 takes
-  over 2.5 minutes or any zone over 25. Never slow or harden the crush itself to stretch playtime.
+- Pacing (level design pass approved by the owner, 2026-11-27): what keeps a player going is something new arriving
+  all the time, not a longer wait. A zone hands out its ten items one by one (three at the start, the first two
+  further ones quickly, no arrival ever more than 30 crushes away, the finale last) and the Next button always
+  shows the next arrival as a silhouette with a filling bar. Stars (1, 3, 8 crushes) pay x2 and x3. 30% of spawns
+  are guests from earlier zones, paid at the current zone's rate. One spawn in ten of a well-known item is a row of
+  three (x3 gold). Chests and the daily special also move the Next bar. Gate, Speed price, zone-clear bonus
+  (30% of the next gate), treasure chest (15%), the daily special (30%) all come from one curve in `economy.ts`, so
+  upgrades and ads cannot skip the arrivals. The first gate is half price; Speed's 20 levels run to about zone 36.
+  A pacing bot in `economy.test.ts` fails if the first world (no ads) leaves 2.5 to 6 hours (now 2.63; owner lowered the floor from 3.5 on 2026-11-30 so fever can run flat out and push the Next bar), if zone 1
+  takes over 2.5 minutes for a careful player or one who buys every upgrade, or any zone over 25. Never slow or
+  harden the crush itself to stretch playtime. Re-run `npx vite-node tools/qa/leveldesign.ts` (per-zone telemetry)
+  before changing these numbers.
+- Surprises and fever (owner, 2026-11-30: "there must be dopamine, and it must be intuitive"). About 1 item in 8
+  carries a surprise and glows gold before the crush: coin fountain (x3, 85%), Next-bar jump (10%, never during
+  fever), treasure chest that falls onto the plate next (5%). The lever is the fever gauge (the upright FEVER tube above the
+  lever): every crush fills it (20), idle drains it slowly; full = 8 crushes where every item carries a surprise, coin rain, rainbow lever.
+  Counted in crushes, never seconds, and not a gold multiplier (that is the golden press ad). In fever the press
+  goes flat out (owner: "tap, splat, tap, splat"): it hovers just above the item, every crush takes 0.1 s (tough
+  items too, in one press), the machine runs 10x, taps made while it is busy are kept, the lever does not dim.
+  This is the one deliberate exception to "the crush is never sped up". Design: `docs/superpowers/specs/2026-11-30-surprise-fever-design.md`. Press evolution is in (below); collectable press heads are still to do.
+- Background music: one calm recorded track `public/bgm/bgm-calm.mp3`, streamed through an `<audio>` element at
+  low volume (`audio.ts`). Not there yet (PixelLab music/SFX need a tier 2 plan): missing = no music. Same for
+  `sfx/surprise-reveal`, `coins-fountain` (falls back to coins-big), `fever-start`, `fever-end`.
 - Break effects reach the screen for every kind of item: juice on the lens for anything juicy, flying bits
   for anything brittle. The lens itself never cracks, not even for glass: a cracked lens reads as the screen
   breaking, not the item (owner, 2026-11-27). Glass and candy throw extra bits instead.
+- Buying an upgrade is a show: the whole press flashes (cyan for Speed, gold for Gold), sparks or coins pop out of
+  the button, a comic word (FASTER! / MORE GOLD!), Speed also makes the head pump once (`celebrate` in game.ts).
+- The lever never moves when pressed (owner); it only dims, and in fever it stays bright.
+- Press evolution (owner chose this over a bigger buy moment): parts bolt onto the press at Speed 3/6/10/15/20 (twin
+  pistons, glowing hydraulic lines, exhaust stacks that puff steam on the lift, a chasing light bar, a turbo fan) and
+  Gold 5/12/22/35/50 (rivets, gold trim, a pressure gauge whose needle works, a star on the base, gems on the beam).
+  `PRESS_TIERS` in economy.ts, parts in scene.ts (`setParts`, `tickParts`); a new part pops in when bought. Looks only.
 - The press itself stays quiet (motor loop and contact thud well under the item's clip); the item is the ASMR.
 - No "gold" word next to the counter; the coin icon is enough.
 - Speed upgrade: 20 levels; it speeds up everything around the crush (travel, lift, clearing, next item), never
   the crush itself. It must stay worth buying (tested in `economy.test.ts`).
 - Ads (rules in `src/adrules.ts`): rewarded ads are always opt-in, labelled AD, and never block play: zone-clear
-  bonus x3, golden press (60 s of x3 gold, faster press), a free upgrade level when gold is short, delivery box
-  x2. One interstitial slot only: when the next zone opens, never in the first 2 minutes, 3 minutes after any ad.
+  bonus x3, golden press (60 s of x3 gold, faster press), a free upgrade level when gold is short. One interstitial slot only: when the next zone opens, never in the first 2 minutes, 3 minutes after any ad.
   Checked against the Verse8 ads docs and the YouTube Playables monetization requirements (2026-11-27).
 - English by default, Korean in Settings. Do not show material words (soft/hard) or weights in the UI.
 
@@ -77,20 +99,24 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 - `npm run dev` (port 5291 by default). The preview launcher uses port 8771; if the page looks stale, check that
   no dev server from an old copy of the project still holds the port.
 - The UI language follows the browser (Korean or English) until the player picks one in Settings.
-- `?preview=<itemId>&x3` shows the row-of-three serving.
+- Test menu (`src/debugkeys.ts`): D key, ` key or the small TEST button bottom-left. Jump to any zone of world 1 or 2,
+  all items arrive, gold, Speed max, Gold levels, all stars, fever one crush away, chest next, reset. Quick keys N (next zone), A, M.
+  It is ON IN THE SHIPPED BUILD for now (owner, 2026-11-27, to test on Verse8); set `DEBUG_IN_BUILD = false` when
+  the owner says to take it out.
+- `?preview=<itemId>&x3` shows the row-of-three serving; `&surprise=coins|jump|chest` makes it glow and give that surprise.
 - `?preview=<itemId>` shows one item over and over; `?sheet` shows every item as an icon grid. Neither saves.
 - Safe-area insets are not used (the game runs inside the Verse8 iframe).
 
 ## Structure
 - `src/economy.ts` pure rules: item table (how each item breaks, how long it takes, its clip), zones, gold,
-  daily item, delivery boxes, save format. Tested in `economy.test.ts` (also checks every item has a model).
+  daily item, surprises and fever, save format. Tested in `economy.test.ts` (also checks every item has a model).
 - `src/game.ts` loop and press state machine: contact, continuous squash or hold-then-break, payout, swap.
 - `src/effects.ts` shards and crumbs, juice (one InstancedMesh of drops that turn into splats), metal buckling,
   thrown eyes, shock ring.
 - `src/camera.ts` the press cam: wide shot at rest, pushes in and drifts round the item, kicks on impact.
 - `src/eyes.ts` googly eyes: placed by a ray from the front (or `kit.eyesAt` spots), moods, pop-off.
 - `src/juice.ts` DOM effects over the 3D view: flying coins, lens splats, flash, rays, comic words, confetti.
-- `src/adrules.ts` pure ad rules (tested); `src/adui.ts` result card, golden press offer, crate button;
+- `src/adrules.ts` pure ad rules (tested); `src/adui.ts` result card, golden press offer;
   the SDK call itself lives in `src/platform.ts` (`ads`). `?ads=mock` on the dev server pretends ads were watched.
 - `src/audio.ts` recorded clips only: lazy loading with a small LRU, motor loop, tension loops.
 - `src/items/kit.ts` model helpers and code-drawn textures; `src/items/<zone>.ts` one file per zone; `index.ts` merges them.

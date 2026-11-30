@@ -25,12 +25,13 @@ export type HudHandlers = {
   freeOk: (key: UpgradeKey) => boolean;  // a watched ad may give this upgrade for free right now
   onFree: (key: UpgradeKey) => void;
   icon: (def: ItemDef, cycle: number) => string; // data URL
+  quick: () => boolean; // fever: the lever answers at once, and a tap while the press is busy is kept for the next item
 };
 
 export function createHud(h: HudHandlers) {
   const el = {
     money: $("money"), dex: $("dex"), dexMax: $("dexMax"), name: $("objName"), badge: $("objBadge"),
-    zone: $("zoneLbl"), meter: $("meter"), lever: $("lever"), knob: $("knob"), sheet: $("sheet"),
+    meter: $("meter"), lever: $("lever"), knob: $("knob"), sheet: $("sheet"),
     tut: $("tut"), tutSpot: $("tutSpot"), tutHand: $("tutHand"), tutText: $("tutText"),
     book: $("book"), bookGrid: $("bookGrid"), bookTitle: $("bookTitle"),
     next: $<HTMLButtonElement>("nextBtn"), nextSub: $("nextSub"),
@@ -38,6 +39,18 @@ export function createHud(h: HudHandlers) {
   el.dexMax.textContent = String(ITEMS.length);
   let lastP: Progress | null = null;
   let comingShown = ""; // which silhouette the Next button shows (icons are baked once per item)
+  // Drawing an icon costs tens of ms, and refresh() runs on the very frame an item gives way. So the silhouette is
+  // drawn later, once the press rests and waits for the lever; the old picture stays until then.
+  let comingTimer = 0;
+  function bakeComingLater(def: ItemDef, cycle: number, key: string) {
+    clearTimeout(comingTimer);
+    const tryNow = () => {
+      if (key !== comingShown) return;
+      if (!h.canPull()) { comingTimer = window.setTimeout(tryNow, 300); return; }
+      ($("nextIcon") as HTMLImageElement).src = h.icon(def, cycle);
+    };
+    comingTimer = window.setTimeout(tryNow, 600);
+  }
 
   // ---- first-run tutorial ----
   let tutDone = Number(storage.get(TUT_KEY) ?? "0") || 0;
@@ -49,18 +62,32 @@ export function createHud(h: HudHandlers) {
     const r = target.getBoundingClientRect(), pad = 8;
     Object.assign(el.tutSpot.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
     el.tutHand.className = "tut-hand tap"; // the lever also answers a plain tap: point at a tap, the easiest thing to copy (owner, 2026-11-27)
-    Object.assign(el.tutHand.style, { left: r.left + r.width / 2 - 10 + "px", top: (tutStep === "lever" ? r.top + 10 : r.top + r.height * 0.45) + "px" });
+    // the fingertip (23, 5 in the 56 px hand) rests on the middle of the knob, or of the button
+    const k = tutStep === "lever" ? $("knob").getBoundingClientRect() : r;
+    // landscape: the upgrade buttons are a column, so the space above this one is the Speed button
+    const column = tutStep === "upgrade" && matchMedia("(orientation: landscape) and (max-height: 600px)").matches;
+    // in the column the fingertip taps the button's lower edge, so the hand hangs below it and its words stay readable
+    const tipY = column ? r.bottom - 9 : k.top + k.height / 2;
+    Object.assign(el.tutHand.style, { left: k.left + k.width / 2 - 23 + "px", top: tipY - 5 + "px" });
     el.tutText.textContent = tutStep === "lever" ? t("tutLever") : t("tutUpgrade");
     el.tutText.style.removeProperty("left"); el.tutText.style.removeProperty("right");
+    el.tut.classList.toggle("soft", tutStep === "upgrade"); // the second hint does not dim the screen (crushes go on under it)
     if (tutStep === "lever" && r.left > innerWidth * 0.5) {
       el.tutText.style.right = innerWidth - r.left + 18 + "px";
-      el.tutText.style.top = r.top + r.height * 0.35 + "px";
+      el.tutText.style.top = k.top + k.height / 2 - 18 + "px"; // level with the knob the hand is on
+    } else if (column) {
+      el.tutText.style.left = r.right + 40 + "px"; // beside the button, past the hand
+      el.tutText.style.top = r.top + r.height / 2 - 16 + "px";
     } else {
       el.tutText.style.left = clamp(r.left, 16, innerWidth - 200) + "px";
       el.tutText.style.top = Math.max(16, r.top - 52) + "px";
     }
   }
-  function showTutorial(step: "lever" | "upgrade") { tutStep = step; el.tut.hidden = false; placeTutorial(); }
+  // The lever and buttons can still move after the hint appears (fonts arriving, the lever sliding into place, a
+  // resize), so the hand follows its target every frame while the hint is up instead of being placed once.
+  let tutRaf = 0;
+  const followTutorial = () => { tutRaf = 0; if (!tutStep || el.tut.hidden) return; placeTutorial(); tutRaf = requestAnimationFrame(followTutorial); };
+  function showTutorial(step: "lever" | "upgrade") { tutStep = step; el.tut.hidden = false; placeTutorial(); if (!tutRaf) tutRaf = requestAnimationFrame(followTutorial); }
   function finishTutorial(level: number) {
     tutDone = Math.max(tutDone, level); storage.set(TUT_KEY, String(tutDone));
     tutStep = null; el.tut.hidden = true;
@@ -83,24 +110,24 @@ export function createHud(h: HudHandlers) {
   // ---- lever: tap it, or pull the knob down ----
   const travel = () => el.lever.clientHeight - 64;
   let drag: { y: number; t: number; id: number; moved: number } | null = null;
-  let locked = false;
+  let locked = false, queued = false;
   const setKnob = (y: number, mode: "none" | "pull" | "spring") => {
     el.knob.classList.toggle("pull", mode === "pull");
     el.knob.classList.toggle("spring", mode === "spring");
     el.knob.style.transform = `translateY(${y}px)`;
   };
   const pull = (mul: number, fromTap: boolean) => {
-    if (locked) return;
+    if (locked) { if (h.quick()) queued = true; return; }
     if (!h.canPull()) { setKnob(0, "spring"); return; }
     locked = true; el.lever.classList.add("locked");
     if (tutStep === "lever") finishTutorial(1);
     setKnob(travel(), "pull");
-    if (fromTap) setTimeout(() => h.onPull(mul), PULL_MS); // the lever reaches its stop, then the press moves
+    if (fromTap) setTimeout(() => h.onPull(mul), h.quick() ? 40 : PULL_MS); // the lever reaches its stop, then the press moves
     else h.onPull(mul);
   };
   el.lever.addEventListener("pointerdown", (e) => {
     h.onFirstGesture();
-    if (locked) return;
+    if (locked) { if (h.quick()) queued = true; return; } // fever: tapping ahead is kept
     drag = { y: e.clientY, t: performance.now(), id: e.pointerId, moved: 0 };
     try { el.lever.setPointerCapture(e.pointerId); } catch { /* optional */ }
   });
@@ -140,14 +167,16 @@ export function createHud(h: HudHandlers) {
 
   // ---- collection book: found items in colour, the rest as dark silhouettes ----
   let bookJob = 0;
+  let bookSeen: IntersectionObserver | null = null;
   function renderBook() {
     const p = lastP;
     if (!p) return;
     const job = ++bookJob;
+    bookSeen?.disconnect();
     const wn = worldName(p.cycle);
     el.bookTitle.textContent = (wn ? wn + " " : "") + t("dex") + " " + ITEMS.filter((o) => p.found.has(foundKey(p.cycle, o.id))).length + "/" + ITEMS.length;
     el.bookGrid.innerHTML = "";
-    const cells: { img: HTMLImageElement; def: ItemDef }[] = [];
+    const cells = new Map<Element, { img: HTMLImageElement; def: ItemDef }>();
     for (let z = 0; z < ZONES; z++) {
       const head = document.createElement("div"); head.className = "book-zone";
       head.textContent = `${zoneName(z)}  ${zoneFoundCount(p, z)}/${PER_ZONE}  ★ ${zoneStars(p, z)}/${PER_ZONE * MAX_STARS}`;
@@ -166,43 +195,74 @@ export function createHud(h: HudHandlers) {
         }
         if (!found) { const q = document.createElement("span"); q.className = "q"; q.textContent = "?"; cell.appendChild(q); }
         el.bookGrid.appendChild(cell);
-        cells.push({ img, def });
+        cells.set(cell, { img, def });
       }
     }
-    let i = 0;
-    const step = () => { // bake icons a few at a time so the book opens instantly
+    // Icons are drawn only for the cells on screen (and a row or two around them), in page order, by a time budget
+    // per frame, so the book opens at once and scrolling stays smooth; the game behind it keeps its frame rate.
+    const seen = new Set<Element>(); // on screen and not drawn yet (a Set keeps the page order)
+    let pumping = false;
+    const pump = () => {
+      pumping = false;
       if (job !== bookJob || el.book.hidden) return;
-      for (let n = 0; n < 4 && i < cells.length; n++, i++) cells[i].img.src = h.icon(cells[i].def, p.cycle);
-      if (i < cells.length) setTimeout(step, 16);
+      const t0 = performance.now();
+      for (const cell of seen) {
+        if (performance.now() - t0 > 6) break;
+        const c = cells.get(cell)!;
+        c.img.src = h.icon(c.def, p.cycle);
+        seen.delete(cell); io.unobserve(cell);
+      }
+      if (seen.size) { pumping = true; requestAnimationFrame(pump); }
     };
-    step();
+    const io = bookSeen = new IntersectionObserver((entries) => {
+      for (const e of entries) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); }
+      if (seen.size && !pumping) { pumping = true; requestAnimationFrame(pump); }
+    }, { root: el.bookGrid, rootMargin: "120px 0px" });
+    for (const cell of cells.keys()) io.observe(cell);
   }
   $("dexBtn").addEventListener("click", () => { el.book.hidden = false; renderBook(); });
-  $("bookClose").addEventListener("click", () => { el.book.hidden = true; });
-  el.book.addEventListener("click", (e) => { if (e.target === el.book) el.book.hidden = true; });
+  $("bookClose").addEventListener("click", () => { el.book.hidden = true; bookSeen?.disconnect(); });
+  el.book.addEventListener("click", (e) => { if (e.target === el.book) { el.book.hidden = true; bookSeen?.disconnect(); } });
 
   let shown: { title: () => string; badge: Badge } | null = null;
   const badgeText = (b: Badge) => (b === "new" ? t("isNew") : b === "today" ? t("today") : "");
   /** Keep the item name on one line: shrink the type until it fits beside the badge. */
   function fitName() {
     el.name.style.removeProperty("font-size");
-    const row = el.name.parentElement!;
-    const avail = row.parentElement!.clientWidth - (el.badge.hidden ? 0 : el.badge.offsetWidth + 8);
+    const row = el.name.parentElement!; // the row's own width: as wide as the gauge in portrait, wider in landscape
+    const avail = row.clientWidth - (el.badge.hidden ? 0 : el.badge.offsetWidth + 8);
     const need = el.name.scrollWidth;
     if (avail > 0 && need > avail) el.name.style.fontSize = Math.max(11, parseFloat(getComputedStyle(el.name).fontSize) * (avail / need)) + "px";
   }
   // Gold that is still flying to the counter as coins is held back from the number until each coin lands.
   let pendingGold = 0;
   const moneyBox = el.money.parentElement as HTMLElement;
-  const showMoney = () => { if (lastP) el.money.textContent = short(Math.max(0, lastP.money - pendingGold)); };
+  /** A long gold number shrinks to the room left of the book and the gear (they never move or wrap). */
+  function fitMoney() {
+    moneyBox.style.removeProperty("font-size");
+    const gap = 8, have = moneyBox.clientWidth - gap, need = moneyBox.scrollWidth - gap;
+    if (have > 0 && need > have) moneyBox.style.fontSize = Math.max(14, parseFloat(getComputedStyle(moneyBox).fontSize) * (have / need) * 0.97) + "px";
+  }
+  let moneyLen = -1;
+  const showMoney = () => {
+    if (!lastP) return;
+    const s = short(Math.max(0, lastP.money - pendingGold));
+    el.money.textContent = s;
+    if (s.length !== moneyLen) { moneyLen = s.length; fitMoney(); } // measure only when the number gets longer or shorter
+  };
+  // the display font arrives after the first item is shown: fit again once it (or any piece of it) has loaded
+  const refit = () => { fitName(); fitMoney(); };
+  document.fonts?.addEventListener?.("loadingdone", refit);
+  document.fonts?.ready.then(refit);
   const bump = (node: HTMLElement) => { node.classList.remove("bump"); void node.offsetWidth; node.classList.add("bump"); };
 
   const api = {
     applyLang(p: Progress) {
       document.documentElement.lang = getLang();
-      $("dexLbl").textContent = t("dex");
+      $("dexLbl").textContent = t("dex"); $("dexBtn").setAttribute("aria-label", t("dex")); // the word is hidden on narrow phones
       $("tSpd").textContent = t("speed"); $("tInc").textContent = t("income"); $("tNext").textContent = t("next");
       $("leverTag").textContent = t("go"); el.lever.setAttribute("aria-label", t("leverAria"));
+      $("feverTag").textContent = $("feverBar").classList.contains("on") ? t("fever") : t("feverTag");
       $("sheetTitle").textContent = t("settings"); $("langLbl").textContent = t("language");
       $("sheetClose").setAttribute("aria-label", t("close")); $("gear").setAttribute("aria-label", t("settings"));
       $("bookClose").setAttribute("aria-label", t("close"));
@@ -216,8 +276,6 @@ export function createHud(h: HudHandlers) {
       lastP = p;
       showMoney();
       el.dex.textContent = String(ITEMS.filter((o) => p.found.has(foundKey(p.cycle, o.id))).length);
-      const wn = worldName(p.cycle);
-      el.zone.textContent = (wn ? wn + " " : "") + zoneName(p.zone) + "  " + zoneFoundCount(p, p.zone) + "/" + PER_ZONE;
       for (const [k, key] of rows) {
         $("lv" + k).textContent = "Lv." + p[key];
         const maxed = p[key] >= maxLevel[key];
@@ -238,7 +296,7 @@ export function createHud(h: HudHandlers) {
       if (!cleared) {
         const coming = nextArrival(p) ?? zoneItems(p.zone)[PER_ZONE - 1]; // all ten are here: the finale is still to crush
         const key = p.cycle + ":" + coming.id;
-        if (key !== comingShown) { comingShown = key; ($("nextIcon") as HTMLImageElement).src = h.icon(coming, p.cycle); }
+        if (key !== comingShown) { comingShown = key; bakeComingLater(coming, p.cycle, key); }
         $("nextBar").style.width = Math.round(arrivalProgress(p) * 100) + "%";
       }
       el.next.disabled = !canOpenNext(p);
@@ -258,7 +316,7 @@ export function createHud(h: HudHandlers) {
       [...row.children].forEach((c, k) => {
         const star = c as HTMLElement;
         star.style.setProperty("--p", k < st.n ? "100%" : k === st.n ? Math.round(st.next * 100) + "%" : "0%");
-        if (pop && k === pop - 1) { star.classList.remove("pop"); void star.offsetWidth; star.classList.add("pop"); }
+        if (pop && k === pop - 1) { star.classList.remove("earned"); void star.offsetWidth; star.classList.add("earned"); } // not "pop": that is the gold popup's class
       });
     },
     showItem(title: () => string, badge: Badge) {
@@ -273,26 +331,47 @@ export function createHud(h: HudHandlers) {
     resetLever() {
       if (drag) return;
       locked = false; el.lever.classList.remove("locked"); setKnob(0, "spring");
+      if (queued) { queued = false; if (h.quick()) setTimeout(() => pull(1.3, true), 0); } // the tap made while the press was busy
     },
     /** Keep the lever bolted beside the press's right pillar (screen position comes from the 3D camera). */
     placeLever(sx: number, sy: number, w: number, hgt: number) {
-      const lw = el.lever.offsetWidth, lh = el.lever.offsetHeight, gut = 12;
-      const left = clamp(sx + 10, gut, w - lw - gut);
+      const lw = el.lever.offsetWidth, lh = el.lever.offsetHeight, gut = w < 360 ? 4 : 12; // narrow phones: hug the edge (slimmer lever in style.css)
+      // wide screens: away from the pillar, a quarter of the way toward the right edge (owner: it sat too central)
+      const extra = w > hgt ? clamp((w - sx) * 0.25, 0, 220) : 0;
+      const left = clamp(sx + 10 + extra, gut, w - lw - gut);
       // stay above the bottom buttons only where the lever would actually sit over them (not in landscape)
       const bu = $("bottomUi").firstElementChild!.getBoundingClientRect();
       const over = left < bu.right && left + lw > bu.left;
       const maxTop = hgt - lh - (over ? hgt - bu.top + 8 : gut);
+      const top = clamp(sy - lh + 24, Math.min(104, Math.max(8, maxTop)), Math.max(8, maxTop));
       el.lever.style.left = left + "px";
-      el.lever.style.top = clamp(sy - lh + 24, Math.min(104, Math.max(8, maxTop)), Math.max(8, maxTop)) + "px";
+      el.lever.style.top = top + "px";
+      // the fever gauge stands upright right above the lever, centred on it (FEVER written between the two)
+      const fb = $("feverBar"), fw = fb.offsetWidth, fh = fb.offsetHeight;
+      fb.style.left = clamp(left + lw / 2 - fw / 2, gut, w - fw - gut) + "px";
+      fb.style.top = Math.max(gut, top - fh - 6) + "px";
       setKnob(locked ? travel() : 0, "none");
       placeTutorial();
-      fitName();
+      fitName(); fitMoney();
     },
     /** Hold gold back from the counter until its coins land (see juice.coins). */
     holdGold(n: number) { pendingGold += n; showMoney(); },
     landGold(n: number) { pendingGold = Math.max(0, pendingGold - n); showMoney(); bump(moneyBox); },
     bumpDex() { bump($("dexBtn")); },
     bumpNext() { bump(el.next); },
+    /** The lever is the fever gauge: it fills with every crush (level 0..1); in fever it burns rainbow and runs down. */
+    fever(level: number, on: boolean) {
+      $("feverFill").style.height = Math.round(Math.max(0, Math.min(1, level)) * 100) + "%";
+      const bar = $("feverBar");
+      bar.classList.toggle("on", on);
+      bar.classList.toggle("hot", !on && level >= 0.75); // nearly full: it starts to glow
+      $("feverTag").textContent = on ? t("fever") : t("feverTag");
+      el.lever.classList.toggle("fever", on);
+      document.body.classList.toggle("fever", on);
+    },
+    /** Something just went into the gauge: it gives a little jolt. */
+    bumpLever() { bump($("feverBar")); },
+    nextTarget: () => el.next,
     moneyTarget: () => moneyBox,
     dexTarget: () => $("dexBtn"),
     popup(text: string, x: number, y: number, big: boolean) {

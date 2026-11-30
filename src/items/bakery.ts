@@ -374,7 +374,7 @@ export const bakery: Record<string, Builder> = {
     const front = sub(g, 0.06, 0, 0.3); front.rotation.set(-0.38, 0.15, 0, "YXZ");
     ringDonut(front, 0.26, 0.15, pink, 2.4, 26, RAINBOW);
     ground(front);
-    eyesAt(front, 0.085, [[-0.16, 0.2, 0.15, 0.14, 0.37, 0.92], [0.16, 0.2, 0.15, 0.14, 0.37, 0.92]]);
+    eyesAt(front, 0.085, [[-0.16, 0.2, 0.15], [0.16, 0.2, 0.15]]); // normal = +Z of the tilted ring
   },
   // Butter croissant: a fat crescent of rolled layers, horns curling toward the viewer, a few flakes shed on the plate.
   croissant(g) {
@@ -478,7 +478,7 @@ export const bakery: Record<string, Builder> = {
       const bg = strawberryGeo(0.62); bg.rotateX(Math.PI); bg.translate(0, 0.161, 0); // tip up
       add(s, bg, berry, x + 0.005, top + 0.045, (i - 1) * 0.012).rotation.set(0.1 * (i - 1), i * 2, 0.12 * (1 - i));
     });
-    eyesAt(s, 0.085, [[-0.055, 0.34, 0.295, -0.54, 0.28, 0.79], [0.155, 0.34, 0.295, -0.54, 0.28, 0.79]]);
+    eyesAt(s, 0.085, [[-0.055, 0.34, 0.295, 0, 0.24, 0.97], [0.155, 0.34, 0.295, 0, 0.24, 0.97]]); // log normal in the frame of s
   },
   // A tall, slightly crooked stack of pancakes with a pat of butter melting on top and maple syrup running down the sides.
   pancakes(g) {
@@ -506,7 +506,7 @@ export const bakery: Record<string, Builder> = {
     const lean = sub(g, 0.1, 0, 0.26); lean.rotation.set(1.13, -0.2, 0, "YXZ");
     add(lean, waffleGeo(0.8, 0.17, 4), wm);
     ground(lean);
-    eyesAt(lean, 0.085, [[-0.176, 0.088, -0.176, -0.18, 0.43, 0.89], [0.176, 0.088, -0.176, -0.18, 0.43, 0.89]]);
+    eyesAt(lean, 0.085, [[-0.176, 0.088, -0.176, 0, 1, 0], [0.176, 0.088, -0.176, 0, 1, 0]]); // grid face = +Y of lean
   },
   // Two crusty baguettes, one resting across the other: flour-dusted, with scores that have burst open in the oven.
   baguette(g) {
@@ -515,7 +515,7 @@ export const bakery: Record<string, Builder> = {
     const top = sub(g, 0.02, 0, 0.06); top.rotation.set(0, 0.62, 0.39, "YXZ"); top.scale.setScalar(0.93);
     add(top, loafGeo(), crust);
     ground(top);
-    eyesAt(top, 0.08, [[-0.05, 0.115, 0.136, 0.43, 0.33, 0.84], [0.15, 0.115, 0.136, 0.43, 0.33, 0.84]]);
+    eyesAt(top, 0.08, [[-0.05, 0.115, 0.136, 0, 0.34, 0.94], [0.15, 0.115, 0.136, 0, 0.34, 0.94]]); // crust normal in the frame of top
     const crumb = mat("bakeryCrumb", 0xb9792a, 0.8);
     for (const [x, z, r] of [[0.42, 0.34, 0.022], [0.2, 0.46, 0.016], [-0.1, 0.5, 0.02], [0.55, 0.2, 0.014]]) S(g, r * 0.8, crumb, x, r * 0.3, z, 1.2, 0.5, 0.9, 8, 6);
   },

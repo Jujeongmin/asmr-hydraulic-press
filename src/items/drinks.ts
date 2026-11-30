@@ -299,10 +299,8 @@ export const drinks: Record<string, Builder> = {
     C(g, rf - 0.008, rf, 0.03, mat("drinksColaFoam", 0xc99556, 0.6), 0, yT + 0.012, 0, 32);                       // fizz at the fill line
     const label = wrapTex("drinksColaLbl", 768, 128, (c, w, h) => {
       c.fillStyle = "#d4141f"; c.fillRect(0, 0, w, h);
-      c.strokeStyle = "#ffffff"; c.lineWidth = 9; c.beginPath();
-      for (let x = 0; x <= w; x += 12) c.lineTo(x, h * 0.84 + Math.sin((x / w) * Math.PI * 8) * 8); c.stroke();
-      c.fillStyle = "#ffd23c"; c.fillRect(0, 0, w, 8);
-    }, (c, cx, h) => word(c, "COLA", cx, h * 0.44, 66, "#ffffff", true));
+      c.fillStyle = "#ffd23c"; c.fillRect(0, 0, w, 8); c.fillRect(0, h - 8, w, 8);   // plain stripes, no ribbon: generic, not a brand look
+    }, (c, cx, h) => word(c, "COLA", cx, h * 0.44, 66, "#ffffff", false));
     add(g, yUV(LG(wall(prof, 0.3, 0.56, 0.004)), 0.3, 0.56), M("drinksColaLblM", { map: label, roughness: 0.4 }));
     vessel(g, prof, yT, "drinksTintCola", 0x3a1206, (x) => petal(x, 5, 0.06, 0.14));
     const capM = gloss("drinksColaCap", 0xe01826, 0.3);

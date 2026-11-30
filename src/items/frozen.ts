@@ -191,7 +191,7 @@ export const frozen: Record<string, Builder> = {
     c.position.set(-0.57, 0.285, -0.12); c.rotation.set(-Math.PI / 2, -(Math.PI / 2 - 0.12), 0, "YXZ");
     const a = pop(g, "Berry", "#dc0a46", "#f73a6e", 0xff1f55, true); a.scale.setScalar(1.05); // leaning on the other two
     a.position.set(0.08, 0.011, 0.375); a.rotation.set(-(Math.PI / 2 - 0.977), 0.1, 0, "YXZ");
-    eyesAt(a, 0.085, [[-0.09, 0.62, 0.097, 0.08, 0.56, 0.83], [0.09, 0.62, 0.097, 0.08, 0.56, 0.83]]);
+    eyesAt(a, 0.085, [[-0.09, 0.62, 0.097], [0.09, 0.62, 0.097]]); // face = +Z of a
     const melt = puddle("frozenPopMelt", 0xff5a7a);
     add(g, blobGeo(0.12, 0.012, [[3, 0.15, 1], [2, 0.1, 0]]), melt, 0.13, 0, 0.2);
   },

@@ -427,11 +427,11 @@ export const fruit: Record<string, Builder> = {
   },
   // Three strawberries tumbled together: seeds in little pits, pale shoulders, perky green caps.
   strawberries(g) {
-    const [b1, m1] = berry(g, 0.76, 1); b1.position.set(0.3, 0, 0.3); aim(b1, -0.76, 0.4, -0.5); rest(b1, m1);       // big one lying on its side, tip to the front right
-    const [b2, m2] = berry(g, 0.64, 2); b2.position.set(0.4, 0, -0.24); aim(b2, -0.38, 0.9, 0.12); rest(b2, m2);    // propped up behind it
-    const [b3, m3] = berry(g, 0.52, 3); b3.position.set(-0.54, 0, 0.2); aim(b3, 0.8, 0.36, 0.34); rest(b3, m3);     // small one that rolled to the front left
+    const [b1, m1] = berry(g, 0.76, 1); b1.position.set(0.02, 0, 0.26); aim(b1, -0.2, 0.92, -0.34); rest(b1, m1);      // big one sitting up, tipped back a little so its face looks at the viewer
+    const [b2, m2] = berry(g, 0.64, 2); b2.position.set(0.44, 0, -0.1); aim(b2, 0.5, 0.75, -0.2); rest(b2, m2);    // leaning to the right behind it
+    const [b3, m3] = berry(g, 0.52, 3); b3.position.set(-0.64, 0, 0.16); aim(b3, 0.8, 0.36, 0.34); rest(b3, m3);     // small one that rolled to the front left
     const c = new THREE.Box3().setFromObject(m1, true).getCenter(V3(0, 0, 0));
-    eyesOn(g, m1, 0.075, [[c.x - 0.085, c.y + 0.03], [c.x + 0.085, c.y + 0.05]]);
+    eyesOn(g, m1, 0.075, [[c.x - 0.025, c.y + 0.06], [c.x + 0.145, c.y + 0.08]]); // right of the small berry so it does not hide one
     flatten(g);
   },
   // A small hand of three bananas joined at the crown: ridged, freckled, green at the stalk, brown at the tips.

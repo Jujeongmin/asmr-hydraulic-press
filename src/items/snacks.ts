@@ -1,7 +1,7 @@
 // Zone 1: Crunchy Snacks. Brittle things that crack and crumble almost at once.
 import {
-  THREE, M, Phys, add, S, C, B, RB, lathe, sub, mat, gloss, gold, pillowProfile, pillowCyl, domeGeo, flute, planarUV, chipGeo, eggGeo,
-  starShape, dustTex, woodTex, cookieTopTex, crumbTex, honeyTex, swirlTex, labelTex, canvasTex, type Builder, type G,
+  THREE, M, Phys, add, S, C, B, RB, lathe, sub, mat, gloss, gold, pillowProfile, pillowCyl, domeGeo, flute, planarUV, chipGeo, eggGeo, eyesAt,
+  starShape, dustTex, cookieTopTex, crumbTex, honeyTex, swirlTex, labelTex, canvasTex, type Builder, type G,
 } from "./kit";
 
 // ----- cookie -----
@@ -73,10 +73,12 @@ export const snacks: Record<string, Builder> = {
       [-0.2, 0.06, 0.05, 0.3, 0.07, 0.12, -0.1, 0.4], [0.22, 0.07, -0.06, 0.31, 0.08, -0.15, 0.12, 1.9], [0.02, 0.07, 0.24, 0.28, 0.06, 0.2, 0.05, 3.1],
       [-0.02, 0.08, -0.24, 0.29, 0.08, -0.18, -0.08, 4.4],
       [-0.12, 0.17, -0.02, 0.3, 0.09, 0.3, 0.25, 0.9], [0.14, 0.19, 0.08, 0.27, 0.07, -0.35, 0.2, 2.6], [0.0, 0.21, -0.1, 0.26, 0.08, 0.28, -0.3, 5.2],
-      [-0.04, 0.3, 0.04, 0.27, 0.09, -0.2, 0.32, 1.4], [0.08, 0.36, -0.02, 0.24, 0.07, 0.25, -0.15, 3.7],
+      [-0.04, 0.3, 0.04, 0.27, 0.09, -0.2, 0.32, 1.4], [0.06, 0.46, -0.1, 0.24, 0.07, 1.0, 0, 0],
     ];
     pile.forEach(([x, y, z, r, curl, tx, tz, turn], i) => {
-      add(g, chipGeo(r, curl, i + 1), m, x, y, z).rotation.set(tx, turn, tz, "YXZ");
+      const c = add(g, chipGeo(r, curl, i + 1), m, x, y, z); c.rotation.set(tx, turn, tz, "YXZ");
+      // the top chip is propped up toward the viewer and wears the eyes (in its own frame: the chip's face is +Y)
+      if (i === pile.length - 1) eyesAt(c, 0.095, [[-0.095, 0.015, 0.01, 0, 1, 0], [0.095, 0.015, 0.01, 0, 1, 0]]);
     });
     // one leaning on the pile, one that slid off, and a few crumbs
     add(g, chipGeo(0.27, 0.08, 21), m, 0.5, 0.2, 0.16).rotation.set(0.2, 0.6, -1.05, "YXZ");
@@ -119,13 +121,18 @@ export const snacks: Record<string, Builder> = {
     const lean = sub(g, 0.36, 0.3, 0.12); lean.rotation.set(0.15, 0.3, -1.05); one(lean, 0.34, "macMint", 0x9fe3c8, 0xfff8e8);
     const topOne = sub(g, -0.2, 0.36, -0.02); topOne.rotation.y = 0.8; one(topOne, 0.3, "macLemon", 0xffe27a, 0xffffff);
   },
-  // Dalgona honeycomb candy with a star stamp, leaning on a little wooden block.
+  // Dalgona honeycomb candy with a star stamp, leaning on a short stack of plain dalgona discs.
   dalgona(g) {
-    RB(g, 0.6, 0.35, 0.14, 0.02, M("board", { map: woodTex(), roughness: 0.7 }), 0, 0.175, -0.26, 2);
-    const disc = add(g, planarUV(pillowCyl(0.45, 0.09, 0.04, 0.01), 0.9), M("dalgonaHoney", { map: honeyTex(), roughness: 0.3, clearcoat: 0.6 }, Phys), 0, 0.42, -0.1);
+    // bubbly, semi-matte sugar: a glossy coat turned the tilted face white in the wide shot
+    const honey = M("dalgonaHoney", { map: honeyTex(), roughness: 0.55, clearcoat: 0.15, clearcoatRoughness: 0.5 }, Phys);
+    const plain = planarUV(pillowCyl(0.24, 0.09, 0.04, 0.01), 0.48);
+    for (let i = 0; i < 4; i++) add(g, plain, honey, 0.02 * (i % 2), i * 0.09, -0.33).rotation.y = i * 1.3;
+    const disc = add(g, planarUV(pillowCyl(0.45, 0.09, 0.04, 0.01), 0.9), honey, 0, 0.42, -0.1);
     disc.rotation.x = 1.15;
-    const st = add(g, new THREE.ExtrudeGeometry(starShape(0.2, 0.09), { depth: 0.02, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2 }), gloss("dalStar", 0x9a5d1a, 0.35), 0, 0.455, -0.005);
+    // the star sits a little below the middle of the face, the eyes in the upper third (face normal 0, 0.41, 0.91)
+    const st = add(g, new THREE.ExtrudeGeometry(starShape(0.17, 0.075), { depth: 0.02, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2 }), mat("dalStar", 0x9a5d1a, 0.6), 0, 0.41, 0.015);
     st.rotation.x = 1.15 - Math.PI / 2;
+    eyesAt(g, 0.08, [[-0.12, 0.70, -0.125, 0, 0.41, 0.91], [0.12, 0.70, -0.125, 0, 0.41, 0.91]]);
     C(g, 0.012, 0.012, 0.42, mat("stick", 0xf0e0c0, 0.8), 0.32, 0.18, 0.14, 8).rotation.z = 0.9;
   },
   // Chocolate bars, the top one half out of its wrapper.

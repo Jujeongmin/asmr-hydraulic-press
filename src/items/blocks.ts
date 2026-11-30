@@ -157,7 +157,7 @@ export const blocks: Record<string, Builder> = {
     const half = new THREE.Shape(); half.absarc(0, 0, 0.15, 0, Math.PI, false); half.closePath();
     const arch = new THREE.ExtrudeGeometry(half, { depth: 0.1, bevelEnabled: true, bevelSize: 0.014, bevelThickness: 0.014, bevelSegments: 3, curveSegments: 24 }).rotateX(-Math.PI / 2).translate(0, 0.014, 0);
     add(g, arch, paintedWood("blocksWoodBlue", 0x1b84f5), -0.36 + off, 0, 0.42).rotation.y = -0.5;
-    eyesAt(c3, 0.066, [[-0.082, s * 0.54, s / 2 + 0.002, Math.sin(th), 0, Math.cos(th)], [0.082, s * 0.54, s / 2 + 0.002, Math.sin(th), 0, Math.cos(th)]]);
+    eyesAt(c3, 0.066, [[-0.082, s * 0.54, s / 2 + 0.002], [0.082, s * 0.54, s / 2 + 0.002]]); // default +z of c3: flat on its front face
   },
   // A glass jar with a brass screw lid, full to the shoulder with cat's-eye marbles; three have rolled out.
   marbles(g) {
@@ -215,8 +215,7 @@ export const blocks: Record<string, Builder> = {
       [-0.36, fl, 0.3], [-0.16, fl, 0.39], [0.02, fl, 0.36]], 0.016, 120, 8), cord);
     add(y, new THREE.TorusGeometry(0.06, 0.016, 8, 28).rotateX(Math.PI / 2), cord, 0.078, fl, 0.375);   // finger loop
     S(y, 0.02, cord, 0.022, fl + 0.004, 0.362, 1, 0.8, 1, 10, 8);                                        // its knot
-    const n = [Math.sin(turn), 0, Math.cos(turn)];
-    eyesAt(y, 0.078, [[-0.1, 0.06, 0.212, ...n], [0.1, 0.06, 0.212, ...n]]);
+    eyesAt(y, 0.078, [[-0.1, 0.06, 0.212], [0.1, 0.06, 0.212]]); // default +z of y: flat on the sticker
   },
   // A striped tin-style spinning top, caught mid-spin on its steel tip and leaning a little.
   spintop(g) {

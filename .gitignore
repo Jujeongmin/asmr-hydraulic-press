@@ -26,3 +26,6 @@ dist-ssr
 # first throwaway prototype (kept locally, not part of the game)
 _old-prototype/
 .claude/
+
+# thumbnail drafts stay local (owner)
+store/drafts-*/

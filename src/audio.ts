@@ -10,6 +10,14 @@ const STRAINS: Strain[] = ["wet", "crunch", "glass", "plastic"];
 const strainFile = (k: Strain) => `strain-${k}`;
 const isLoop = (name: string) => name === MOTOR || name.startsWith("strain-");
 const MAX_ITEM_CLIPS = 24;
+// Surprise and fever clips. Until they are recorded the files are missing and these moments are silent
+// (the coin fountain falls back to the recorded coins-big clip).
+const FX = ["surprise-reveal", "coins-fountain", "fever-start", "fever-end"];
+export type FxClip = (typeof FX)[number];
+// Background music: one long recorded track, streamed through an <audio> element (never decoded into memory:
+// a decoded 2-minute stereo track would be ~40 MB). A missing file just means no music.
+const BGM = `${import.meta.env.BASE_URL}bgm/bgm-calm.mp3`;
+const BGM_GAIN = 0.16; // well under the item clips: the item is the ASMR
 
 type Loop = { s: AudioBufferSourceNode; g: GainNode };
 type PlayOpts = { gain?: number; rate?: number; delay?: number; fit?: number };
@@ -20,7 +28,9 @@ class Sound {
   private decoder: BaseAudioContext | null = null;
   private buf = new Map<string, AudioBuffer>();
   private loading = new Map<string, Promise<void>>();
-  private pinned = new Set<string>([...CORE, MOTOR, ...STRAINS.map(strainFile)]);
+  private pinned = new Set<string>([...CORE, MOTOR, ...STRAINS.map(strainFile), ...FX]);
+  private bgm: HTMLAudioElement | null = null;
+  private bgmGain: GainNode | null = null;
   private order: string[] = []; // item clips, oldest first
   private motor: Loop | null = null;
   private strainLoop: (Loop & { kind: Strain; step: number }) | null = null;
@@ -76,19 +86,44 @@ class Sound {
 
   /** Call from a user gesture. Safe to call repeatedly. */
   init() {
-    if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume(); return; }
+    // iOS also has "interrupted" (a call, another app, coming back from the background): any tap must bring it back
+    if (this.ctx) {
+      if (this.ctx.state !== "running") this.ctx.resume().catch(() => {});
+      if (this.bgm?.paused && !document.hidden) this.bgm.play().catch(() => {});
+      return;
+    }
     const AC = window.AudioContext || (window as any).webkitAudioContext;
     if (!AC) return;
     const c = (this.ctx = new AC());
+    // iOS has counted only the end of a touch as a tap for audio: retry there too (a running context makes this a no-op)
+    for (const ev of ["pointerup", "touchend", "click"]) addEventListener(ev, () => this.init(), { passive: true });
     const comp = c.createDynamicsCompressor(); // level control only, not a sound source
     comp.threshold.value = -12; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.25;
     this.master = c.createGain(); this.master.gain.value = 0.95;
     this.master.connect(comp); comp.connect(c.destination);
     this.preload(); // retries anything that could not be decoded earlier
     this.startMotor();
+    this.startBgm();
   }
-  suspend() { this.ctx?.suspend(); }
-  resume() { this.ctx?.resume(); }
+  /** Called from the first tap (iOS only lets an element start inside a gesture). One element, one source node, for the session. */
+  private startBgm() {
+    const c = this.ctx;
+    if (!c || !this.master || this.bgm) return;
+    const el = new Audio();
+    el.crossOrigin = "anonymous"; // before src, or the stream is silent through Web Audio
+    el.loop = true; el.preload = "auto";
+    el.addEventListener("error", () => { this.bgmGain?.disconnect(); this.bgm = null; }, { once: true }); // no file: no music
+    el.src = BGM;
+    try {
+      const src = c.createMediaElementSource(el);
+      this.bgmGain = c.createGain(); this.bgmGain.gain.value = BGM_GAIN;
+      src.connect(this.bgmGain); this.bgmGain.connect(this.master);
+    } catch { return; }
+    this.bgm = el;
+    el.play().catch(() => {});
+  }
+  suspend() { this.ctx?.suspend().catch(() => {}); this.bgm?.pause(); }
+  resume() { this.ctx?.resume().catch(() => {}); this.bgm?.play().catch(() => {}); } // iOS may refuse outside a tap; the next tap retries in init()
 
   private startMotor() {
     const c = this.ctx, b = this.buf.get(MOTOR);
@@ -155,6 +190,10 @@ class Sound {
   lever(down: boolean) { this.play("lever-pull", down ? { gain: 0.4 } : { gain: 0.16, rate: 1.15 }); }
   contact() { this.play("press-contact", { gain: 0.2 }); }
   upgrade() { this.play("upgrade-ratchet", { gain: 0.8 }); }
+  /** A surprise or fever moment (silent while its clip is not recorded yet). */
+  fx(name: FxClip, gain = 0.7) { return this.play(name, { gain }); }
+  /** A coin fountain bursting out of a surprise. */
+  fountain() { if (!this.play("coins-fountain", { gain: 0.6 })) this.play("coins-big", { gain: 0.6, rate: 1.06 }); }
   coins(big: boolean) { this.play(big ? "coins-big" : "coins-small", { gain: big ? 0.5 : 0.3, delay: big ? 0.4 : 0.15 }); }
 }
 
