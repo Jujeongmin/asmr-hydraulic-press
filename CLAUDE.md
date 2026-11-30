@@ -30,6 +30,7 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   items are welcome. No real brands or characters.
 - Reasons to come back, without attendance rewards: collection silhouettes, a daily special, surprises and fever.
   **Nothing is paid for time away** (owner, 2026-11-30: delivery boxes were removed; do not add idle/offline rewards).
+  Also turned down (2026-11-30): a "tomorrow's special" teaser, and an album of collectable press heads.
 - The catalogue has 400 items in 40 zones plus 9 daily specials; every item has its own recorded clip
   (`public/sfx/crush-<id>.mp3`). New zones: a file in `src/items/`, rows in `economy.ts`, names in `i18n.ts`.
 - Pacing (level design pass approved by the owner, 2026-11-27): what keeps a player going is something new arriving
@@ -51,8 +52,7 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   Counted in crushes, never seconds, and not a gold multiplier (that is the golden press ad). In fever the press
   goes flat out (owner: "tap, splat, tap, splat"): it hovers just above the item, every crush takes 0.1 s (tough
   items too, in one press), the machine runs 10x, taps made while it is busy are kept, the lever does not dim.
-  This is the one deliberate exception to "the crush is never sped up". Design: `docs/superpowers/specs/2026-11-30-surprise-fever-design.md`. Press evolution is in (below). Collectable press heads were dropped by the owner (2026-11-30: an album of
-  press looks is not wanted).
+  This is the one deliberate exception to "the crush is never sped up". Design: `docs/superpowers/specs/2026-11-30-surprise-fever-design.md`. Press evolution is in (below).
 - Background music: one calm recorded track `public/bgm/bgm-calm.mp3`, streamed through an `<audio>` element at
   low volume (`audio.ts`). Not there yet (PixelLab music/SFX need a tier 2 plan): missing = no music. Same for
   `sfx/surprise-reveal`, `coins-fountain` (falls back to coins-big), `fever-start`, `fever-end`.
