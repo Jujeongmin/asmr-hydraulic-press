@@ -90,6 +90,12 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   The Next button wiggles when tapped before it is ready; the crush meter under the name fades while nothing is crushed.
 - After a crush the head goes straight back up, and a tap made while the next item comes in is kept: the press comes
   down the moment it lands (owner: the press used to linger after the close-up). Item timing is unchanged.
+- Upgrade buttons: a tap buys one level, holding keeps buying (faster the longer it is held); the show plays at most
+  every 0.3 s. The collection book: tapping an item of an earlier zone pins it (it keeps coming, paid at its own value,
+  crushes still fill the Next bar) until "↩ this zone" under the item name is tapped. Not saved.
+- Item details: a hinged item (`g.userData.hinge`, the stapler) closes before it crumples; a pump bottle
+  (`g.userData.nozzle`, shampoo) squirts from its spout (`fx.jet`). Tough items flatten 8% while they hold out, so
+  the head is seen pressing round ones.
 - Spending gold is visible: prices on Speed, Gold and Next carry a coin icon, and every purchase shows a red "-N"
   under the counter with coins flying into the button (owner did not know Next costs gold).
 - Press evolution (owner chose this over a bigger buy moment): parts bolt onto the press at Speed 3/6/10/15/20 (twin

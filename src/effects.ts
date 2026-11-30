@@ -84,6 +84,21 @@ export function createEffects(scene: THREE.Scene) {
     if (drops.instanceColor) drops.instanceColor.needsUpdate = true;
   }
 
+  /** A squirt from one spot (a pump's spout) along `dir`, a little spread: the drops fly, land and splat like the rest. */
+  function jet(colors: number | number[], n: number, at: THREE.Vector3, dir: THREE.Vector3, force: number) {
+    const list = Array.isArray(colors) ? colors : [colors];
+    for (let i = 0; i < n; i++) {
+      const d = dp[head];
+      drops.setColorAt(head, tmpColor.setHex(list[i % list.length]));
+      head = (head + 1) % DROPS;
+      const sp = force * rand(0.8, 1.25);
+      d.p.copy(at);
+      d.v.set(dir.x * sp + rand(-0.25, 0.25), dir.y * sp + rand(-0.2, 0.3), dir.z * sp + rand(-0.25, 0.25));
+      d.life = rand(1.2, 1.8); d.s = rand(0.03, 0.06); d.stuck = false;
+    }
+    if (drops.instanceColor) drops.instanceColor.needsUpdate = true;
+  }
+
   function updateDrops(dt: number) {
     for (let i = 0; i < DROPS; i++) {
       const d = dp[i];
@@ -251,7 +266,7 @@ export function createEffects(scene: THREE.Scene) {
   }
 
   return {
-    shatter, spray, toss, ring, glow, glowAt, coinFountain,
+    shatter, spray, jet, toss, ring, glow, glowAt, coinFountain,
     update(dt: number) { updateShards(dt); updateDrops(dt); updateLoose(dt); updateRing(dt); updateGlow(dt); updateCoins(dt); },
   };
 }

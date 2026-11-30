@@ -346,6 +346,9 @@ export const desk: Record<string, Builder> = {
     const strip = sub(g, 0.05, 0, 0.32); strip.rotation.y = 0.35;
     RB(strip, 0.3, 0.034, 0.04, 0.004, steel, 0, 0.017, 0, 1);
     eyesAt(top, 0.062, [[0.5, 0.115, 0.132], [0.68, 0.115, 0.132]]);
+    // the press first shuts the cover onto the magazine, then the stapler crumples (game.ts squash): the cover turns
+    // about the hinge pin from its open tilt to lying on the magazine, which brings its top down by about a fifth
+    g.userData.hinge = { obj: top, open: top.rotation.z, closed: 0.06, drop: 0.2 };
     g.rotation.y = -0.22;
   },
   // School bag (finale): arched blue backpack with a yellow front pocket, zips, grab handle, padded straps, a pencil and ruler in one side pocket and a bottle in the other, a gold star charm.

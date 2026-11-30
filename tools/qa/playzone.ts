@@ -53,6 +53,8 @@ for (let t = 0; t < SECONDS; t += 1) {
   await sleep(1000);
   const s = await evaluate(`({ phase: window.__memGame && window.__memGame().phase, item: document.getElementById("objName").textContent, x: window.__itemInfo ? window.__itemInfo() : null, errs: __errs.length })`);
   items.add(s.item);
+  const blank: string[] = await evaluate("window.__blankTex ? window.__blankTex() : []");
+  if (blank.length) offPlate.push(`${t}s: EMPTY TEXTURE ${blank.join(",")}`);
   if (s.phase === "ready" && s.x) { // the item waiting for the press must sit on the plate, not where it hopped in from
     const cx = (s.x.min[0] + s.x.max[0]) / 2;
     if (Math.abs(cx) > 0.9) offPlate.push(`${t}s: ${s.x.id} at x=${cx.toFixed(2)}`);

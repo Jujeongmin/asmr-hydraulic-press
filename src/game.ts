@@ -31,6 +31,8 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 // How flat each kind ends up, and how far it spreads sideways while being squashed.
 const FLAT = { soft: 0.14, liquid: 0.08, metal: 0.22, crumb: 0.1 };
+/** A hinged item spends this share of its press closing before it crumples. */
+const HINGE_SHARE = 0.35;
 const SPREAD = { soft: 0.75, liquid: 1.0, metal: 0.35, crumb: 0.45 };
 // How an item settles after hopping onto the plate: [squash on landing, wobble speed, how fast it dies away].
 const WOBBLE = { soft: [0.16, 20, 5], liquid: [0.2, 17, 3.6], hard: [0.05, 44, 15], metal: [0.03, 50, 18] };
@@ -50,6 +52,7 @@ type Live = {
   sy: number; xz: number;
   dents: number;    // metal and crumbly things: buckling steps applied so far
   oozed: number;    // juice: progress at the last spurt
+  squirted: number; // pump bottle: progress at the last squirt from the spout
   puddle: THREE.Mesh | null; puddleR: number;
   eyes: Eyes[];     // one pair per copy on the plate (empty once they have popped off)
   row: { c: THREE.Object3D; base: THREE.Vector3 }[] | null; // a row of copies: each one squashes in place (null: one item)
@@ -94,7 +97,11 @@ export function startGame(stage: HTMLElement) {
   };
   const next = (prevId?: string): Spawn =>
     previewDef ? { def: previewDef, cycle: Math.max(0, Number(params.get("round") ?? 1) - 1), value: 1, kind: previewDef === CHEST ? "chest" : previewDef.zone >= 0 ? "world" : "daily", count: params.has("x3") ? 3 : 1,
-      ...(previewSurprise ? { surprise: previewSurprise } : {}) } : nextSpawn(P, prevId);
+      ...(previewSurprise ? { surprise: previewSurprise } : {}) } : nextSpawn(P, prevId, undefined, undefined, pinned);
+  // an item of an earlier zone picked in the book keeps coming until "this zone" is tapped (not saved: a session thing)
+  let pinned: ItemDef | null = null;
+  /** Bring the next item in now, if the press is idle (otherwise the pick simply applies to the next item). */
+  const swapNowIfIdle = () => { if (phase === "ready" && !holding && !paused && !adui.resultOpen()) { startSwap(); } };
   const look = () => setTier(P.zone + P.cycle * ZONES);
   const warmZone = () => sound.prefetch([...zoneItems(P.zone).map((o) => o.sfx), dailyFor(dateKey()).sfx, CHEST.sfx]);
 
@@ -134,10 +141,13 @@ export function startGame(stage: HTMLElement) {
     onBuy(key: UpgradeKey) {
       const price = cost[key](P);
       if (paused || !buy(P, key)) return false;
-      spent(price, key === "spd" ? "upSpd" : "upInc");
+      // holding the button buys again and again (hud.ts): the show plays at most every 0.3 s, the parts still pop in
+      const quick = nowS() - lastBuyAt < 0.3;
+      if (!quick) spent(price, key === "spd" ? "upSpd" : "upInc");
       lastBuyAt = nowS();
-      save(); hud.refresh(P); sound.upgrade();
-      celebrate(key);
+      save(); hud.refresh(P);
+      if (quick) setParts(pressParts(P.spd, P.inc), true);
+      else { sound.upgrade(); celebrate(key); }
       return true;
     },
     onNext() {
@@ -191,6 +201,8 @@ export function startGame(stage: HTMLElement) {
     onLangChange() { hud.applyLang(P); adui.applyLang(); },
     icon: (def, cycle) => icons.bake(def, cycle),
     iconLater: (def) => icons.bakeLater(def),
+    onPick(def) { pinned = def; hud.showPin(true); swapNowIfIdle(); },
+    onUnpin() { pinned = null; hud.showPin(false); swapNowIfIdle(); },
   });
   // ---- ads: always the player's choice, never in the way (rules in adrules.ts, SDK in platform.ts) ----
   const nowS = () => performance.now() / 1000;
@@ -314,7 +326,7 @@ export function startGame(stage: HTMLElement) {
     }
     slot.position.x = x; // now out to where it hops in from
     return {
-      s, slot, g, h: bb.max.y, w, t: 0, hit: 0, sy: 1, xz: 1, dents: 0, oozed: 0,
+      s, slot, g, h: bb.max.y, w, t: 0, hit: 0, sy: 1, xz: 1, dents: 0, oozed: 0, squirted: 0,
       puddle: null, puddleR: 0, eyes, smug: 0, wob: -1, row, outer, cw,
     };
   }
@@ -408,9 +420,24 @@ export function startGame(stage: HTMLElement) {
   // ---- soft / liquid / metal / crumbly: squash continuously, like the real thing ----
   function squash(o: Live, r: number) {
     const d = o.s.def, m = d.crumble ? "crumb" : (d.mat as "soft" | "liquid" | "metal");
-    o.sy = 1 - (1 - FLAT[m]) * r;
+    // a hinged item (the stapler, items/desk.ts) first closes under the head, then crumples
+    const hinge = !o.row ? (o.g.userData.hinge as { obj: THREE.Object3D; open: number; closed: number; drop: number } | undefined) : undefined;
+    if (hinge) {
+      const close = Math.min(1, r / HINGE_SHARE), rest = Math.max(0, (r - HINGE_SHARE) / (1 - HINGE_SHARE));
+      hinge.obj.rotation.z = hinge.open + (hinge.closed - hinge.open) * close;
+      o.sy = (1 - hinge.drop * close) * (1 - (1 - FLAT[m]) * rest);
+      r = rest; // the crumpling below runs over what is left of the press
+    } else o.sy = 1 - (1 - FLAT[m]) * r;
     o.xz = 1 + SPREAD[m] * Math.pow(1 - o.sy, 0.8);
     shape(o);
+    // a pump bottle (shampoo, items/bath.ts) squirts out of its spout as it is squeezed
+    const nozzle = !o.row ? (o.g.userData.nozzle as { at: number[]; dir: number[] } | undefined) : undefined;
+    if (nozzle && r > 0.08 && r - o.squirted > 0.05) {
+      o.squirted = r;
+      const at = tmpV.set(nozzle.at[0] * o.xz, nozzle.at[1] * o.sy, nozzle.at[2] * o.xz).applyQuaternion(o.g.quaternion).add(o.slot.position);
+      const dir = new THREE.Vector3(nozzle.dir[0], nozzle.dir[1], nozzle.dir[2]).applyQuaternion(o.g.quaternion).normalize();
+      fx.jet(juiceOf(o.s), 7, at, dir, 1.6 + r * 1.6);
+    }
     const rim = rimOf(o);
     if (m === "metal" || m === "crumb") {
       const want = Math.floor(r * (m === "metal" ? 4 : 6));
@@ -446,7 +473,10 @@ export function startGame(stage: HTMLElement) {
   function tension(o: Live, r: number) {
     const d = o.s.def;
     if (d.air) { o.sy = 1 - 0.45 * r; o.xz = 1 + 0.3 * r; }              // a ball gives way at once and flattens till it pops
-    else if (d.burst) { o.sy = 1 - 0.22 * r; o.xz = 1 + 0.16 * r; } else { o.sy = 1 - 0.02 * r; o.xz = 1; }
+    else if (d.burst) { o.sy = 1 - 0.22 * r; o.xz = 1 + 0.16 * r; }
+    // tough things give a little under the head so the press is seen pressing: at 2% a round one (jawbreaker, giant
+    // cabbage) looked untouched from the low close-up camera, as if it broke by itself (owner, 2026-11-30)
+    else { o.sy = 1 - 0.08 * r; o.xz = 1 + 0.035 * r; }
     shape(o);
     const jit = (d.burst || d.air ? 0.006 : 0.02) * r * r * (1 + o.hit * 0.6);
     o.g.position.x = rand(-jit, jit); o.g.position.z = rand(-jit, jit);
@@ -754,6 +784,20 @@ export function startGame(stage: HTMLElement) {
   warmZoneShaders = (zone) => void warmItems(zoneItems(zone), false);
   gameReady = (reviewMode ? Promise.resolve() : warmItems([...zoneItems(P.zone), dailyFor(dateKey()), CHEST], true)).catch(() => undefined).then(() => { rafId = requestAnimationFrame(frame); });
 
+  if (import.meta.env.DEV) { // textures of the item on the plate that are empty (a white item): must always be []
+    (window as any).__blankTex = () => {
+      const out: string[] = [];
+      cur.g.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+        for (const mat of m ? (Array.isArray(m) ? m : [m]) : []) for (const k of ["map", "bumpMap", "roughnessMap", "normalMap"]) {
+          const t = (mat as any)[k] as THREE.Texture | null;
+          const img = t?.image as HTMLCanvasElement | undefined;
+          if (img && "width" in img && (img.width === 0 || img.height === 0)) out.push(cur.s.def.id + ":" + k);
+        }
+      });
+      return out;
+    };
+  }
   if (import.meta.env.DEV) { // shader programs in use (tools/perf/firstminute.mjs reports which ones appear after the start)
     (window as any).__programs = () => (renderer.info.programs ?? []).map((p: any) => p.id + " " + p.name + " " + String(p.cacheKey));
   }

@@ -319,6 +319,9 @@ export const bath: Record<string, Builder> = {
     RB(head, 0.36, 0.075, 0.14, 0.035, white, 0.09, 0.035, 0, 4);
     C(head, 0.026, 0.03, 0.07, white, 0.245, -0.01, 0, 14);                                          // spout
     S(head, 0.022, gloss("bathShampooDrop", 0xff6fb8, 0.15), 0.245, -0.055, 0, 1, 1.5, 1, 12, 10);   // a drop about to fall
+    // where the shampoo squirts out when the press pushes the pump down (game.ts squash): the spout tip, and out along it
+    const ry = head.rotation.y, tipX = 0.245 + 0.03;
+    g.userData.nozzle = { at: [tipX * Math.cos(ry), 1.08 - 0.06, -tipX * Math.sin(ry)], dir: [Math.cos(ry), -0.35, -Math.sin(ry)] };
     eyesAt(g, 0.08, [[-0.11, 0.6, 0.186, -0.2, 0, 0.98], [0.11, 0.6, 0.186, 0.2, 0, 0.98]]);
   },
   // Pillar candle: a chunky lavender pillar with a lit wick, wax running down the sides into a little puddle.

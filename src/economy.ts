@@ -131,7 +131,7 @@ export const ITEMS: ItemDef[] = [
   I("candyapple", 7, "hard", 0.6, "Candy Apple", "사과 사탕", "crush-candyapple", { juice: 0xff3b3b, ...G }),
   I("tanghulu", 7, "hard", 0.45, "Tanghulu", "탕후루", "crush-tanghulu", { juice: 0xff2d55, ...G }),
   I("caramel", 7, "soft", 1.5, "Caramels", "캐러멜", "crush-caramel", { juice: 0xc8791a }),
-  I("gumballmachine", 7, "hard", 1.0, "Gumball Machine", "껌볼 기계", "crush-gumballmachine", { boss: true, ...G }),
+  I("gumballmachine", 7, "hard", 1.0, "Gumball Machine", "껌볼 기계", "crush-gumballmachine-v2", { boss: true, ...G }),
   // 8 Bath Time: soap, foam and bottles
   I("soap", 8, "soft", 1.3, "Soap Bar", "비누", "crush-soap"),
   I("soapcubes", 8, "hard", 0.7, "Soap Cubes", "비누 큐브", "crush-soapcubes", { crumble: true }),
@@ -237,9 +237,9 @@ export const ITEMS: ItemDef[] = [
   I("broccoli", 17, "soft", 1.0, "Broccoli", "브로콜리", "crush-broccoli", { juice: 0x3f9b3a }),
   I("onion", 17, "hard", 0.5, "Onion", "양파", "crush-onion", { juice: 0xf4e8ff, ...K }),
   I("potato", 17, "soft", 1.4, "Potato", "감자", "crush-potato", { juice: 0xf2e2a8 }),
-  I("pepper", 17, "hard", 0.4, "Bell Pepper", "피망", "crush-pepper", { juice: 0xfff4e0, ...K }),
+  I("pepper", 17, "hard", 0.4, "Bell Pepper", "피망", "crush-pepper", { juice: 0xe8322a, ...K }),
   I("cucumber", 17, "soft", 1.0, "Cucumber", "오이", "crush-cucumber", { juice: 0xb8f09a }),
-  I("eggplant", 17, "soft", 1.2, "Eggplant", "가지", "crush-eggplant", { juice: 0xe8e0c8 }),
+  I("eggplant", 17, "soft", 1.2, "Eggplant", "가지", "crush-eggplant", { juice: 0x8a4fb8 }),
   I("mushroom", 17, "soft", 0.9, "Mushrooms", "버섯", "crush-mushroom"),
   I("cabbage", 17, "hard", 0.9, "Giant Cabbage", "거대 양배추", "crush-cabbage", { juice: 0xc8f0a0, boss: true, ...K }),
   // 18 Prank Shop: joke-shop toys: cheeky, never gross
@@ -269,7 +269,7 @@ export const ITEMS: ItemDef[] = [
   I("friedegg", 20, "liquid", 0.9, "Fried Egg", "계란 프라이", "crush-friedegg", { juice: 0xffc21a }),
   I("cereal", 20, "liquid", 1.0, "Cereal Bowl", "시리얼", "crush-cereal", { juice: 0xffffff }),
   I("jamjar", 20, "hard", 0.6, "Jam Jar", "잼 병", "crush-jamjar", { juice: 0xc81e3a, ...G }),
-  I("yogurt", 20, "liquid", 0.9, "Yogurt Cup", "요구르트", "crush-yogurt-v2", { juice: 0xfff3f0 }),
+  I("yogurt", 20, "liquid", 0.9, "Yogurt Cup", "요거트", "crush-yogurt-v2", { juice: 0xfff3f0 }),
   I("bagel", 20, "soft", 1.2, "Bagel", "베이글", "crush-bagel-v2"),
   I("sausages", 20, "soft", 1.1, "Sausages", "소시지", "crush-sausages", { juice: 0xffb38a }),
   I("avocado", 20, "soft", 1.1, "Avocado", "아보카도", "crush-avocado", { juice: 0xb8d94a }),
@@ -744,7 +744,9 @@ export function dailyFor(key: string): ItemDef {
 /** The daily special pays what clearing a zone pays, the same share of a gate in every zone. */
 export const DAILY_GATE_SHARE = 0.3;
 
-export function nextSpawn(p: Progress, prevId?: string, now = new Date(), rnd: () => number = Math.random): Spawn {
+/** `pin`: an item of an earlier zone the player picked in the collection book (owner, 2026-11-30): it keeps coming,
+ *  paid at its own value, until unpinned. Chests and the daily special still come; crushes still fill the Next bar. */
+export function nextSpawn(p: Progress, prevId?: string, now = new Date(), rnd: () => number = Math.random, pin?: ItemDef | null): Spawn {
   p.spawns++;
   if (p.chest > 0) { // a surprise dropped a treasure chest: it comes next (and comes back after a reload until crushed)
     return { def: CHEST, cycle: p.cycle, value: Math.max(10, Math.round(nextPrice(p) * CHEST_GATE_SHARE)), kind: "chest" };
@@ -757,7 +759,7 @@ export function nextSpawn(p: Progress, prevId?: string, now = new Date(), rnd: (
   const pick = (pool: ItemDef[]) => pool[Math.floor(rnd() * pool.length)];
   // every item of the zone comes once, in random order, before any repeat; the finale after all the others
   const unseen = here.filter((o) => !isFound(p, o)), fresh = unseen.filter((o) => !o.boss);
-  if (unseen.length) { const def = fresh.length ? pick(fresh) : unseen[0]; return { def, cycle: p.cycle, value: itemValue(def, p.cycle), kind: "world" }; }
+  if (unseen.length && !pin) { const def = fresh.length ? pick(fresh) : unseen[0]; return { def, cycle: p.cycle, value: itemValue(def, p.cycle), kind: "world" }; }
   /** Of two random picks, the one crushed less: stars fill evenly without a task list. */
   const lessCrushed = (pool: ItemDef[]) => { const a = pick(pool), b = pick(pool); return countOf(p, a) <= countOf(p, b) ? a : b; };
   const served = (def: ItemDef, value: number): Spawn => {
@@ -765,6 +767,7 @@ export function nextSpawn(p: Progress, prevId?: string, now = new Date(), rnd: (
     const surprise = rollSurprise(p, rnd); // a brand-new arrival never carries one: its first crush is the show
     return { def, cycle: p.cycle, value: value * count, kind: "world", count, ...(surprise ? { surprise } : {}) };
   };
+  if (pin) return served(pin, itemValue(pin, p.cycle)); // a pinned item from the book keeps coming
   // only this zone's items come onto the plate (owner, 2026-11-30: no guests from earlier zones; a bakery serves bread)
   const seen = here.filter((o) => o.id !== prevId);
   const def = lessCrushed(seen.length ? seen : here);

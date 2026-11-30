@@ -23,6 +23,8 @@ export type HudHandlers = {
   onNext: () => boolean;                 // open the next zone; true if opened
   onFirstGesture: () => void;            // unlock audio
   onLangChange: () => void;
+  onPick: (def: ItemDef) => void;        // the book: an item of an earlier zone picked to keep crushing
+  onUnpin: () => void;
   freeOk: (key: UpgradeKey) => boolean;  // a watched ad may give this upgrade for free right now
   onFree: (key: UpgradeKey) => void;
   icon: (def: ItemDef, cycle: number) => string; // data URL
@@ -101,12 +103,29 @@ export function createHud(h: HudHandlers) {
   const rows: [string, UpgradeKey][] = [["Spd", "spd"], ["Inc", "inc"]];
   for (const [k, key] of rows) {
     const b = $("up" + k);
-    b.addEventListener("pointerdown", (e) => { e.stopPropagation(); h.onFirstGesture(); });
+    // a tap buys one level; holding keeps buying (owner, 2026-11-30), faster the longer it is held, until gold runs out
+    let holdTimer = 0, held = false, repeats = 0;
+    const stopHold = () => { clearTimeout(holdTimer); holdTimer = 0; };
+    const repeat = () => {
+      if (b.classList.contains("free") || !h.onBuy(key)) { stopHold(); return; }
+      held = true; repeats++;
+      if (tutStep === "upgrade") finishTutorial(2);
+      holdTimer = window.setTimeout(repeat, Math.max(60, 200 - repeats * 15));
+    };
+    b.addEventListener("pointerdown", (e) => {
+      e.stopPropagation(); h.onFirstGesture();
+      held = false; repeats = 0; stopHold();
+      if (!b.classList.contains("free")) holdTimer = window.setTimeout(repeat, 420);
+    });
+    for (const ev of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(ev, stopHold);
+    addEventListener("pointerup", stopHold); // the button may turn disabled under the finger when gold runs out
     b.addEventListener("click", (e) => {
       e.stopPropagation();
+      if (held) { held = false; return; } // the hold already bought
       if (b.classList.contains("free")) { h.onFree(key); return; }
       if (h.onBuy(key) && tutStep === "upgrade") finishTutorial(2);
     });
+    b.addEventListener("contextmenu", (e) => e.preventDefault()); // a long press on a phone must not open a menu
   }
   el.next.addEventListener("pointerdown", (e) => { e.stopPropagation(); h.onFirstGesture(); });
   // Not ready yet: the button stays tappable (aria-disabled, not disabled, which swallows the tap) and wiggles, so a tap
@@ -231,6 +250,13 @@ export function createHud(h: HudHandlers) {
           cell.appendChild(row);
         }
         if (!found) { const q = document.createElement("span"); q.className = "q"; q.textContent = "?"; cell.appendChild(q); }
+        // an item of an earlier zone can be picked: it keeps coming onto the plate until "this zone" is tapped
+        if (found && z < p.zone) {
+          cell.classList.add("pick"); cell.tabIndex = 0; cell.setAttribute("role", "button");
+          const pick = () => { el.book.hidden = true; bookSeen?.disconnect(); h.onPick(def); };
+          cell.addEventListener("click", pick);
+          cell.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+        }
         el.bookGrid.appendChild(cell);
         cells.set(cell, { img, def });
       }
@@ -258,6 +284,8 @@ export function createHud(h: HudHandlers) {
     for (const cell of cells.keys()) io.observe(cell);
   }
   $("dexBtn").addEventListener("click", () => { el.book.hidden = false; renderBook(); });
+  $("pinOff").addEventListener("pointerdown", (e) => e.stopPropagation());
+  $("pinOff").addEventListener("click", (e) => { e.stopPropagation(); h.onUnpin(); });
   $("bookClose").addEventListener("click", () => { el.book.hidden = true; bookSeen?.disconnect(); });
   el.book.addEventListener("click", (e) => { if (e.target === el.book) { el.book.hidden = true; bookSeen?.disconnect(); } });
 
@@ -301,7 +329,7 @@ export function createHud(h: HudHandlers) {
       $("leverTag").textContent = t("go"); el.lever.setAttribute("aria-label", t("leverAria"));
       $("feverTag").textContent = $("feverBar").classList.contains("on") ? t("fever") : t("feverTag");
       $("sheetTitle").textContent = t("settings"); $("langLbl").textContent = t("language");
-      $("musicLbl").textContent = t("music"); $("sfxLbl").textContent = t("sounds");
+      $("musicLbl").textContent = t("music"); $("sfxLbl").textContent = t("sounds"); $("pinOffTxt").textContent = t("pinBack");
       $("sheetClose").setAttribute("aria-label", t("close")); $("gear").setAttribute("aria-label", t("settings"));
       $("bookClose").setAttribute("aria-label", t("close"));
       for (const b of document.querySelectorAll<HTMLButtonElement>(".lang")) b.setAttribute("aria-pressed", String(b.dataset.lang === getLang()));
@@ -310,6 +338,8 @@ export function createHud(h: HudHandlers) {
       placeTutorial();
       if (!el.book.hidden) renderBook();
     },
+    /** A picked item from the book is on: show the button that goes back to this zone's items. */
+    showPin(on: boolean) { $("pinOff").hidden = !on; },
     refresh(p: Progress) {
       lastP = p;
       showMoney();
