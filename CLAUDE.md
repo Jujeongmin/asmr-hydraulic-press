@@ -108,6 +108,11 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   triangles); only the zone on screen is built, leaving it disposes the geometry and the table texture (checked: 80
   zone changes, textures and geometries back to the start). Owner asked about baking sets to 2D for weight: kept 3D for
   the depth when the camera pushes in; bake only if real phones struggle. Dev: `__wall(zone)` shows any zone's place.
+  Opening a zone must not hitch (owner, 2026-11-30): once the Next button can open the next zone, its set is built ahead
+  a few ms per frame (`shopSteps`, `backdrop.prepare`), its wall and table painted, and its 10 shelf icons baked one
+  at a time only while the press waits for a tap (~50 ms each on a slow phone, so never during a crush). Opening then
+  swaps it in (~2 ms). Measure with `npx vite-node tools/perf/zoneopen.ts` (4x slower CPU; CLEARED=0 compares
+  without preparing).
 - Rendering (z-fighting audit, 2026-11-30): two parts whose faces lie on the same plane flicker. Builders run through
   `applyZFix` (items/index.ts) with the table `src/items/zfix.ts`: listed parts are pushed out along their normals by
   1.5 mm per step, the top step also wins by polygonOffset (one material copy per material). **After changing a

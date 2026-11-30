@@ -3,11 +3,13 @@
 //    their shelves (dark silhouettes until crushed, then in colour);
 //  - the wall behind it: a pattern in the zone's colours (one 1024 x 512 canvas, repeated twice across);
 //  - the table the press stands on: the studio floor takes a surface (boards, a checked cloth, sand ...).
-// Only the zone on screen is built; leaving it disposes the set's geometry and the table texture.
+// Only the zone on screen is built; leaving it disposes the set's geometry and the table texture. The next zone is
+// prepared ahead (`prepare`, once the Next button can open it): its set a few milliseconds per frame, its wall and
+// table painted, its shelf icons baked one by one, so opening it swaps them in without a hitch.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { ItemDef } from "./economy";
-import { buildShop, type BuiltSet, type ShopLook } from "./sets";
+import { buildShop, shopSteps, type BuiltSet, type ShopLook } from "./sets";
 
 type Pattern = "dots" | "checker" | "stripes" | "grid" | "brick" | "wood" | "tiles" | "stars" | "waves" | "leaves" | "pegboard";
 type Wall = { p: Pattern; bg: string; fg: string; bunting?: boolean };
@@ -287,11 +289,14 @@ export function createBackdrop(scene: THREE.Scene) {
   // the table: the studio floor (scene.ts) takes this zone's surface; one texture while the zone is on screen
   const floorMat = (scene.getObjectByName("studioFloor") as THREE.Mesh | undefined)?.material as THREE.MeshStandardMaterial | undefined;
   let tableTex: THREE.CanvasTexture | null = null;
-  function setTable(t: Table) {
-    if (!floorMat) return;
+  function makeTable(t: Table) {
     const tc = document.createElement("canvas"); tc.width = tc.height = 512; paintTable(tc.getContext("2d")!, t);
     const nt = new THREE.CanvasTexture(tc); nt.colorSpace = THREE.SRGBColorSpace; nt.anisotropy = 8;
     nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.repeat.set(120 / 4, 120 / 4); // the floor is 120 units, a tile 4
+    return nt;
+  }
+  function useTable(nt: THREE.CanvasTexture) {
+    if (!floorMat) { nt.dispose(); return; }
     tableTex?.dispose(); tableTex = nt;
     const recompile = !floorMat.map;
     floorMat.map = nt; floorMat.color.set(0xffffff);
@@ -311,9 +316,9 @@ export function createBackdrop(scene: THREE.Scene) {
     set.dispose(); set = null;
     if (icons3d) { icons3d.geometry.dispose(); icons3d.removeFromParent(); icons3d = null; }
   }
-  function makeSet(look: ShopLook) {
+  function useSet(built: BuiltSet) {
     dropSet();
-    set = buildShop(look); scene.add(set.group);
+    set = built; scene.add(set.group);
     const quads = set.slots.map((sl, j) => {
       const i = j % 10, q = new THREE.PlaneGeometry(0.95, 0.95), uv = q.attributes.uv as THREE.BufferAttribute;
       const u0 = (i % 5) / 5, v0 = 1 - (Math.floor(i / 5) + 1) / 2;
@@ -333,6 +338,34 @@ export function createBackdrop(scene: THREE.Scene) {
     atlasTex.needsUpdate = true;
   }
 
+  // the next zone, prepared ahead
+  type Prep = { zone: number; set: BuiltSet | null; table: THREE.CanvasTexture | null; wall: HTMLCanvasElement | null; dead: boolean };
+  let prep: Prep | null = null;
+  const dropPrep = () => { if (!prep) return; prep.dead = true; prep.set?.dispose(); prep.table?.dispose(); prep = null; };
+  const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+  async function prepareZone(zone: number, items: ItemDef[], icon: (d: ItemDef) => Promise<string>) {
+    const me: Prep = (prep = { zone, set: null, table: null, wall: null, dead: false });
+    const pl = PLACES[zone % PLACES.length];
+    const it = shopSteps(pl.shop);
+    for (;;) { // the set, about 3 ms of work per frame
+      await nextFrame();
+      if (me.dead) return;
+      const t0 = performance.now();
+      let r = it.next();
+      while (!r.done && performance.now() - t0 < 3) r = it.next();
+      if (r.done) { me.set = r.value; break; }
+    }
+    await nextFrame(); if (me.dead) return;
+    me.table = makeTable(pl.table);
+    await nextFrame(); if (me.dead) return;
+    const wc = document.createElement("canvas"); wc.width = W; wc.height = H; paintWall(wc.getContext("2d")!, pl.wall, zone); me.wall = wc;
+    for (const d of items.slice(0, 10)) { // the shelf icons (about 50 ms each on a slow phone): one at a time, well apart
+      await new Promise((r) => setTimeout(r, 1500));
+      if (me.dead) return;
+      await icon(d).catch(() => "");
+    }
+  }
+
   let zoneNow = -1, job = 0;
   const loaded = new Map<string, Promise<HTMLImageElement>>();
   const image = (url: string) => {
@@ -347,14 +380,29 @@ export function createBackdrop(scene: THREE.Scene) {
       const pl = PLACES[zone % PLACES.length];
       if (zone !== zoneNow || !set) {
         zoneNow = zone;
-        paintWall(c, pl.wall, zone); tex.needsUpdate = true;
-        setTable(pl.table);
-        makeSet(pl.shop);
+        const ready = prep && prep.zone === zone && prep.set && prep.table && prep.wall ? prep : null;
+        if (ready) { // prepared ahead: swap it in
+          prep = null; ready.dead = true;
+          c.drawImage(ready.wall!, 0, 0); tex.needsUpdate = true;
+          useTable(ready.table!); useSet(ready.set!);
+        } else {
+          if (prep?.zone === zone) dropPrep(); // still on its way: build it now instead
+          paintWall(c, pl.wall, zone); tex.needsUpdate = true;
+          useTable(makeTable(pl.table));
+          useSet(buildShop(pl.shop));
+        }
       }
       ac.clearRect(0, 0, atlas.width, atlas.height); atlasTex.needsUpdate = true;
       items.slice(0, 10).forEach((d, i) => {
         void icon(d).then(image).then((img) => { if (my === job && img.width) drawCell(i, img, found(d)); });
       });
+    },
+    /** Get a zone ready ahead (the next one, once it can be opened): set, wall, table and shelf icons, spread over
+     *  frames. Calling it again for the same zone does nothing; for another zone it drops the earlier one. */
+    prepare(zone: number, items: ItemDef[], icon: (d: ItemDef) => Promise<string>) {
+      if (zone === zoneNow || prep?.zone === zone) return;
+      dropPrep();
+      void prepareZone(zone, items, icon);
     },
     /** An item of the zone was just crushed for the first time: it turns from silhouette to colour on the shelf. */
     found(zone: number, items: ItemDef[], d: ItemDef, icon: (d: ItemDef) => Promise<string>) {

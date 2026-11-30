@@ -12,7 +12,7 @@ import { createAdUi } from "./adui";
 import { createBackdrop } from "./backdrop";
 import { colourOf, createEffects, crumple, surfaceShares } from "./effects";
 import {
-  CHEST, DAILY, FEVER_DRAIN_EVERY, FEVER_IDLE, tickFever, ITEMS, ZONES, buy, crushTime, endsWorld, roundScale, startsWorld, worldOf, drainFever, feverLevel, feverMachine, inFever, cost, dailyFor, dateKey, deserialize, grantLevel, isFound, itemStars, maxLevel, pressParts, starProgress, nextPrice, nextSpawn, openNext, recordBreak,
+  CHEST, DAILY, zoneCleared, FEVER_DRAIN_EVERY, FEVER_IDLE, tickFever, ITEMS, ZONES, buy, crushTime, endsWorld, roundScale, startsWorld, worldOf, drainFever, feverLevel, feverMachine, inFever, cost, dailyFor, dateKey, deserialize, grantLevel, isFound, itemStars, maxLevel, pressParts, starProgress, nextPrice, nextSpawn, openNext, recordBreak,
   clearSeconds, pace, resists, reward, serialize, speed, swapSeconds, zoneItems, type ItemDef, type Progress, type Spawn, type UpgradeKey,
   progressRank,
 } from "./economy";
@@ -114,7 +114,17 @@ export function startGame(stage: HTMLElement) {
   const look = () => {
     setTier(P.zone + P.cycle * ZONES);
     if (!params.has("sheet")) backdrop.show(P.zone, zoneItems(P.zone), (d) => isFound(P, d), (d) => icons.bakeLater(d));
+    prepareNext();
   };
+  /** Once the next zone can be opened, its place is built ahead, spread over frames (backdrop.ts), so opening it is smooth. */
+  const prepareNext = () => {
+    if (params.has("sheet") || previewDef || !zoneCleared(P)) return;
+    const z = (P.zone + 1) % ZONES;
+    backdrop.prepare(z, zoneItems(z), async (d) => { await pressIdle(); return icons.bakeLater(d); });
+  };
+  /** Resolves when the press stands waiting for a tap: work that may cost a frame (an icon of the next zone) is done
+   *  then, never in the middle of a crush. */
+  const pressIdle = async () => { while (phase !== "ready" || holding || paused || document.hidden) await new Promise((r) => setTimeout(r, 120)); };
   const warmZone = () => sound.prefetch([...zoneItems(P.zone).map((o) => o.sfx), dailyFor(dateKey()).sfx, CHEST.sfx]);
 
   // ---- state ----
@@ -660,6 +670,7 @@ export function startGame(stage: HTMLElement) {
       }
       // a newly found item: its picture flies into the collection book
       if (res.firstTime) backdrop.found(P.zone, zoneItems(P.zone), s.def, (d) => icons.bakeLater(d)); // its shelf slot lights up
+      prepareNext();
       if (res.firstTime) { const ready = icons.bakeLater(s.def); setTimeout(() => void ready.then((url) => juice.flyIcon(url, at.x, at.y, hud.dexTarget(), () => hud.bumpDex())), 380); }
     }
     save(); hud.refresh(P);
@@ -875,6 +886,7 @@ export function startGame(stage: HTMLElement) {
     (window as any).__zfightScene = async () => (await import("./zfight")).scanObject(scene);
     (window as any).__scene = scene;
     (window as any).__wall = (z: number) => backdrop.show(z, zoneItems(z), () => true, (d) => icons.bakeLater(d)); // look at any zone's wall
+    (window as any).__prepWall = (z: number, noIcons = false) => backdrop.prepare(z, zoneItems(z), (d) => noIcons ? Promise.resolve("") : icons.bakeLater(d)); // build it ahead
     (window as any).__zfightTable = async () => {
       const { table, left } = (await import("./zfight")).fixTable();
       const text = Object.entries(table).map(([id, rows]) => `  ${JSON.stringify(id)}: ${JSON.stringify(rows)},`).join(String.fromCharCode(10));

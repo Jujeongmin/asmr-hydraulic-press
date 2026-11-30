@@ -63,16 +63,15 @@ class Pieces {
   rod(r: number, len: number, mat: THREE.Material, x: number, y: number, z: number, seg = 14) {
     this.add(new THREE.CylinderGeometry(r, r, len, seg), mat, x, y, z, 0, 0, Math.PI / 2);
   }
-  merge(): THREE.Group {
-    const out = new THREE.Group();
+  /** One merged mesh per material, one at a time (a step each). */
+  *merged(): Generator<THREE.Mesh> {
     for (const [mat, list] of this.byMat) {
       const geo = mergeGeometries(list, false)!;
       for (const g of list) g.dispose();
       const mesh = new THREE.Mesh(geo, mat);
       mesh.receiveShadow = true; // the press throws its shadow onto the stalls
-      out.add(mesh);
+      yield mesh;
     }
-    return out;
   }
 }
 
@@ -197,7 +196,7 @@ function front(p: Pieces, s: number, L: ShopLook) {
   }
 }
 
-function stall(p: Pieces, s: number, L: ShopLook, slots: Slot[]) {
+function stallBody(p: Pieces, s: number, L: ShopLook, slots: Slot[]) {
   const xc = s * XC, post = paint(L.post, L.metal);
   for (const x of [X0, X1]) for (const z of [ZF, ZB]) {
     if (L.round) p.add(new THREE.CylinderGeometry(0.1, 0.1, 5.5, 12), post, s * x, 1.95, z);
@@ -209,21 +208,29 @@ function stall(p: Pieces, s: number, L: ShopLook, slots: Slot[]) {
   for (const x of [X0 + 1.4, XC, X1 - 1.4]) p.rb(0.1, 0.3, 0.5, 0.03, sh, s * x, 2.48, -3.05);
   p.rb(W - 0.3, 1.62, 1.0, 0.05, paint(L.counter), xc, 0.05, -2.85);
   p.rb(W - 0.05, 0.12, 1.16, 0.04, sh, xc, 0.92, -2.82);
-  front(p, s, L);
-  roof(p, s, L.roof);
-  hang(p, s, L.hang);
   const xs = [3.15, 4.8, 6.5, 8.2, 9.85].map((x) => s * x);
   for (const x of xs) slots.push({ x, y: 2.75, z: -2.92 });
   for (const x of xs) slots.push({ x, y: 0.98, z: -2.9 });
 }
 
-export function buildShop(L: ShopLook): BuiltSet {
+/** A set built in small steps (each yield is a good place to wait for the next frame): about 2 ms each on a
+ *  slow phone instead of 30-50 ms in one go. `buildShop` runs it all at once. */
+export function* shopSteps(L: ShopLook): Generator<void, BuiltSet> {
   const p = new Pieces(), slots: Slot[] = [];
-  stall(p, -1, L, slots);
-  stall(p, 1, L, slots);
-  const group = p.merge();
+  for (const s of [-1, 1]) { // slots: the left stall's ten, then the right one's
+    stallBody(p, s, L, slots); yield;
+    front(p, s, L); yield;
+    roof(p, s, L.roof); yield;
+    hang(p, s, L.hang); yield;
+  }
+  const group = new THREE.Group();
+  for (const mesh of p.merged()) { group.add(mesh); yield; }
   return {
     group, slots,
     dispose() { group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); }); group.removeFromParent(); },
   };
+}
+export function buildShop(L: ShopLook): BuiltSet {
+  const it = shopSteps(L);
+  for (;;) { const r = it.next(); if (r.done) return r.value; }
 }
