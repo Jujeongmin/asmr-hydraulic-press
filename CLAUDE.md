@@ -53,9 +53,11 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   goes flat out (owner: "tap, splat, tap, splat"): it hovers just above the item, every crush takes 0.1 s (tough
   items too, in one press), the machine runs 10x, taps made while it is busy are kept, the lever does not dim.
   This is the one deliberate exception to "the crush is never sped up". Design: `docs/superpowers/specs/2026-11-30-surprise-fever-design.md`. Press evolution is in (below).
-- Background music: one calm recorded track `public/bgm/bgm-calm.mp3`, streamed through an `<audio>` element at
-  low volume (`audio.ts`). Not there yet (PixelLab music/SFX need a tier 2 plan): missing = no music. Same for
-  `sfx/surprise-reveal`, `coins-fountain` (falls back to coins-big), `fever-start`, `fever-end`.
+- Background music: `public/bgm/bgm-calm.mp3` (PixelLab "Cat Trio cafe theme (loop)", intro + one loop pass,
+  looped by hand at 53.847 s / 117.11 s in `audio.ts`), streamed through an `<audio>` element at low volume.
+  Surprise/fever clips were taken from the owner's PixelLab library (new PixelLab sound/music needs a tier 2 plan):
+  `surprise-reveal` (gacha capsule pop), `coins-fountain` (coin shower), `fever-start` (sparkle burst),
+  `fever-end` (soft night chime).
 - Break effects reach the screen for every kind of item: juice on the lens for anything juicy, flying bits
   for anything brittle. The lens itself never cracks, not even for glass: a cracked lens reads as the screen
   breaking, not the item (owner, 2026-11-27). Glass and candy throw extra bits instead.

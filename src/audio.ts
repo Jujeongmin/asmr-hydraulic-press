@@ -16,7 +16,9 @@ const FX = ["surprise-reveal", "coins-fountain", "fever-start", "fever-end"];
 export type FxClip = (typeof FX)[number];
 // Background music: one long recorded track, streamed through an <audio> element (never decoded into memory:
 // a decoded 2-minute stereo track would be ~40 MB). A missing file just means no music.
+// The file is the intro plus one pass of the loop; the loop points come from PixelLab ("Cat Trio cafe theme (loop)").
 const BGM = `${import.meta.env.BASE_URL}bgm/bgm-calm.mp3`;
+const BGM_LOOP_START = 53.847, BGM_LOOP_END = 117.11;
 const BGM_GAIN = 0.16; // well under the item clips: the item is the ASMR
 
 type Loop = { s: AudioBufferSourceNode; g: GainNode };
@@ -111,7 +113,8 @@ class Sound {
     if (!c || !this.master || this.bgm) return;
     const el = new Audio();
     el.crossOrigin = "anonymous"; // before src, or the stream is silent through Web Audio
-    el.loop = true; el.preload = "auto";
+    el.loop = false; el.preload = "auto"; // looped by hand between the loop points (see machine)
+    el.addEventListener("ended", () => { el.currentTime = BGM_LOOP_START; el.play().catch(() => {}); });
     el.addEventListener("error", () => { this.bgmGain?.disconnect(); this.bgm = null; }, { once: true }); // no file: no music
     el.src = BGM;
     try {
@@ -149,6 +152,8 @@ class Sound {
 
   /** Per frame: the recorded motor follows the press. */
   machine(moving: boolean, pressing: boolean) {
+    // checked every frame: jump back to the loop start right at the loop end (timeupdate is too coarse for a clean seam)
+    if (this.bgm && !this.bgm.paused && this.bgm.currentTime >= BGM_LOOP_END) this.bgm.currentTime = BGM_LOOP_START + (this.bgm.currentTime - BGM_LOOP_END);
     if (!this.ctx || !this.motor || this.ctx.state !== "running") return;
     const key = pressing ? 2 : moving ? 1 : 0;
     if (key === this.motorKey) return; // called every frame: schedule only when the press changes what it is doing
