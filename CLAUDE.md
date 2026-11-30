@@ -62,6 +62,8 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 - Background music: `public/bgm/bgm-calm.mp3` (PixelLab "Cat Trio cafe theme (loop)", intro + one loop pass,
   looped by hand at 53.847 s / 117.11 s in `audio.ts`), streamed through an `<audio>` element at low volume (0.12; every
   clip goes through an SFX bus at 1.5, raised on 2026-11-30 because players found the sounds too quiet next to the music).
+  Item clips sit near -20 LUFS (2026-11-30: 48 clips under -23 LUFS were lifted with gentle compression + gain, never made
+  quieter; dalgona, chips and the three glass fruits got a short crumble/tinkle tail from library clips). Keep new clips there.
   Clips mixed from several library clips (`crush-chocolate-v2`: snap + crumbling bits; `crush-creme-brulee-v2`: short crust
   crack + creamy squelch, after players said they only heard a bowl breaking) are still recordings, not synthesis.
   Surprise/fever clips were taken from the owner's PixelLab library (new PixelLab sound/music needs a tier 2 plan):
