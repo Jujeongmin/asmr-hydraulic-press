@@ -5,7 +5,7 @@
 // all their stars, reset. Quick keys without the menu: N next zone, A all items, M gold.
 // Earlier zones are filled in as crushed once, so guests, the book and the prices look like a real save.
 // The page reloads after a change so the stage, HUD and items start clean.
-import { PER_ZONE, SPD_MAX, STAR_AT, START_OPEN, ZONES, foundKey, newProgress, nextPrice, serialize, zoneItems, type Progress, FEVER_FILL, startsWorld, worldOf } from "./economy";
+import { PER_ZONE, SPD_EVEN, STAR_AT, START_OPEN, ZONES, foundKey, newProgress, nextPrice, serialize, zoneItems, type Progress, FEVER_FILL, startsWorld, worldOf } from "./economy";
 import { getLang, zoneName } from "./i18n";
 import { storage } from "./platform";
 
@@ -24,16 +24,16 @@ export function installDebugKeys(P: Progress, saveKey: string, enabled: boolean)
     P.cycle = cycle; P.zone = zone; P.open = START_OPEN; P.arrive = 0; P.cleared = abs; P.bonus = 0;
     commit();
   };
-  // the menu follows the game's language (Korean or English)
-  const ko = getLang() === "ko", L = (en: string, kr: string) => (ko ? kr : en);
-  const actions: [string, () => void][] = [
-    [L("All 10 items here", "이 지역 아이템 10개 전부"), () => { P.open = PER_ZONE; P.arrive = 0; commit(); }],
-    [L("Gold +3 gates", "골드 추가 (다음 지역 3번)"), () => { P.money += nextPrice(P) * 3; commit(); }],
-    [L("Speed MAX", "속도 최대"), () => { P.spd = SPD_MAX; commit(); }],
-    [L("Gold level +5", "골드 강화 +5"), () => { P.inc += 5; commit(); }],
-    [L("Fever: one crush away", "피버 직전 (1번만 더)"), () => { P.feverLeft = 0; P.fever = FEVER_FILL - 1; commit(); }],
-    [L("Treasure chest next", "다음에 보물상자"), () => { P.chest = 1; commit(); }],
-    [L("All stars in this zone", "이 지역 별 전부"), () => {
+  // the menu follows the game's language, read every time it is drawn (a switch in Settings must show at once)
+  const L = (en: string, kr: string) => (getLang() === "ko" ? kr : en);
+  const actions: [() => string, () => void][] = [
+    [() => L("All 10 items here", "이 지역 아이템 10개 전부"), () => { P.open = PER_ZONE; P.arrive = 0; commit(); }],
+    [() => L("Gold +3 gates", "골드 추가 (다음 지역 3번)"), () => { P.money += nextPrice(P) * 3; commit(); }],
+    [() => L("Speed 20", "속도 20"), () => { P.spd = Math.max(P.spd, SPD_EVEN); commit(); }],
+    [() => L("Gold level +5", "골드 강화 +5"), () => { P.inc += 5; commit(); }],
+    [() => L("Fever: one crush away", "피버 직전 (1번만 더)"), () => { P.feverLeft = 0; P.fever = FEVER_FILL - 1; commit(); }],
+    [() => L("Treasure chest next", "다음에 보물상자"), () => { P.chest = 1; commit(); }],
+    [() => L("All stars in this zone", "이 지역 별 전부"), () => {
       for (const o of zoneItems(P.zone)) { const k = foundKey(P.cycle, o.id); P.found.add(k); P.counts[k] = Math.max(STAR_AT[STAR_AT.length - 1], P.counts[k] ?? 0); }
       P.open = PER_ZONE; commit();
     }],
@@ -56,13 +56,14 @@ export function installDebugKeys(P: Progress, saveKey: string, enabled: boolean)
   root.addEventListener("pointerdown", (e) => { if (e.target === root) close(); });
   let round = P.cycle; // replay round (★1 = the first run); the worlds of 10 zones are headers in the list
   const render = () => {
+    const ko = getLang() === "ko";
     box.innerHTML = "";
     const head = document.createElement("div"); css(head, { display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px" });
     const title = document.createElement("b"); title.textContent = ko ? `테스트 메뉴  ·  지금: ★${P.cycle + 1}회차 · 월드 ${worldOf(P.zone) + 1} · ${P.zone + 1}지역` : `TEST MENU  ·  now: round ★${P.cycle + 1}, world ${worldOf(P.zone) + 1}, zone ${P.zone + 1}`; css(title, { flex: "1", fontSize: "14px" });
     head.append(title, btn(L("Close", "닫기"), close));
     box.appendChild(head);
     const acts = document.createElement("div"); css(acts, { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: "6px" });
-    for (const [label, on] of actions) acts.appendChild(btn(label, on));
+    for (const [label, on] of actions) acts.appendChild(btn(label(), on));
     let armed = false;
     const reset = btn(L("Reset everything", "전체 초기화"), () => {
       if (!armed) { armed = true; reset.textContent = L("Tap again to reset", "한 번 더 누르면 초기화"); css(reset, { background: "#b3261e" }); return; }

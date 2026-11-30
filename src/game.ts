@@ -11,7 +11,7 @@ import { AD, canFreeUpgrade, canInterstitial, clearBonus, goldMul, newAdState, n
 import { createAdUi } from "./adui";
 import { colourOf, createEffects, crumple, surfaceShares } from "./effects";
 import {
-  CHEST, DAILY, FEVER_DRAIN_EVERY, FEVER_IDLE, ITEMS, ZONES, buy, crushTime, endsWorld, roundScale, startsWorld, worldOf, drainFever, feverLevel, feverMachine, inFever, cost, dailyFor, dateKey, deserialize, grantLevel, isFound, itemStars, maxLevel, pressParts, starProgress, nextPrice, nextSpawn, openNext, recordBreak,
+  CHEST, DAILY, FEVER_DRAIN_EVERY, FEVER_IDLE, tickFever, ITEMS, ZONES, buy, crushTime, endsWorld, roundScale, startsWorld, worldOf, drainFever, feverLevel, feverMachine, inFever, cost, dailyFor, dateKey, deserialize, grantLevel, isFound, itemStars, maxLevel, pressParts, starProgress, nextPrice, nextSpawn, openNext, recordBreak,
   clearSeconds, pace, resists, reward, serialize, speed, swapSeconds, zoneItems, type ItemDef, type Progress, type Spawn, type UpgradeKey,
   progressRank,
 } from "./economy";
@@ -530,7 +530,6 @@ export function startGame(stage: HTMLElement) {
         setTimeout(() => juice.stamp(t("fever"), innerWidth / 2, innerHeight * 0.3, 0xff3d7f), 350);
         juice.confetti(innerWidth / 2, innerHeight * 0.34, 50);
       }
-      if (res.feverEnd) sound.fx("fever-end", 0.6);
       // zone finished: a bonus waits in the result card (it opens once the mess is cleared away)
       if (res.cleared) {
         P.bonus = clearBonus(nextPrice(P)); juice.confetti(innerWidth / 2, innerHeight * 0.34, 60);
@@ -684,6 +683,12 @@ export function startGame(stage: HTMLElement) {
       }
     } else { idle = 0; drainT = 0; }
     if (inFever(P) && !reviewMode) for (rainT += rdt; rainT > 0.16; rainT -= 0.16) juice.rain();
+    // the fever clock: runs while the game can be played (not under an ad or the zone card; the loop stops when hidden)
+    if (!reviewMode && inFever(P) && !paused && !adui.resultOpen()) {
+      const ended = tickFever(P, rdt);
+      hud.fever(feverLevel(P), inFever(P));
+      if (ended) { sound.fx("fever-end", 0.6); save(); }
+    }
 
     press.place(headY);
     tickParts(rdt, headY, holding && contact && phase === "ready");

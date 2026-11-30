@@ -193,46 +193,34 @@ export const candyshop: Record<string, Builder> = {
     const eye = (x: number, y: number, z: number) => { const n = V3(x, y, z).normalize(); return [n.x * r, r + n.y * r, n.z * r, n.x, n.y, n.z]; };
     eyesAt(g, 0.075, [eye(-0.36, -0.08, 0.93), eye(0.0, -0.08, 1)]);
   },
-  // Two cotton candies on striped paper cones, one pink and one blue, propped against each other:
-  // cone tips on the plate, the sticky clouds pressed together at the top.
+  // Cotton candy, as in the owner's reference photos (2026-11-30): one big soft egg of spun sugar, round and fluffy, much
+  // wider than its thin white stick, one colour (pink; the owner: not mixed). It stands on the stick.
   cottoncandy(g) {
-    const paper = canvasTex("candyshopConeTex", 128, 128, (cx, w, h) => {
-      cx.fillStyle = "#fffaf0"; cx.fillRect(0, 0, w, h);
-      const band = (x0: number, bw: number, col: string) => {
-        cx.fillStyle = col;
-        for (const o of [-w, 0, w]) { cx.beginPath(); cx.moveTo(x0 + o, 0); cx.lineTo(x0 + o + bw, 0); cx.lineTo(x0 + o + bw + w, h); cx.lineTo(x0 + o + w, h); cx.closePath(); cx.fill(); }
-      };
-      band(6, 24, "#ff5fa8"); band(70, 24, "#3fb4ff");
-    });
-    paper.wrapS = paper.wrapT = THREE.RepeatWrapping; paper.repeat.set(2, 2);
-    const coneM = M("candyshopCone", { map: paper, roughness: 0.7 });
-    const eyes: number[][] = [];
-    // sd = which side it stands on (-1 left, 1 right); it leans toward the middle
-    const one = (sd: number, tipZ: number, m: THREE.Material, seed: number, len: number, rad: number) => {
-      const tip = V3(sd * 0.4, 0.012, tipZ), u = V3(-sd * 0.29, 1, -tipZ * 0.35).normalize(), coneLen = 0.58;
-      const cone = add(g, new THREE.ConeGeometry(0.095, coneLen, 28, 1), coneM, tip.x + (u.x * coneLen) / 2, tip.y + (u.y * coneLen) / 2, tip.z + (u.z * coneLen) / 2);
-      cone.quaternion.setFromUnitVectors(UP, u.clone().negate()); // the point of the cone is at `tip`
-      const start = 0.3, body = flossGeo(len, rad, seed);
-      const front = V3(0, 0, 1).addScaledVector(u, -u.z).normalize(), side = new THREE.Vector3().crossVectors(front, u); // the sphere seam faces away from the viewer
-      body.applyMatrix4(new THREE.Matrix4().makeBasis(front, u, side).setPosition(tip.clone().addScaledVector(u, start)));
-      const pos = body.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < pos.count; i++) { // squashed flat where the two clouds press together
-        const s = pos.getX(i) * -sd; // how far it reaches toward the other one
-        if (s > 0.012) pos.setX(i, (0.012 + (s - 0.012) * 0.2) * -sd);
-      }
-      body.computeVertexNormals();
-      add(g, body, m);
-      const mid = tip.clone().addScaledVector(u, start + len * 0.6);
-      [[-0.02, 0.2, 0.12, 0.07], [0.17, 0.12, -0.1, 0.075], [0.14, -0.12, 0.14, 0.07]].forEach(([x, y, z, r], i) => {
-        add(g, puffGeo(r, seed + i), m, mid.x + sd * x, mid.y + y, mid.z + z).rotation.set(i, i * 2.1, seed);
-      });
-      const ex = sd * 0.135, ey = mid.y + 0.02; let ez = -9; // the eye sits on the front-most point of the cloud near its spot
-      for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getX(i) - ex) < 0.035 && Math.abs(pos.getY(i) - ey) < 0.035) ez = Math.max(ez, pos.getZ(i));
-      eyes.push([ex, ey, ez > -9 ? ez : mid.z + rad * 0.8, sd * 0.1, 0.1, 1]);
-    };
-    one(-1, 0.07, flossMat("candyshopFlossPink", "#ff5ca6", "#ffa9d2", "#e83a8c", 0xff2f8a), 3, 0.64, 0.275);
-    one(1, -0.05, flossMat("candyshopFlossBlue", "#38a9ff", "#9fd8ff", "#1c86e6", 0x1f8cff), 7, 0.6, 0.265);
-    eyesAt(g, 0.08, eyes);
+    const stickM = M("candyshopStick", { color: 0xfbf8f1, roughness: 0.6 });
+    const pink = flossMat("candyshopFlossPink", "#ffa3cf", "#ffd6ea", "#f27ab4", 0xff5aa8);
+    const base = 0.2; // where the cloud starts above the plate
+    C(g, 0.02, 0.02, base + 0.22, stickM, 0, (base + 0.22) / 2, 0, 12); // the stick, its top hidden in the cloud
+    const egg = flossGeo(0.94, 0.43, 5);   // narrow at the stick, round and wide at the top
+    const pos = egg.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) { // softer lumps than the cone version: a fluffy egg, no spikes
+      const y = pos.getY(i), t = y / 0.94, round = Math.sin(Math.PI * Math.min(1, t * 1.05)) * 0.08;
+      pos.setXYZ(i, pos.getX(i) * (1 + round), y + base, pos.getZ(i) * (1 + round));
+    }
+    egg.computeVertexNormals();
+    add(g, egg, pink);
+    // a softer lobe sunk into the upper left, so the outline is a cloud rather than a perfect egg
+    const lobe = flossGeo(0.6, 0.27, 21);
+    lobe.translate(-0.19, base + 0.37, 0.05);
+    add(g, lobe, pink);
+    // the eyes: on the front of the cloud
+    g.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster(), eyes: number[][] = [];
+    for (const x of [-0.11, 0.11]) {
+      ray.set(V3(x, base + 0.5, 3), V3(0, 0, -1));
+      const hit = ray.intersectObject(g, true)[0];
+      eyes.push(hit ? [hit.point.x, hit.point.y, hit.point.z + 0.01] : [x, base + 0.5, 0.45]);
+    }
+    eyesAt(g, 0.09, eyes);
   },
   // Three candy canes tied in the middle with a green bow, standing like a tripod with the hooks at the top.
   candycane(g) {

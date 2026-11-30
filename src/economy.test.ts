@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   progressRank,
-  CHEST, CHEST_GATE_SHARE, GAP_MAX, WORLDS, endsWorld, roundScale, startsWorld, worldOf, PRESS_TIERS, pressParts, crushTime, FEVER_CRUSHES, FEVER_FILL, SURPRISE_COINS, drainFever, feverLevel, inFever, rollSurprise,
-  DAILY, DAILY_EVERY, ITEMS, MAX_STARS, PER_ZONE, SPD_MAX, STAR_AT, START_OPEN, ZONES,
+  CHEST, CHEST_GATE_SHARE, GAP_MAX, WORLDS, endsWorld, roundScale, startsWorld, worldOf, PRESS_TIERS, pressParts, crushTime, FEVER_SECONDS, tickFever, FEVER_FILL, SURPRISE_COINS, drainFever, feverLevel, inFever, rollSurprise,
+  DAILY, DAILY_EVERY, ITEMS, MAX_STARS, PER_ZONE, SPD_EVEN, STAR_AT, START_OPEN, ZONES,
   arrivalGap, buy, canBuy, canOpenNext, cost, countOf, cycleSeconds, dailyFor, dateKey, deserialize, foundKey,
   itemStars, itemValue, newProgress, nextArrival, nextPrice, nextSpawn, openNext, recordBreak, resists, reward, serialize, zoneCleared,
   zoneItems, zoneStars, type Progress, type Spawn,
@@ -142,7 +142,7 @@ describe("progression", () => {
   });
   it("every Speed level costs more than the one before", () => {
     const p = newProgress();
-    for (let l = 2; l < SPD_MAX; l++) { const before = cost.spd(p); p.spd = l; expect(cost.spd(p), `level ${l + 1}`).toBeGreaterThan(before); }
+    for (let l = 2; l < SPD_EVEN; l++) { const before = cost.spd(p); p.spd = l; expect(cost.spd(p), `level ${l + 1}`).toBeGreaterThan(before); }
   });
   it("buys an upgrade only with enough gold", () => {
     const p = newProgress();
@@ -153,14 +153,20 @@ describe("progression", () => {
   });
   it("Speed rises gently and evenly: no level jumps ahead, and the last one still takes time off", () => {
     const at = (spd: number) => { const p = newProgress(); p.spd = spd; return cycleSeconds(p, 1); };
-    const first = at(1) - at(2), last = at(SPD_MAX - 1) - at(SPD_MAX);
-    for (let l = 1; l < SPD_MAX; l++) expect(at(l + 1), `level ${l + 1}`).toBeLessThan(at(l)); // every level is faster
+    const first = at(1) - at(2), last = at(SPD_EVEN - 1) - at(SPD_EVEN);
+    for (let l = 1; l < SPD_EVEN; l++) expect(at(l + 1), `level ${l + 1}`).toBeLessThan(at(l)); // every level is faster
     expect(first).toBeGreaterThan(0.05);                     // a purchase is still a step you can feel
     expect(at(5) / at(1)).toBeGreaterThan(0.9);              // but the start stays calm (owner, 2026-11-30: too fast early)
     expect(last / first).toBeGreaterThan(0.8);               // every level counts about the same
     expect(last / first).toBeLessThan(1.25);
-    expect(at(SPD_MAX) / at(1)).toBeLessThan(0.65); // a maxed machine gets through at least 1.5x the items
-    expect(at(SPD_MAX)).toBeGreaterThan(1.5);        // but never faster than the crush itself
+    expect(at(SPD_EVEN) / at(1)).toBeLessThan(0.65); // a maxed machine gets through at least 1.5x the items
+    expect(at(SPD_EVEN)).toBeGreaterThan(1.5);        // but never faster than the crush itself
+    // no top level: past 20 every level is still faster, by less each time, and never below crush + half a second
+    for (let l = SPD_EVEN; l < SPD_EVEN + 40; l++) expect(at(l + 1), `level ${l + 1}`).toBeLessThan(at(l));
+    expect(at(SPD_EVEN) - at(SPD_EVEN + 1)).toBeLessThan(first);
+    expect(at(SPD_EVEN + 1) - at(SPD_EVEN + 2)).toBeLessThan(at(SPD_EVEN) - at(SPD_EVEN + 1));
+    expect(at(10000)).toBeGreaterThan(1.45);
+    { const p = newProgress(); p.spd = SPD_EVEN; const c20 = cost.spd(p); p.spd = SPD_EVEN + 5; expect(cost.spd(p)).toBeGreaterThan(c20); } // and costs more
   });
 });
 
@@ -308,23 +314,28 @@ describe("surprises and fever", () => {
     recordBreak(p, chest, day);
     expect(nextSpawn(p, undefined, day).kind).not.toBe("chest");
   });
-  it("every crush fills the gauge; full, the next items all carry a surprise, counted in crushes", () => {
+  it("every crush fills the gauge; full, every item carries a surprise for a time, however many are crushed", () => {
     const p = known(noDaily(newProgress()));
     let started = 0;
     for (let i = 0; i < FEVER_FILL; i++) if (recordBreak(p, world(zoneItems(0)[0]), day).feverStart) started = i + 1;
     expect(started).toBe(FEVER_FILL);
     expect(inFever(p)).toBe(true);
-    for (let i = 0; i < FEVER_CRUSHES; i++) {
+    for (let i = 0; i < 40; i++) { // mashing: crushes never use the fever up (owner, 2026-11-30)
       const s = nextSpawn(p, undefined, day, () => 0.5);
       expect(s.surprise).toBeDefined();
-      expect(recordBreak(p, s, day).feverEnd).toBe(i === FEVER_CRUSHES - 1);
+      recordBreak(p, s, day);
+      expect(inFever(p)).toBe(true);
     }
+    expect(tickFever(p, FEVER_SECONDS - 0.01)).toBe(false);
+    expect(inFever(p)).toBe(true);
+    expect(tickFever(p, 0.02)).toBe(true); // the clock ends it
     expect(inFever(p)).toBe(false);
+    expect(p.fever).toBe(0);
   });
   it("in a fever every crush is near instant and the whole cycle is far shorter; outside it nothing changes", () => {
     const p = known(noDaily(newProgress()));
     const calm = cycleSeconds(p, 2), calmCrush = crushTime(p, 2);
-    p.feverLeft = FEVER_CRUSHES;
+    p.feverLeft = FEVER_SECONDS;
     expect(calmCrush).toBe(2);
     expect(crushTime(p, 2)).toBeLessThanOrEqual(0.15);
     expect(cycleSeconds(p, 2)).toBeLessThan(calm / 4);
@@ -332,8 +343,8 @@ describe("surprises and fever", () => {
   it("the press gets its first parts early and every part within the first world", () => {
     expect(pressParts(1, 1)).toEqual({ spd: 0, inc: 0 });
     expect(pressParts(PRESS_TIERS.spd[0], PRESS_TIERS.inc[0])).toEqual({ spd: 1, inc: 1 });
-    expect(pressParts(SPD_MAX, 999)).toEqual({ spd: PRESS_TIERS.spd.length, inc: PRESS_TIERS.inc.length });
-    expect(PRESS_TIERS.spd[PRESS_TIERS.spd.length - 1]).toBeLessThanOrEqual(SPD_MAX);
+    expect(pressParts(SPD_EVEN, 999)).toEqual({ spd: PRESS_TIERS.spd.length, inc: PRESS_TIERS.inc.length });
+    expect(PRESS_TIERS.spd[PRESS_TIERS.spd.length - 1]).toBeLessThanOrEqual(SPD_EVEN);
   });
   it("leaving the lever alone drains the gauge, never a running fever; the save keeps it", () => {
     const p = known(noDaily(newProgress()));
@@ -341,7 +352,7 @@ describe("surprises and fever", () => {
     drainFever(p); expect(p.fever).toBe(4);
     expect(deserialize(serialize(p)).fever).toBe(4);
     p.fever = 0; p.feverLeft = 3; drainFever(p); expect(p.feverLeft).toBe(3);
-    expect(feverLevel(p)).toBeCloseTo(3 / FEVER_CRUSHES);
+    expect(feverLevel(p)).toBeCloseTo(3 / FEVER_SECONDS);
   });
 });
 
@@ -356,7 +367,8 @@ describe("pacing", () => {
     let arrivalWait = 0, longestArrival = 0;
     while (p.cycle === 0 && n < 200000) {
       const s = nextSpawn(p, prev, day, rnd); prev = s.def.id;
-      t += cycleSeconds(p, s.def.time * (s.def.hits ?? 1)); n++;
+      const cyc = cycleSeconds(p, s.def.time * (s.def.hits ?? 1));
+      t += cyc; n++; tickFever(p, cyc);
       p.money += reward(p, s);
       const r = recordBreak(p, s, day);
       if (r.cleared) p.money += clearBonus(nextPrice(p));
@@ -375,9 +387,9 @@ describe("pacing", () => {
     expect(Math.max(...minutes)).toBeLessThan(25);        // no zone drags
     expect(hours).toBeGreaterThan(5); // owner, 2026-11-30: the four worlds should last 5 to 6 hours
     expect(hours).toBeLessThan(6);
-    expect(spdAtZone[Math.floor(ZONES / 2)]).toBeLessThan(SPD_MAX); // Speed is still something to buy halfway through
-    expect(spdAtZone[Math.floor(ZONES * 0.8)]).toBeLessThan(SPD_MAX); // and still in the last fifth of the world
-    expect(spdAtZone[ZONES - 1]).toBe(SPD_MAX);                     // but the track is finished before the world is
+    expect(spdAtZone[Math.floor(ZONES / 2)]).toBeLessThan(SPD_EVEN); // Speed is still something to buy halfway through
+    expect(spdAtZone[Math.floor(ZONES * 0.8)]).toBeLessThan(SPD_EVEN); // and still in the last fifth of the world
+    expect(spdAtZone[ZONES - 1]).toBeGreaterThanOrEqual(SPD_EVEN);   // the even track is done before the world is (more levels follow)
     console.log(`pacing: first second star ${firstStar[2].toFixed(1)} min, first third star ${firstStar[3].toFixed(1)} min; stars by zone: ${starsAtZone.join(" ")}; longest wait for an arrival: ${longestArrival} crushes`);
     expect(firstStar[2]).toBeGreaterThan(0);
     expect(firstStar[2]).toBeLessThan(3);    // the star row moves in the first zones

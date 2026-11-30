@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AD, canFreeUpgrade, canInterstitial, clearBonus, goldMul, newAdState, noteAd, noteFreeUpgrade, speedMul, startGolden, tickGolden } from "./adrules";
-import { grantLevel, maxLevel, newProgress, SPD_MAX } from "./economy";
+import { grantLevel, maxLevel, newProgress, SPD_EVEN } from "./economy";
 
 describe("interstitials", () => {
   it("never in the first two minutes", () => {
@@ -30,13 +30,14 @@ describe("rewarded", () => {
     startGolden(s); startGolden(s);
     expect(s.golden).toBe(2 * AD.goldenSeconds);
   });
-  it("a free level stops at the cap", () => {
+  it("a free level is always a level up: neither upgrade has a top", () => {
     const p = newProgress();
     expect(grantLevel(p, "inc")).toBe(true);
     expect(p.inc).toBe(2);
-    p.spd = SPD_MAX;
-    expect(grantLevel(p, "spd")).toBe(false);
-    expect(p.spd).toBe(maxLevel.spd);
+    p.spd = SPD_EVEN;
+    expect(grantLevel(p, "spd")).toBe(true);
+    expect(p.spd).toBe(SPD_EVEN + 1);
+    expect(maxLevel.spd).toBe(Infinity);
   });
   it("free upgrade: not in the first minute and a half, then once per zone", () => {
     const s = newAdState(0);

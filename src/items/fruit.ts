@@ -287,15 +287,16 @@ export const fruit: Record<string, Builder> = {
     flatten(g);
   },
   // Tangerine: squat, loose-skinned, puckered round the stem, with two glossy leaves still on.
+  // A plain tangerine (gyul): squat and round with a small dip at the top. It used to be taller with a ridged crown and
+  // read as a hallabong (owner, 2026-11-30).
   tangerine(g) {
-    const R = 0.47, H = 0.66;
-    add(g, body(round(R, H, 0.74, 0.07, 0.3), 44, 72, (a, t) =>
-      1 + 0.02 * Math.sin(3 * a + 1) + 0.013 * Math.sin(5 * a + 2.2) + sstep(0.78, 0.97, t) * 0.05 * Math.cos(9 * a)), peel("fruitTangerinePeel", "#ff8408", "#e05a00", "#ffc46a"));
-    const top = H - 0.062, sep = leafM("fruitCitrusLeaf", 0xb4e0a8, 0.32);
-    for (let i = 0; i < 5; i++) lay(g, blade(0.075, swordW(0.022), 0.1, 0.2, 4, 2), stemGreen(), 0, top + 0.004, 0, (i / 5) * TAU, 0.05);
-    C(g, 0.02, 0.026, 0.1, twig(), 0.008, top + 0.05, 0, 8).rotation.z = -0.2;
-    leafAt(g, blade(0.42, leafW(0.105), -0.35, 0.3, 12, 4), sep, 0.02, top + 0.09, 0.0, [0.85, 0.4, 0.3], [0, 0.7, 0.7]);
-    leafAt(g, blade(0.27, leafW(0.075), -0.25, 0.3, 10, 4), sep, 0.02, top + 0.09, 0.0, [-0.7, 0.65, 0.15], [0.1, 0.6, 0.8]);
+    const R = 0.47, H = 0.5;
+    add(g, body(round(R, H, 0.7, 0.04, 0.28), 44, 72, (a) =>
+      1 + 0.018 * Math.sin(3 * a + 1) + 0.01 * Math.sin(5 * a + 2.2)), peel("fruitTangerinePeel", "#ff8408", "#e05a00", "#ffc46a"));
+    const top = H - 0.04, sep = leafM("fruitCitrusLeaf", 0xb4e0a8, 0.32);
+    for (let i = 0; i < 5; i++) lay(g, blade(0.06, swordW(0.02), 0.1, 0.2, 4, 2), stemGreen(), 0, top + 0.004, 0, (i / 5) * TAU, 0.05);
+    C(g, 0.016, 0.02, 0.06, twig(), 0.006, top + 0.03, 0, 8).rotation.z = -0.2;
+    leafAt(g, blade(0.3, leafW(0.085), -0.3, 0.3, 12, 4), sep, 0.02, top + 0.05, 0.0, [0.85, 0.4, 0.3], [0, 0.7, 0.7]); // one small leaf
     flatten(g);
   },
   // Kiwi: a fuzzy brown whole one, and a half leaning on it so the green star inside shows (a brown egg alone says nothing).

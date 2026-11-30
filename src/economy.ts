@@ -99,14 +99,14 @@ export const ITEMS: ItemDef[] = [
   I("diamond", 4, "hard", 2.6, "Diamond", "다이아몬드", "crush-diamond", { boss: true, ...G }),
   // 5 Fruit Stand: real fruit: juicy ones bulge, then burst into a fountain
   I("tomato", 5, "liquid", 0.35, "Tomato", "토마토", "crush-tomato", { juice: 0xe8281e, burst: true, strain: "wet" }),
-  I("lemon", 5, "liquid", 0.45, "Lemon", "레몬", "crush-lemon", { juice: 0xffe14d, burst: true, strain: "wet" }),
+  I("lemon", 5, "liquid", 0.45, "Lemon", "레몬", "crush-lemon-v2", { juice: 0xffe14d, burst: true, strain: "wet" }),
   I("tangerine", 5, "liquid", 0.4, "Tangerine", "귤", "crush-tangerine", { juice: 0xff9a1f, burst: true, strain: "wet" }),
   I("kiwi", 5, "soft", 1.0, "Kiwi", "키위", "crush-kiwi", { juice: 0x8fd43a }),
   I("peach", 5, "liquid", 0.45, "Peach", "복숭아", "crush-peach", { juice: 0xffb38a, burst: true, strain: "wet" }),
   I("grapes", 5, "liquid", 1.1, "Grapes", "포도", "crush-grapes-v2", { juice: 0x7a3fd1 }),
   I("strawberries", 5, "soft", 0.9, "Strawberries", "딸기", "crush-strawberries", { juice: 0xff2d55 }),
   I("banana", 5, "soft", 1.0, "Bananas", "바나나", "crush-banana", { juice: 0xfff0a8 }),
-  I("coconut", 5, "hard", 1.4, "Coconut", "코코넛", "crush-coconut", { juice: 0xffffff, ...K }),
+  I("coconut", 5, "hard", 1.4, "Coconut", "코코넛", "crush-coconut-v2", { juice: 0xffffff, ...K }),
   I("pineapple", 5, "liquid", 0.9, "Pineapple", "파인애플", "crush-pineapple", { juice: 0xffd23f, burst: true, strain: "wet", boss: true }),
   // 6 Bakery: bread and cakes: soft ones sink, crusty ones crumble
   I("donut", 6, "soft", 1.1, "Donut", "도넛", "crush-donut-v2"),
@@ -349,7 +349,7 @@ export const ITEMS: ItemDef[] = [
   I("ukulele", 27, "hard", 0.9, "Ukulele", "우쿨렐레", "crush-ukulele", K),
   I("cassette", 27, "hard", 0.5, "Cassette Tape", "카세트테이프", "crush-cassette", P),
   I("vinyl", 27, "hard", 0.5, "Vinyl Record", "레코드판", "crush-vinyl", P),
-  I("boombox", 27, "hard", 1.4, "Boombox", "붐박스", "crush-boombox", { boss: true, ...P }),
+  I("boombox", 27, "hard", 1.4, "Boombox", "라디오", "crush-boombox", { boss: true, ...P }),
   // 28 Greenhouse: pots crack, plants squash
   I("flowerpot", 28, "hard", 0.6, "Flower Pot", "화분", "crush-flowerpot", K),
   I("cactus", 28, "soft", 1.1, "Cactus", "선인장", "crush-cactus", { juice: 0x8fd43a }),
@@ -532,12 +532,12 @@ export type Progress = {
   open: number;              // how many of the current zone's ten items have arrived so far (3..10)
   arrive: number;            // crushes counted toward the next arrival
   fever: number;             // crushes in the fever gauge (0..FEVER_FILL-1), when no fever is running
-  feverLeft: number;         // crushes left in the running fever (0: none)
+  feverLeft: number;         // seconds left in the running fever (0: none)
   chest: number;             // treasure chests a surprise has dropped, waiting to come onto the plate
 };
 export type UpgradeKey = "spd" | "inc";
 
-export const SPD_MAX = 20;
+export const SPD_EVEN = 20; // Speed levels that each take the same slice; there is no top level (owner, 2026-11-30)
 export const DAILY_EVERY = 6; // the daily item shows up every 6th spawn until crushed
 
 // ---- the machine: Speed ----
@@ -547,7 +547,12 @@ export const DAILY_EVERY = 6; // the daily item shows up every 6th spawn until c
 // 2026-11-30: "gentler Speed"). The crush itself always keeps the natural pace of the item.
 const OVERHEAD = 2.58, SPEED_CUT = 1.482;
 /** Seconds of machine time saved at this Speed level. */
-const speedCut = (spd: number) => SPEED_CUT * Math.min(1, Math.max(0, (spd - 1) / (SPD_MAX - 1)));
+// After level 20 every level still takes something off, 10% less each time, towards half a second of machine time
+// around a crush: Speed can be bought forever and stays worth a look, but the machine never turns into a blur.
+const TAIL_CUT = 0.58, TAIL_STEP = 0.9;
+const speedCut = (spd: number) => spd <= SPD_EVEN
+  ? SPEED_CUT * Math.max(0, (spd - 1) / (SPD_EVEN - 1))
+  : SPEED_CUT + TAIL_CUT * (1 - Math.pow(TAIL_STEP, spd - SPD_EVEN));
 export const pace = (p: Progress) => OVERHEAD / (OVERHEAD - speedCut(p.spd));
 export const speed = (p: Progress) => 1.5 * pace(p);
 /** Seconds the result stays on the plate before it is cleared away (finales stay longer). */
@@ -656,7 +661,7 @@ export const cost: Record<UpgradeKey, (p: Progress) => number> = {
   spd: (p) => Math.max(8, Math.round(0.14 * gateOf(SPD_ZONES_PER_LEVEL * (p.spd - 1)))),
   inc: (p) => Math.round(25 * Math.pow(1.45, p.inc - 1)),
 };
-export const maxLevel: Record<UpgradeKey, number> = { spd: SPD_MAX, inc: Infinity };
+export const maxLevel: Record<UpgradeKey, number> = { spd: Infinity, inc: Infinity }; // no top level for either
 export const canBuy = (p: Progress, key: UpgradeKey) => p[key] < maxLevel[key] && p.money >= cost[key](p);
 /** One level for free (the reward for a watched ad). */
 export function grantLevel(p: Progress, key: UpgradeKey): boolean {
@@ -674,14 +679,16 @@ export function buy(p: Progress, key: UpgradeKey): boolean {
 // ---- surprises and fever: a crush you cannot predict ----
 // Now and then an item carries a surprise (it glows before the crush, so the player sees it coming). Breaking it
 // gives one of: a coin fountain (x3 pay), a jump of the Next bar, or a treasure chest that drops onto the plate.
-// Every crush fills the fever gauge (the lever); when it is full, the next FEVER_CRUSHES items all carry a surprise.
+// Every crush fills the fever gauge (the lever); when it is full, for FEVER_SECONDS every item carries a surprise.
 // Fever is counted in crushes, never in seconds, so nobody is pushed to hurry past an item.
 export type Surprise = "coins" | "jump" | "chest";
 export const SURPRISE_SHARE = 1 / 8;
 export const SURPRISE_COINS = 3;         // a coin fountain pays three times the item
 export const SURPRISE_ODDS = { chest: 0.05, jump: 0.1 }; // the rest is coins
 export const JUMP_SHARE = 0.25;           // a jump fills this much of the gap to the next arrival
-export const FEVER_FILL = 20, FEVER_CRUSHES = 8;
+// A fever lasts a time, not a number of crushes (owner, 2026-11-30): mashing the lever must get more out of it, never
+// end it sooner. Its clock runs only while the game is on screen and playable (game.ts).
+export const FEVER_FILL = 40, FEVER_SECONDS = 5;
 /** Seconds without a crush before the gauge starts to drain, and seconds per crush drained after that. */
 export const FEVER_IDLE = 8, FEVER_DRAIN_EVERY = 2;
 export const CHEST_GATE_SHARE = 0.15, CHEST_MAX = 3;
@@ -694,7 +701,13 @@ export const feverMachine = (p: Progress) => (inFever(p) ? FEVER_MACHINE : 1);
 /** How long a crush of `seconds` (all presses together) takes right now. */
 export const crushTime = (p: Progress, seconds: number) => (inFever(p) ? Math.min(seconds, FEVER_CRUSH_SECONDS) : seconds);
 /** The lever's fill, 0..1: the gauge filling up, or what is left of a running fever. */
-export const feverLevel = (p: Progress) => (inFever(p) ? p.feverLeft / FEVER_CRUSHES : p.fever / FEVER_FILL);
+export const feverLevel = (p: Progress) => (inFever(p) ? p.feverLeft / FEVER_SECONDS : p.fever / FEVER_FILL);
+/** Runs the fever clock; true the moment the fever ends. */
+export function tickFever(p: Progress, dt: number): boolean {
+  if (p.feverLeft <= 0) return false;
+  p.feverLeft = Math.max(0, p.feverLeft - dt);
+  return p.feverLeft === 0;
+}
 /** The player left the lever alone for a while: the gauge drops one crush (a running fever never drains). */
 export function drainFever(p: Progress) { if (!inFever(p) && p.fever > 0) p.fever--; }
 export function rollSurprise(p: Progress, rnd: () => number = Math.random): Surprise | undefined {
@@ -760,18 +773,17 @@ export const reward = (p: Progress, s: Spawn) =>
   s.kind === "world" ? Math.round(s.value * incomeMul(p) * starPay(itemStars(p, s.def)) * (s.surprise === "coins" ? SURPRISE_COINS : 1)) : Math.round(s.value);
 
 /** star: the star just earned by this crush (1..3), or 0. arrived: a new item of the zone has just come in. */
-/** jumped: a surprise pushed the Next bar on. feverStart / feverEnd: this crush filled the gauge, or was the last of a fever. */
-export type BreakResult = { firstTime: boolean; cleared: boolean; star: number; arrived: ItemDef | null; jumped: boolean; feverStart: boolean; feverEnd: boolean };
+/** jumped: a surprise pushed the Next bar on. feverStart: this crush filled the gauge (a fever ends by time: tickFever). */
+export type BreakResult = { firstTime: boolean; cleared: boolean; star: number; arrived: ItemDef | null; jumped: boolean; feverStart: boolean };
 
 /** Record a crushed item. `cleared` is true the moment the current zone's finale is crushed for the first time. */
 export function recordBreak(p: Progress, s: Spawn, now = new Date()): BreakResult {
-  const res: BreakResult = { firstTime: false, cleared: false, star: 0, arrived: null, jumped: false, feverStart: false, feverEnd: false };
+  const res: BreakResult = { firstTime: false, cleared: false, star: 0, arrived: null, jumped: false, feverStart: false };
   if (s.kind === "daily") p.daily = dateKey(now);
   if (s.kind === "chest") p.chest = Math.max(0, p.chest - 1);
   if (s.surprise === "chest") p.chest = Math.min(CHEST_MAX, p.chest + 1);
   // every crush counts toward fever, whatever was on the plate
-  if (p.feverLeft > 0) { if (--p.feverLeft === 0) res.feverEnd = true; }
-  else if (++p.fever >= FEVER_FILL) { p.fever = 0; p.feverLeft = FEVER_CRUSHES; res.feverStart = true; }
+  if (p.feverLeft <= 0 && ++p.fever >= FEVER_FILL) { p.fever = 0; p.feverLeft = FEVER_SECONDS; res.feverStart = true; } // a running fever ends by its clock (tickFever)
   // every crush brings the next arrival closer, a chest or the daily special too
   if (s.cycle === p.cycle && p.open < PER_ZONE && ++p.arrive >= arrivalGap(p.zone, p.cycle, p.open)) {
     p.arrive = 0;
@@ -817,7 +829,7 @@ export function deserialize(raw: string | null): Progress {
     const d = JSON.parse(raw);
     const num = (v: unknown, min: number) => (typeof v === "number" && isFinite(v) && v >= min ? v : min);
     p.money = num(d.money, 0);
-    p.spd = Math.min(SPD_MAX, Math.floor(num(d.spd, 1)));
+    p.spd = Math.min(100000, Math.floor(num(d.spd, 1)));
     p.inc = Math.floor(num(d.inc, 1));
     p.zone = Math.min(ZONES - 1, Math.floor(num(d.zone, 0)));
     p.cycle = Math.floor(num(d.cycle, 0));
@@ -828,7 +840,7 @@ export function deserialize(raw: string | null): Progress {
     p.cleared = Math.floor(num(d.cleared, p.cycle * ZONES + p.zone)); // older saves: every zone before this one is done
     p.daily = typeof d.daily === "string" ? d.daily : "";
     p.fever = Math.min(FEVER_FILL - 1, Math.floor(num(d.fever, 0)));
-    p.feverLeft = Math.min(FEVER_CRUSHES, Math.floor(num(d.feverLeft, 0)));
+    p.feverLeft = Math.min(FEVER_SECONDS, num(d.feverLeft, 0));
     p.chest = Math.min(CHEST_MAX, Math.floor(num(d.chest, 0)));
     if (d.counts && typeof d.counts === "object") {
       for (const [k, v] of Object.entries(d.counts)) {

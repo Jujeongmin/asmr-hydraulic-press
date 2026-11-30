@@ -45,6 +45,8 @@ await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `
   localStorage.clear();
   window.__perf = { t0: performance.now(), frames: [], long: [], marks: [] };
   (function loop(prev) { requestAnimationFrame((t) => { const dt = t - prev; if (dt > 50) __perf.frames.push([Math.round(prev), Math.round(dt)]); loop(t); }); })(performance.now());
+  __perf.errors = []; addEventListener("error", (e) => __perf.errors.push(String(e.message) + " @" + (e.filename || "").split("/").pop() + ":" + e.lineno));
+  addEventListener("unhandledrejection", (e) => __perf.errors.push("rejection: " + String(e.reason && (e.reason.stack || e.reason))));
   __perf.progs = []; const seenProg = new Set();
   setInterval(() => { if (!window.__programs) return; for (const n of window.__programs()) if (!seenProg.has(n)) { seenProg.add(n); __perf.progs.push([Math.round(performance.now()), n]); } }, 100);
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) __perf.long.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: "longtask", buffered: true }); } catch {}
@@ -58,7 +60,7 @@ await sleep(4000);
 await evaluate(readFileSync("tools/memtest/autoplay.js", "utf8"));
 await sleep(SECONDS * 1000);
 const { profile } = await cdp("Profiler.stop");
-const perf = await evaluate("({ frames: __perf.frames, long: __perf.long, progs: __perf.progs, ready: window.__readyAt, timeOrigin: performance.timeOrigin, pulls: window.__auto && window.__auto.pulls })");
+const perf = await evaluate("({ frames: __perf.frames, long: __perf.long, progs: __perf.progs, errors: __perf.errors, phase: window.__memGame && window.__memGame().phase, ready: window.__readyAt, timeOrigin: performance.timeOrigin, pulls: window.__auto && window.__auto.pulls })");
 ws.close(); chrome.kill();
 
 // ---- attribute each long frame to functions (self time of samples inside it, grouped by function+file) ----
@@ -89,3 +91,5 @@ for (const r of report.filter((r) => r.ms > 80)) console.log(`\n@${r.at}s ${r.ms
 if (OUT) writeFileSync(OUT, JSON.stringify({ sum, report, frames: perf.frames, long: perf.long, progs: perf.progs }, null, 1));
 // shader programs that first appeared after the first two seconds (each one is a compile the player may feel)
 for (const [t, n] of perf.progs ?? []) if (t > 2500) console.log(`program @${(t / 1000).toFixed(1)}s  ${n.slice(0, 160)}`);
+for (const e of perf.errors ?? []) console.log("ERROR " + e.slice(0, 400));
+console.log("phase at the end: " + perf.phase);

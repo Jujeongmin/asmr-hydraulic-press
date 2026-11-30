@@ -45,7 +45,7 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   are guests from earlier zones, paid at the current zone's rate. One spawn in ten of a well-known item is a row of
   three (x3 gold). Chests and the daily special also move the Next bar. Gate, Speed price, zone-clear bonus
   (30% of the next gate), treasure chest (15%), the daily special (30%) all come from one curve in `economy.ts`, so
-  upgrades and ads cannot skip the arrivals. The first gate is half price; Speed's 20 levels run to about zone 36.
+  upgrades and ads cannot skip the arrivals. The first gate is half price; Speed reaches 20 around zone 35 and goes on (no top level).
   A pacing bot in `economy.test.ts` fails if the first world (no ads) leaves 5 to 6 hours (now 5.6; owner, 2026-11-30: four worlds should last 5 to 6 hours, so a 10-30 minute
   player is busy for a week or two), if zone 1
   takes over 2.5 minutes for a careful player or one who buys every upgrade, or any zone over 25. Never slow or
@@ -54,8 +54,10 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 - Surprises and fever (owner, 2026-11-30: "there must be dopamine, and it must be intuitive"). About 1 item in 8
   carries a surprise and glows gold before the crush: coin fountain (x3, 85%), Next-bar jump (10%, never during
   fever), treasure chest that falls onto the plate next (5%). The lever is the fever gauge (the upright FEVER tube above the
-  lever): every crush fills it (20), idle drains it slowly; full = 8 crushes where every item carries a surprise, coin rain, rainbow lever.
-  Counted in crushes, never seconds, and not a gold multiplier (that is the golden press ad). In fever the press
+  lever): every crush fills it (40), idle drains it slowly; full = a 5 s fever where every item carries a surprise, coin rain,
+  rainbow lever. The fill is counted in crushes; the fever itself lasts a time, so mashing gets more out of it and never
+  ends it sooner (owner, 2026-11-30; 20 to fill / 8 crushes until then; 40 / 5 s keeps the first world at 5.2 h). Its
+  clock stops under an ad, the zone card or a hidden page. Not a gold multiplier (that is the golden press ad). In fever the press
   goes flat out (owner: "tap, splat, tap, splat"): it hovers just above the item, every crush takes 0.1 s (tough
   items too, in one press), the machine runs 10x, taps made while it is busy are kept, the lever does not dim.
   This is the one deliberate exception to "the crush is never sped up". Design: `docs/superpowers/specs/2026-11-30-surprise-fever-design.md`. Press evolution is in (below).
@@ -88,7 +90,8 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   `PRESS_TIERS` in economy.ts, parts in scene.ts (`setParts`, `tickParts`); a new part pops in when bought. Looks only.
 - The press itself stays quiet (motor loop and contact thud well under the item's clip); the item is the ASMR.
 - No "gold" word next to the counter; the coin icon is enough.
-- Speed upgrade: 20 levels; it speeds up everything around the crush (travel, lift, clearing, next item), never
+- Speed upgrade: no top level (owner, 2026-11-30). Levels 1-20 each take the same slice, after that every level takes
+  10% less than the one before, towards half a second of machine time per crush; it speeds up everything around the crush (travel, lift, clearing, next item), never
   the crush itself. Every level takes off the same slice, so the start stays calm for players who come for the
   sounds (owner, 2026-11-30: a front-loaded curve felt too fast early); tested in `economy.test.ts`. It also shows and sounds: the head leaves afterimages as it comes
   down (stronger with the level) and the motor's pitch follows the machine's pace.

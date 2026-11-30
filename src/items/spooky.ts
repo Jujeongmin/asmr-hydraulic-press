@@ -312,7 +312,9 @@ export const spooky: Record<string, Builder> = {
     C(g, r1, r0, y1 - y0, band, 0, (y0 + y1) / 2, 0, 48, 1, true);
     const buckle = add(g, new THREE.TorusGeometry(0.078, 0.017, 8, 4), gold("spookyBuckle"), 0, (y0 + y1) / 2, (r0 + r1) / 2 + 0.006);
     buckle.rotation.set(-Math.atan2(r0 - r1, y1 - y0), 0, Math.PI / 4); buckle.scale.z = 0.7;
-    eyesAt(g, 0.078, [frontHit(g, cone, -0.088, 0.4, 0.5), frontHit(g, cone, 0.088, 0.4, 0.5)]);
+    // low on the wide front of the cone, close together: higher up they sat on its sides and one hid behind the
+    // cone whenever the camera drifted round the hat (owner, 2026-11-30: "only one eye")
+    eyesAt(g, 0.07, [frontHit(g, cone, -0.07, 0.3, 0.6), frontHit(g, cone, 0.07, 0.3, 0.6)]);
     flatten(g);
   },
   // Cauldron: a fat black iron pot on three feet with ring handles, brimming with glowing green brew that bubbles and runs over.
