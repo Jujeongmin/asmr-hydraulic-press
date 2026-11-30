@@ -28,10 +28,12 @@ export type ItemDef = {
   powder?: boolean;    // explodes into fine dust (Prince Rupert's drop)
   hits?: number;       // full presses it survives before breaking (default 1); `time` is per press
   crumble?: boolean;   // brittle pile (chips, cookies): crunches down steadily into crumbs instead of holding
+  dust?: boolean;      // pressed powder (a bath bomb, a sand castle): with crumble, it slumps into a soft heap and a puff
+                       // of powder; nothing hard flies at the screen
   air?: boolean;       // full of air (balls, balloons, a swim ring): bulges flat under the press, then pops; nothing sprays
   confetti?: boolean;  // a party popper or confetti cannon: confetti flies when it breaks
 };
-type Opt = Partial<Pick<ItemDef, "juice" | "boss" | "burst" | "strain" | "powder" | "hits" | "crumble" | "air" | "confetti">>;
+type Opt = Partial<Pick<ItemDef, "juice" | "boss" | "burst" | "strain" | "powder" | "hits" | "crumble" | "dust" | "air" | "confetti">>;
 const I = (id: string, zone: number, mat: Material, time: number, en: string, ko: string, sfx: string, o: Opt = {}): ItemDef =>
   ({ id, zone, mat, time, names: { en, ko }, sfx, ...o });
 
@@ -133,7 +135,7 @@ export const ITEMS: ItemDef[] = [
   // 8 Bath Time: soap, foam and bottles
   I("soap", 8, "soft", 1.3, "Soap Bar", "비누", "crush-soap"),
   I("soapcubes", 8, "hard", 0.7, "Soap Cubes", "비누 큐브", "crush-soapcubes", { crumble: true }),
-  I("bathbomb", 8, "hard", 0.7, "Bath Bomb", "입욕제", "crush-bathbomb", { crumble: true }),
+  I("bathbomb", 8, "hard", 0.7, "Bath Bomb", "입욕제", "crush-bathbomb", { crumble: true, dust: true }),
   I("sponge", 8, "soft", 1.0, "Sponge", "스펀지", "crush-sponge", { juice: 0xbfe8ff }),
   I("toothpaste", 8, "liquid", 1.2, "Toothpaste", "치약", "crush-toothpaste", { juice: 0x7fe0d8 }),
   I("shampoo", 8, "liquid", 1.3, "Shampoo", "샴푸", "crush-shampoo", { juice: 0xff8fc8 }),
@@ -142,7 +144,7 @@ export const ITEMS: ItemDef[] = [
   I("loofah", 8, "soft", 1.1, "Shower Puff", "샤워볼", "crush-loofah"),
   I("giantsoap", 8, "soft", 1.9, "Giant Soap", "거대 비누", "crush-giantsoap", { boss: true }),
   // 9 ASMR Lab: the classics of crushing videos: sand, foam, clay, beads
-  I("kineticsand", 9, "hard", 1.0, "Sand Castle", "모래성", "crush-kineticsand", { crumble: true }),
+  I("kineticsand", 9, "hard", 1.0, "Sand Castle", "모래성", "crush-kineticsand-v2", { crumble: true, dust: true }),
   I("floralfoam", 9, "hard", 1.0, "Floral Foam", "플로랄 폼", "crush-floralfoam", { crumble: true }),
   I("claystack", 9, "soft", 1.4, "Rainbow Clay", "무지개 점토", "crush-claystack"),
   I("waterbeads", 9, "liquid", 1.0, "Water Beads", "개구리알", "crush-waterbeads", { juice: 0x45c8ff }),

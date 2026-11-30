@@ -24,7 +24,11 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 - The first-run hint on the lever shows a tap, not a pull (the lever answers both).
 - Comic words (SQUISH!, CRUNCH!) are drawn above the HUD, never behind it.
 - No BOSS label in the UI. Item names stay on one line (the HUD shrinks the type to fit).
-- Brittle piles (chips, cookies, macarons) crunch down into crumbs (`crumble`); they do not explode.
+- Brittle piles (chips, cookies, macarons) crunch down into crumbs (`crumble`); they do not explode. Pressed powder
+  (bath bomb, sand castle: `crumble` + `dust`) slumps into a heap with a low puff of powder; nothing hard hits the screen.
+- Items are built with their slot at the middle of the plate and only then moved out to hop in (game.ts `spawn`):
+  some builders bake world matrices into geometry, and built off to the side they sat off the plate (2026-11-30).
+  `tools/qa/playzone.ts` plays a zone and flags any item waiting off the plate.
 - Worlds (owner, 2026-11-30): the 40 zones are 4 worlds of 10 zones (100 items each). Each world has its own studio
   mood (day, sunset, night with stars, candy; `WORLD_SKIES` in scene.ts); finishing a world's 10th zone is a
   "WORLD CLEAR!" moment, opening the next shows a big "WORLD 2!" title; the book groups zones by world.

@@ -263,9 +263,12 @@ export function startGame(stage: HTMLElement) {
     (s.kind === "world" && s.cycle > 0 ? worldName(s.cycle) + " " : "") + s.def.names[getLang()] + ((s.count ?? 1) > 1 ? " ×" + s.count : "");
 
   function spawn(s: Spawn, x = 0): Live {
-    const slot = new THREE.Group(); slot.position.x = x;
+    // The item is built, measured and given its eyes with its slot at the middle of the plate, and only then moved out
+    // to where it hops in from. Some builders read world positions (localToWorld) and then bake world matrices into
+    // their geometry (fruit.ts flatten): built at x = 3.4, those items kept the 3.4 and sat off the plate (owner, 2026-11-30).
+    const slot = new THREE.Group();
     const g = new THREE.Group();
-    slot.add(g); scene.add(slot);
+    slot.add(g); scene.add(slot); slot.updateMatrixWorld(true);
     const copies: THREE.Object3D[] = [];
     const n = s.count ?? 1;
     buildForPlay(() => { // the textures this item uses count as in use from here (scene.ts)
@@ -309,6 +312,7 @@ export function startGame(stage: HTMLElement) {
       cw = Math.max(...bs.map((b) => Math.max(b.max.x - b.min.x, b.max.z - b.min.z)));
       outer = Math.max(...bs.map((b) => Math.abs((b.min.x + b.max.x) / 2 - (bb.min.x + bb.max.x) / 2)));
     }
+    slot.position.x = x; // now out to where it hops in from
     return {
       s, slot, g, h: bb.max.y, w, t: 0, hit: 0, sy: 1, xz: 1, dents: 0, oozed: 0,
       puddle: null, puddleR: 0, eyes, smug: 0, wob: -1, row, outer, cw,
@@ -382,7 +386,7 @@ export function startGame(stage: HTMLElement) {
     if (d.burst) juice.lens(d.juice ?? 0xffffff, isBig ? 7 : 5);
     else if (d.mat === "liquid") juice.lens(d.juice ?? 0xffffff, isBig ? 4 : 2);
     else if (flashy && d.juice !== undefined) juice.lens(d.juice, isBig ? 4 : 3);
-    if (flashy || d.crumble) {
+    if ((flashy || d.crumble) && !d.dust) { // pressed powder slumps: no hard bits at the screen
       // glass and candy throw more of their own bits at the screen; the lens itself never cracks (owner: it reads as the screen breaking)
       juice.debris(at.x, at.y, tonesOf(o), d.crumble ? 10 : (isBig ? 24 : 15) + (d.strain === "glass" ? 10 : 0));
     }
@@ -428,7 +432,8 @@ export function startGame(stage: HTMLElement) {
     if (d.mat === "liquid") { fx.spray(juiceOf(o.s), isBig ? 120 : 70, isBig ? 1.3 : 1.0, 0.08, { radius: rim, up: 0.9 }); puddle(o, rim * 1.25); }
     else if (d.juice) fx.spray(juiceOf(o.s), 26, 0.7, 0.08, { radius: rim, up: 0.8 });
     if (d.crumble) { // what is left of the pile falls apart into crumbs
-      fx.shatter(o.g, o.w * o.xz, 0.12, { crumbs: true, count: 46 });
+      fx.shatter(o.g, o.w * o.xz, 0.12, { crumbs: true, count: d.dust ? 70 : 46 });
+      if (d.dust) fx.spray(tonesOf(o), 90, 0.55, 0.1, { radius: rim, up: 0.6, size: 0.35 }); // a soft puff of powder, low and slow
       o.g.visible = false;
     }
     popEyes(o);
