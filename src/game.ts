@@ -81,7 +81,8 @@ export function startGame(stage: HTMLElement) {
   const { scene, press, setTier, setGolden, follow, shine, tickShine, setParts, tickParts, setSpeedLook } = buildWorld(renderer);
   const fx = createEffects(scene);
   const icons = createIconBaker(renderer, scene.environment);
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.3, 200); // near 0.3 (was 0.1): three times the depth precision, less flicker where surfaces nearly touch
+  // near 0.3 (was 0.1): three times the depth precision; far 100 (was 200): the sky dome is 70 across the studio
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.3, 100);
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cam = createPressCam(camera, reduceMotion);
   const juice = createJuice(reduceMotion);
@@ -852,6 +853,16 @@ export function startGame(stage: HTMLElement) {
   warmZoneShaders = (zone) => void warmItems(zoneItems(zone), false);
   gameReady = (reviewMode ? Promise.resolve() : warmItems([...zoneItems(P.zone), dailyFor(dateKey()), CHEST], true)).catch(() => undefined).then(() => { rafId = requestAnimationFrame(frame); });
 
+  if (import.meta.env.DEV) { // z-fighting audit (src/zfight.ts): items, and the press and studio as they stand
+    (window as any).__zfight = async (ids?: string[], eps?: number) => (await import("./zfight")).scanItems(ids, false, eps);
+    (window as any).__zfightScene = async () => (await import("./zfight")).scanObject(scene);
+    (window as any).__scene = scene;
+    (window as any).__zfightTable = async () => {
+      const { table, left } = (await import("./zfight")).fixTable();
+      const text = Object.entries(table).map(([id, rows]) => `  ${JSON.stringify(id)}: ${JSON.stringify(rows)},`).join(String.fromCharCode(10));
+      return { text, items: Object.keys(table).length, left: Object.fromEntries(Object.entries(left).map(([k, v]) => [k, v.map((f) => `${f.a} | ${f.b} x${f.tris} gap ${f.gap.toExponential(1)}`)])) };
+    };
+  }
   if (import.meta.env.DEV) { // textures of the item on the plate that are empty (a white item): must always be []
     (window as any).__blankTex = () => {
       const out: string[] = [];

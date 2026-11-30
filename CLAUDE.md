@@ -99,6 +99,14 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   sides, so a straw, a bow or a standing pancake gives way before the cup, box or pieces under it, and lids and ribbons
   keep their order (no flicker). Metal and crumbly items take their dents in the kept shape. Tough items that hold out
   and rows of three still squash as a whole. Camera near plane 0.3 for depth precision.
+- Rendering (z-fighting audit, 2026-11-30): two parts whose faces lie on the same plane flicker. Builders run through
+  `applyZFix` (items/index.ts) with the table `src/items/zfix.ts`: listed parts are pushed out along their normals by
+  1.5 mm per step, the top step also wins by polygonOffset (one material copy per material). **After changing a
+  builder, regenerate the table**: on the dev server `(await __zfightTable()).text` into zfix.ts; `await __zfight(ids,
+  0.0005)` lists what still fights, `await __zfightScene()` checks the press. Audit result: 96 items / 5021 overlapping
+  triangles before, 24 items / ~560 after (left: rounded parts touching along a line, and the 9 top-step ones that
+  win by polygonOffset). New decorations: keep 2 mm off the surface they sit on, never the same size as the body.
+  Camera near 0.3 / far 100, sun shadow bias -0.0005 + normalBias 0.02, canvas textures at max anisotropy (up to 8).
 - Item details: a hinged item (`g.userData.hinge`, the stapler) closes before it crumples; a pump bottle
   (`g.userData.nozzle`, shampoo) squirts from its spout (`fx.jet`). Tough items flatten 8% while they hold out, so
   the head is seen pressing round ones.

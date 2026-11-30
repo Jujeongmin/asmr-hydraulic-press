@@ -5,8 +5,11 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
+/** Anisotropic filtering for code-drawn textures: the device's maximum, up to 8 (set when the renderer is made). */
+let ANISO = 4;
 export function createRenderer(host: HTMLElement): THREE.WebGLRenderer {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  ANISO = Math.max(1, Math.min(8, r.capabilities.getMaxAnisotropy()));
   r.setPixelRatio(Math.min(devicePixelRatio, 2));
   r.shadowMap.enabled = true;
   r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -89,7 +92,7 @@ export function canvasTex(key: string, w: number, h: number, draw: Draw) {
   let e = texCache.get(key);
   if (!e) {
     const cv = document.createElement("canvas");
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; // sharp at grazing angles
     e = { tex: t, w, h, draw, live: false, used: null };
     texCache.set(key, e); texEntry.set(t, e);
   }
@@ -204,7 +207,8 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 6, bottom: -2, near: 1, far: 20 });
-  sun.shadow.bias = -0.0008;
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.02; // curved surfaces no longer shadow themselves in speckles (shadow acne) as items squash
   scene.add(sun);
   // Close-up light: follows the camera and comes up as it pushes in, so the item stays bright under the head.
   const spot = new THREE.DirectionalLight(0xfff6e8, 0);
@@ -364,7 +368,8 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
     for (const x of [-0.78, 0.78]) {
       add(mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.3, 24), darkSteel, x, BEAM - 0.15, 0));
       add(mesh(new THREE.TorusGeometry(0.15, 0.025, 8, 24), chrome, x, BEAM - 0.3, 0)).rotation.x = Math.PI / 2;
-      const rod = add(mesh(new THREE.CylinderGeometry(0.075, 0.075, 1, 20), chrome, x, BEAM - 0.8, 0)); rod.userData.keep = true; rods.push(rod);
+      // 0.072, not 0.075: at 0.075 its side lay on the same surface as the head's collar and flickered as the head moved
+      const rod = add(mesh(new THREE.CylinderGeometry(0.072, 0.072, 1, 20), chrome, x, BEAM - 0.8, 0)); rod.userData.keep = true; rods.push(rod);
     }
   });
   const feet = part([0, 0.6, 0], head, (add) => {
@@ -415,10 +420,11 @@ export function buildWorld(renderer: THREE.WebGLRenderer) {
   }, false);
   // Gold 2: gold trim round the base and the beam, gold feet under the pillars
   const trim = part([0, 2, 0], press, (add) => {
+    // each band stands 3 mm off the beam's / base's own faces: flush, the two surfaces fought (z-fighting)
     add(mesh(new THREE.BoxGeometry(3.94, 0.06, 2.34), goldMat, 0, -0.32, 0));
-    add(mesh(new THREE.BoxGeometry(3.64, 0.06, 0.89), goldMat, 0, 3.955, 0));
-    add(mesh(new THREE.BoxGeometry(3.64, 0.06, 0.89), goldMat, 0, 4.445, 0));
-    for (const x of [-1.6, 1.6]) add(mesh(new THREE.BoxGeometry(0.44, 0.12, 0.62), goldMat, x, -0.24, 0));
+    add(mesh(new THREE.BoxGeometry(3.64, 0.06, 0.89), goldMat, 0, 3.952, 0));
+    add(mesh(new THREE.BoxGeometry(3.64, 0.06, 0.89), goldMat, 0, 4.448, 0));
+    for (const x of [-1.6, 1.6]) add(mesh(new THREE.BoxGeometry(0.44, 0.12, 0.62), goldMat, x, -0.237, 0));
   });
   // Gold 3: a pressure gauge on the right pillar (the needle swings while the press works)
   const gaugeFace = canvasTex("@gaugeFace", 128, 128, (c, w) => {
