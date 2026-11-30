@@ -70,9 +70,11 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   clip goes through an SFX bus at 1.5, raised on 2026-11-30 because players found the sounds too quiet next to the music).
   Item clips sit near -20 LUFS (2026-11-30: 48 clips under -23 LUFS were lifted with gentle compression + gain, never made
   quieter; dalgona, chips and the three glass fruits got a short crumble/tinkle tail from library clips). Keep new clips there.
-  Clips mixed from several library clips (`crush-chocolate-v2`: snap + crumbling bits; `crush-creme-brulee-v2`: short crust
-  crack + creamy squelch, after players said they only heard a bowl breaking) are still recordings, not synthesis.
-  Surprise/fever clips were taken from the owner's PixelLab library (new PixelLab sound/music needs a tier 2 plan):
+  Generated for this game on tier 2 (2026-11-30, after players' notes): chocolate-v4, creme-brulee-v3 (crust crackle
+  then custard, no dish), lemon-v3 (instant pop and squirt), coconut-v3 (crack on the break), kineticsand-v3 (dry sand),
+  bathbomb-v2 (powdery crumble). Leading silence trimmed so the first sound lands on the break; about -17 LUFS.
+  Surprise/fever clips were taken from the owner's PixelLab library. The owner has a tier 2 plan since 2026-11-30, so
+  new clips can be generated (`create_sound_effect`; ask for the first sound to start at once for items that break):
   `surprise-reveal` (gacha capsule pop), `coins-fountain` (coin shower), `fever-start` (sparkle burst),
   `fever-end` (soft night chime).
 - Break effects reach the screen for every kind of item: juice on the lens for anything juicy, flying bits

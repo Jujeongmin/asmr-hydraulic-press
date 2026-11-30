@@ -60,10 +60,10 @@ export const ITEMS: ItemDef[] = [
   I("cookie", 1, "hard", 0.8, "Cookies", "쿠키", "crush-cookie", { crumble: true }),
   I("macaron", 1, "hard", 0.7, "Macarons", "마카롱", "crush-macaron", { crumble: true }),
   I("dalgona", 1, "hard", 0.25, "Dalgona", "달고나", "crush-toffee-v2", K),
-  I("chocolate", 1, "hard", 0.35, "Chocolate", "초콜릿", "crush-chocolate-v3", K),
+  I("chocolate", 1, "hard", 0.35, "Chocolate", "초콜릿", "crush-chocolate-v4", K),
   I("candy", 1, "hard", 0.5, "Peppermints", "박하사탕", "crush-hard-candy", G),
   I("lollipop", 1, "hard", 0.6, "Lollipop", "막대사탕", "crush-lollipop", G),
-  I("brulee", 1, "hard", 0.15, "Creme Brulee", "크렘 브륄레", "crush-creme-brulee-v2", { juice: 0xf6d98a, ...K }),
+  I("brulee", 1, "hard", 0.15, "Creme Brulee", "크렘 브륄레", "crush-creme-brulee-v3", { juice: 0xf6d98a, ...K }),
   I("chocegg", 1, "hard", 0.7, "Giant Choco Egg", "거대 초콜릿 알", "crush-chocolate-egg", { boss: true, ...K }),
   // 2 Glass Fruit: holds, creaks, then bursts into shards and juice
   I("gstrawberry", 2, "hard", 0.5, "Glass Strawberry", "유리 딸기", "crush-glass-fruit-v2", { juice: 0xff2d55, ...G }),
@@ -101,14 +101,14 @@ export const ITEMS: ItemDef[] = [
   I("diamond", 4, "hard", 2.6, "Diamond", "다이아몬드", "crush-diamond", { boss: true, ...G }),
   // 5 Fruit Stand: real fruit: juicy ones bulge, then burst into a fountain
   I("tomato", 5, "liquid", 0.35, "Tomato", "토마토", "crush-tomato", { juice: 0xe8281e, burst: true, strain: "wet" }),
-  I("lemon", 5, "liquid", 0.45, "Lemon", "레몬", "crush-lemon-v2", { juice: 0xffe14d, burst: true, strain: "wet" }),
+  I("lemon", 5, "liquid", 0.45, "Lemon", "레몬", "crush-lemon-v3", { juice: 0xffe14d, burst: true, strain: "wet" }),
   I("tangerine", 5, "liquid", 0.4, "Tangerine", "귤", "crush-tangerine", { juice: 0xff9a1f, burst: true, strain: "wet" }),
   I("kiwi", 5, "soft", 1.0, "Kiwi", "키위", "crush-kiwi", { juice: 0x8fd43a }),
   I("peach", 5, "liquid", 0.45, "Peach", "복숭아", "crush-peach", { juice: 0xffb38a, burst: true, strain: "wet" }),
   I("grapes", 5, "liquid", 1.1, "Grapes", "포도", "crush-grapes-v2", { juice: 0x7a3fd1 }),
   I("strawberries", 5, "soft", 0.9, "Strawberries", "딸기", "crush-strawberries", { juice: 0xff2d55 }),
   I("banana", 5, "soft", 1.0, "Bananas", "바나나", "crush-banana", { juice: 0xfff0a8 }),
-  I("coconut", 5, "hard", 1.4, "Coconut", "코코넛", "crush-coconut-v2", { juice: 0xffffff, ...K }),
+  I("coconut", 5, "hard", 1.4, "Coconut", "코코넛", "crush-coconut-v3", { juice: 0xffffff, ...K }),
   I("pineapple", 5, "liquid", 0.9, "Pineapple", "파인애플", "crush-pineapple", { juice: 0xffd23f, burst: true, strain: "wet", boss: true }),
   // 6 Bakery: bread and cakes: soft ones sink, crusty ones crumble
   I("donut", 6, "soft", 1.1, "Donut", "도넛", "crush-donut-v2"),
@@ -135,7 +135,7 @@ export const ITEMS: ItemDef[] = [
   // 8 Bath Time: soap, foam and bottles
   I("soap", 8, "soft", 1.3, "Soap Bar", "비누", "crush-soap"),
   I("soapcubes", 8, "hard", 0.7, "Soap Cubes", "비누 큐브", "crush-soapcubes", { crumble: true }),
-  I("bathbomb", 8, "hard", 0.7, "Bath Bomb", "입욕제", "crush-bathbomb", { crumble: true, dust: true }),
+  I("bathbomb", 8, "hard", 0.7, "Bath Bomb", "입욕제", "crush-bathbomb-v2", { crumble: true, dust: true }),
   I("sponge", 8, "soft", 1.0, "Sponge", "스펀지", "crush-sponge", { juice: 0xbfe8ff }),
   I("toothpaste", 8, "liquid", 1.2, "Toothpaste", "치약", "crush-toothpaste", { juice: 0x7fe0d8 }),
   I("shampoo", 8, "liquid", 1.3, "Shampoo", "샴푸", "crush-shampoo", { juice: 0xff8fc8 }),
@@ -144,7 +144,7 @@ export const ITEMS: ItemDef[] = [
   I("loofah", 8, "soft", 1.1, "Shower Puff", "샤워볼", "crush-loofah"),
   I("giantsoap", 8, "soft", 1.9, "Giant Soap", "거대 비누", "crush-giantsoap", { boss: true }),
   // 9 ASMR Lab: the classics of crushing videos: sand, foam, clay, beads
-  I("kineticsand", 9, "hard", 1.0, "Sand Castle", "모래성", "crush-kineticsand-v2", { crumble: true, dust: true }),
+  I("kineticsand", 9, "hard", 1.0, "Sand Castle", "모래성", "crush-kineticsand-v3", { crumble: true, dust: true }),
   I("floralfoam", 9, "hard", 1.0, "Floral Foam", "플로랄 폼", "crush-floralfoam", { crumble: true }),
   I("claystack", 9, "soft", 1.4, "Rainbow Clay", "무지개 점토", "crush-claystack"),
   I("waterbeads", 9, "liquid", 1.0, "Water Beads", "개구리알", "crush-waterbeads", { juice: 0x45c8ff }),
