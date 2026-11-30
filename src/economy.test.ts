@@ -150,13 +150,14 @@ describe("progression", () => {
     expect(buy(p, "inc")).toBe(true);
     expect(p.inc).toBe(2);
   });
-  it("the first Speed levels are felt at once, and the last one still takes time off", () => {
+  it("Speed rises gently and evenly: no level jumps ahead, and the last one still takes time off", () => {
     const at = (spd: number) => { const p = newProgress(); p.spd = spd; return cycleSeconds(p, 1); };
     const first = at(1) - at(2), last = at(SPD_MAX - 1) - at(SPD_MAX);
     for (let l = 1; l < SPD_MAX; l++) expect(at(l + 1), `level ${l + 1}`).toBeLessThan(at(l)); // every level is faster
-    expect(first).toBeGreaterThan(0.1);                      // a first purchase saves a tenth of a second or more per item
-    expect(at(5) / at(1)).toBeLessThan(0.9);                 // and four levels are clearly faster (crush time included)
-    expect(last / first).toBeGreaterThan(0.25);              // the last level still counts
+    expect(first).toBeGreaterThan(0.05);                     // a purchase is still a step you can feel
+    expect(at(5) / at(1)).toBeGreaterThan(0.9);              // but the start stays calm (owner, 2026-11-30: too fast early)
+    expect(last / first).toBeGreaterThan(0.8);               // every level counts about the same
+    expect(last / first).toBeLessThan(1.25);
     expect(at(SPD_MAX) / at(1)).toBeLessThan(0.65); // a maxed machine gets through at least 1.5x the items
     expect(at(SPD_MAX)).toBeGreaterThan(1.5);        // but never faster than the crush itself
   });

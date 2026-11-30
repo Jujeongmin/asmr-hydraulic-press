@@ -130,10 +130,10 @@ export function createHud(h: HudHandlers) {
   const flick = () => {
     flicker?.cancel();
     setKnob(0, "none");
-    const d = travel();
+    const d = Math.round(travel() * 0.5); // a short pump, half the stroke, so fast mashing never cuts a stroke off (owner's pick)
     flicker = el.knob.animate(
-      [{ transform: "translateY(0px)" }, { transform: `translateY(${d}px)`, offset: 0.4, easing: "cubic-bezier(0.25, 1.3, 0.5, 1)" }, { transform: "translateY(0px)" }],
-      { duration: 170, easing: "cubic-bezier(0.55, 0, 0.9, 0.5)" });
+      [{ transform: "translateY(0px)" }, { transform: `translateY(${d}px)`, offset: 0.35, easing: "cubic-bezier(0.25, 1.3, 0.5, 1)" }, { transform: "translateY(0px)" }],
+      { duration: 100, easing: "cubic-bezier(0.55, 0, 0.9, 0.5)" });
   };
   const pull = (mul: number, fromTap: boolean, replay = false) => {
     if (locked) { if (h.quick() || h.canQueue()) queued = true; if (fromTap && h.quick()) flick(); return; }
