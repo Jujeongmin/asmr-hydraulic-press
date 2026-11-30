@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  CHEST, CHEST_GATE_SHARE, WORLDS, endsWorld, roundScale, startsWorld, worldOf, PRESS_TIERS, pressParts, crushTime, FEVER_CRUSHES, FEVER_FILL, SURPRISE_COINS, drainFever, feverLevel, inFever, rollSurprise,
+  CHEST, CHEST_GATE_SHARE, GAP_MAX, WORLDS, endsWorld, roundScale, startsWorld, worldOf, PRESS_TIERS, pressParts, crushTime, FEVER_CRUSHES, FEVER_FILL, SURPRISE_COINS, drainFever, feverLevel, inFever, rollSurprise,
   DAILY, DAILY_EVERY, ITEMS, MAX_STARS, PER_ZONE, SPD_MAX, STAR_AT, START_OPEN, ZONES,
   arrivalGap, buy, canBuy, canOpenNext, cost, countOf, cycleSeconds, dailyFor, dateKey, deserialize, foundKey,
   itemStars, itemValue, newProgress, nextArrival, nextPrice, nextSpawn, openNext, recordBreak, resists, reward, serialize, zoneCleared,
@@ -75,10 +75,10 @@ describe("arrivals", () => {
   it("later zones space their arrivals further apart, up to a cap", () => {
     expect(arrivalGap(0)).toBe(2);
     expect(arrivalGap(10)).toBeGreaterThan(arrivalGap(1));
-    expect(arrivalGap(ZONES - 1)).toBeLessThanOrEqual(30);
-    expect(arrivalGap(0, 1)).toBe(30); // later worlds do not start short again
+    expect(arrivalGap(ZONES - 1)).toBeLessThanOrEqual(GAP_MAX);
+    expect(arrivalGap(0, 1)).toBe(GAP_MAX); // replay rounds do not start short again
   });
-  it("inside a zone the fourth item comes quickly, the finale takes longest, and no arrival waits more than 30 crushes", () => {
+  it("inside a zone the fourth item comes quickly, the finale takes longest, and no arrival waits more than GAP_MAX crushes", () => {
     const opens = [3, 4, 5, 6, 7, 8, 9];
     expect(opens.map((open) => arrivalGap(0, 0, open))).toEqual([2, 2, 2, 2, 2, 2, 2]); // the very first zone is as it always was
     for (const [z, c] of [[1, 0], [9, 0], [20, 0], [29, 0], [ZONES - 1, 0], [0, 1], [ZONES - 1, 1]]) {
@@ -86,7 +86,7 @@ describe("arrivals", () => {
       for (let i = 1; i < gaps.length; i++) expect(gaps[i]).toBeGreaterThanOrEqual(gaps[i - 1]);
       expect(gaps[0]).toBeGreaterThanOrEqual(2);
       expect(gaps[0]).toBeLessThanOrEqual(Math.ceil(arrivalGap(z, c) / 2));  // a new zone does not sit on its first three items
-      expect(Math.max(...gaps)).toBeLessThanOrEqual(30);                      // nothing waits longer than it ever did
+      expect(Math.max(...gaps)).toBeLessThanOrEqual(GAP_MAX);                 // nothing waits longer than the cap
       expect(gaps.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(7 * arrivalGap(z, c) + 3); // and the zone is no longer than its average says
     }
     const p = noDaily(newProgress()); p.zone = 29; // the bar and the count follow the gap of the arrival that is next
@@ -371,7 +371,7 @@ describe("pacing", () => {
     expect(minutes.length).toBe(ZONES);
     expect(minutes[0]).toBeLessThan(2.5);                 // the first zone hooks
     expect(Math.max(...minutes)).toBeLessThan(25);        // no zone drags
-    expect(hours).toBeGreaterThan(2.5); // owner, 2026-11-30: lowered from 3.5 so a fever can run flat out (tap, splat, tap, splat)
+    expect(hours).toBeGreaterThan(5); // owner, 2026-11-30: the four worlds should last 5 to 6 hours
     expect(hours).toBeLessThan(6);
     expect(spdAtZone[Math.floor(ZONES / 2)]).toBeLessThan(SPD_MAX); // Speed is still something to buy halfway through
     expect(spdAtZone[Math.floor(ZONES * 0.8)]).toBeLessThan(SPD_MAX); // and still in the last fifth of the world
@@ -382,7 +382,7 @@ describe("pacing", () => {
     expect(firstStar[3]).toBeGreaterThan(0);
     expect(firstStar[3]).toBeLessThan(30);   // and triple pay is seen in a first session
     expect(Math.max(...starsAtZone.slice(1, 5))).toBeGreaterThan(PER_ZONE + 2); // zones 2 to 5 are left with second stars, not one star each
-    expect(longestArrival).toBeLessThanOrEqual(30); // the next arrival is never further away than it ever was
+    expect(longestArrival).toBeLessThanOrEqual(GAP_MAX); // the next arrival is never further away than the cap
   });
   it("a player who buys every upgrade the moment it lights up still leaves the first zone quickly", () => {
     let seed = 7; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };

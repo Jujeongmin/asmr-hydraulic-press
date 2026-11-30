@@ -40,13 +40,14 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   (`public/sfx/crush-<id>.mp3`). New zones: a file in `src/items/`, rows in `economy.ts`, names in `i18n.ts`.
 - Pacing (level design pass approved by the owner, 2026-11-27): what keeps a player going is something new arriving
   all the time, not a longer wait. A zone hands out its ten items one by one (three at the start, the first two
-  further ones quickly, no arrival ever more than 30 crushes away, the finale last) and the Next button always
+  further ones quickly, no arrival ever more than 80 crushes away (raised from 30 by the owner on 2026-11-30), the finale last) and the Next button always
   shows the next arrival as a silhouette with a filling bar. Stars (1, 3, 8 crushes) pay x2 and x3. 30% of spawns
   are guests from earlier zones, paid at the current zone's rate. One spawn in ten of a well-known item is a row of
   three (x3 gold). Chests and the daily special also move the Next bar. Gate, Speed price, zone-clear bonus
   (30% of the next gate), treasure chest (15%), the daily special (30%) all come from one curve in `economy.ts`, so
   upgrades and ads cannot skip the arrivals. The first gate is half price; Speed's 20 levels run to about zone 36.
-  A pacing bot in `economy.test.ts` fails if the first world (no ads) leaves 2.5 to 6 hours (now 2.50, right at the floor; owner lowered the floor from 3.5 on 2026-11-30 so fever can run flat out and push the Next bar), if zone 1
+  A pacing bot in `economy.test.ts` fails if the first world (no ads) leaves 5 to 6 hours (now 5.3; owner, 2026-11-30: four worlds should last 5 to 6 hours, so a 10-30 minute
+  player is busy for a week or two), if zone 1
   takes over 2.5 minutes for a careful player or one who buys every upgrade, or any zone over 25. Never slow or
   harden the crush itself to stretch playtime. Re-run `npx vite-node tools/qa/leveldesign.ts` (per-zone telemetry)
   before changing these numbers.

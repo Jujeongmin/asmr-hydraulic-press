@@ -578,11 +578,12 @@ export const START_OPEN = 3;
  *  item to finale). They add up to 7, so a zone is as long as its average says, but it does not open on the same three
  *  items for a minute. */
 const ARRIVAL_SHAPE = [0.4, 0.7, 1.1, 1.2, 1.2, 1.2, 1.2];
-/** No arrival ever waits for more crushes than this. */
-const GAP_MAX = 30;
-/** Crushes between two arrivals, averaged over a zone: 2 in the very first zone, one more per zone, up to 30 (later worlds stay at 30). */
-const zoneGap = (zone: number, cycle: number) => Math.min(GAP_MAX, 2 + zone + cycle * ZONES);
-/** Crushes until item number `open` arrives (3 = the fourth item ... 9 = the finale), never more than 30; without `open`, the average of the zone. */
+/** No arrival ever waits for more crushes than this. Raised from 30 to 80 by the owner (2026-11-30) so the four
+ *  worlds last 5 to 6 hours: late zones bring a new item about every two minutes instead of every minute. */
+export const GAP_MAX = 80;
+/** Crushes between two arrivals, averaged over a zone: 2 in the very first zone, 2.2 more per zone, up to GAP_MAX (rounds stay there). */
+const zoneGap = (zone: number, cycle: number) => Math.min(GAP_MAX, Math.round(2 + 2.2 * (zone + cycle * ZONES)));
+/** Crushes until item number `open` arrives (3 = the fourth item ... 9 = the finale), never more than GAP_MAX; without `open`, the average of the zone. */
 export const arrivalGap = (zone: number, cycle = 0, open?: number) =>
   open === undefined ? zoneGap(zone, cycle)
     : Math.max(2, Math.min(GAP_MAX, Math.round(zoneGap(zone, cycle) * ARRIVAL_SHAPE[Math.min(ARRIVAL_SHAPE.length - 1, Math.max(0, open - START_OPEN))])));
