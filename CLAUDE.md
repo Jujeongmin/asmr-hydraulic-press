@@ -51,7 +51,8 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   Counted in crushes, never seconds, and not a gold multiplier (that is the golden press ad). In fever the press
   goes flat out (owner: "tap, splat, tap, splat"): it hovers just above the item, every crush takes 0.1 s (tough
   items too, in one press), the machine runs 10x, taps made while it is busy are kept, the lever does not dim.
-  This is the one deliberate exception to "the crush is never sped up". Design: `docs/superpowers/specs/2026-11-30-surprise-fever-design.md`. Press evolution is in (below); collectable press heads are still to do.
+  This is the one deliberate exception to "the crush is never sped up". Design: `docs/superpowers/specs/2026-11-30-surprise-fever-design.md`. Press evolution is in (below). Collectable press heads were dropped by the owner (2026-11-30: an album of
+  press looks is not wanted).
 - Background music: one calm recorded track `public/bgm/bgm-calm.mp3`, streamed through an `<audio>` element at
   low volume (`audio.ts`). Not there yet (PixelLab music/SFX need a tier 2 plan): missing = no music. Same for
   `sfx/surprise-reveal`, `coins-fountain` (falls back to coins-big), `fever-start`, `fever-end`.
