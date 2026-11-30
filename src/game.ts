@@ -376,9 +376,20 @@ export function startGame(stage: HTMLElement) {
   /** Dents for metal and crumbly items. A pressed-flat item takes them in its kept shape, then is pressed again. */
   function crumpleItem(o: Live, amp: number, seed: number) {
     if (!o.flat) { crumple(o.g, amp, seed); return; }
+    // dents only where the head has reached (around the press level and above); a part lower down (the green battery
+    // under the others) stays smooth until the head gets to it (owner, 2026-11-30)
+    const H = o.h * o.sy, from = H * 0.5 - o.h * 0.06, to = H * 0.5 + o.h * 0.06;
+    const pre = o.flat.parts.map((q) => Float32Array.from(q.orig));
     for (const q of o.flat.parts) (q.geo.attributes.position.array as Float32Array).set(q.orig);
     crumple(o.g, amp, seed);
-    for (const q of o.flat.parts) q.orig.set(q.geo.attributes.position.array as Float32Array);
+    o.flat.parts.forEach((q, k) => {
+      const now = q.geo.attributes.position.array as Float32Array, was = pre[k];
+      for (let i = 0; i < was.length; i += 3) {
+        const y = flatV.set(was[i], was[i + 1], was[i + 2]).applyMatrix4(q.m).y;
+        const w = y <= from ? 0 : y >= to ? 1 : (y - from) / (to - from);
+        q.orig[i] = was[i] + (now[i] - was[i]) * w; q.orig[i + 1] = was[i + 1] + (now[i + 1] - was[i + 1]) * w; q.orig[i + 2] = was[i + 2] + (now[i + 2] - was[i + 2]) * w;
+      }
+    });
     o.flat.lastH = Infinity; pressFlat(o);
   }
   function pressFlat(o: Live) {
