@@ -1,5 +1,5 @@
-// Test menu for the owner. ON IN THE SHIPPED BUILD TOO, for now: the owner asked on 2026-11-27 to be able to test on
-// the deployed Verse8 page and will say when to take it out (then set DEBUG_IN_BUILD to false).
+// Test menu for the owner. Dev server only: it was in the shipped build from 2026-11-27 so the owner could test on
+// Verse8, and the owner had it taken out on 2026-11-30 (DEBUG_IN_BUILD = false).
 // Open it with the D key (or ` ) or the small TEST button in the corner (for phones). Inside: pick any zone of round ★1
 // or 2, make all ten items arrive, add gold, max Speed, add Gold levels, fever, a chest, give this zone's items
 // all their stars, reset. Quick keys without the menu: N next zone, A all items, M gold.
@@ -9,7 +9,7 @@ import { PER_ZONE, SPD_MAX, STAR_AT, START_OPEN, ZONES, foundKey, newProgress, n
 import { getLang, zoneName } from "./i18n";
 import { storage } from "./platform";
 
-const DEBUG_IN_BUILD = true; // owner's request, 2026-11-27: set to false when the owner says so
+const DEBUG_IN_BUILD = false; // owner, 2026-11-30: no test menu in the deployed build (true puts it back)
 
 export function installDebugKeys(P: Progress, saveKey: string, enabled: boolean) {
   if (!enabled || !(import.meta.env.DEV || DEBUG_IN_BUILD)) return;

@@ -116,8 +116,8 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
 - The UI language follows the browser (Korean or English) until the player picks one in Settings.
 - Test menu (`src/debugkeys.ts`): D key, ` key or the small TEST button bottom-left. Jump to any zone (grouped by world) of round ★1 or ★2,
   all items arrive, gold, Speed max, Gold levels, all stars, fever one crush away, chest next, reset. Quick keys N (next zone), A, M.
-  It is ON IN THE SHIPPED BUILD for now (owner, 2026-11-27, to test on Verse8); set `DEBUG_IN_BUILD = false` when
-  the owner says to take it out.
+  Dev server only: the owner had it taken out of the shipped build on 2026-11-30 (`DEBUG_IN_BUILD = false`).
+  Set it back to `true` only when the owner asks to test on Verse8 again.
 - `?preview=<itemId>&x3` shows the row-of-three serving; `&surprise=coins|jump|chest` makes it glow and give that surprise.
 - `?preview=<itemId>` shows one item over and over; `?sheet` shows every item as an icon grid. Neither saves.
 - Safe-area insets are not used (the game runs inside the Verse8 iframe).
