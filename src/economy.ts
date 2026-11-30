@@ -732,8 +732,6 @@ export function dailyFor(key: string): ItemDef {
   for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return DAILY[h % DAILY.length];
 }
-/** Share of spawns that are guests: items of earlier zones dropping by, so a late zone is never the same ten. */
-export const GUEST_SHARE = 0.3;
 /** The daily special pays what clearing a zone pays, the same share of a gate in every zone. */
 export const DAILY_GATE_SHARE = 0.3;
 
@@ -757,12 +755,7 @@ export function nextSpawn(p: Progress, prevId?: string, now = new Date(), rnd: (
     const surprise = rollSurprise(p, rnd); // a brand-new arrival never carries one: its first crush is the show
     return { def, cycle: p.cycle, value: value * count, kind: "world", count, ...(surprise ? { surprise } : {}) };
   };
-  const older = ITEMS.filter((o) => o.zone < p.zone && o.id !== prevId);
-  if (older.length && rnd() < GUEST_SHARE) {
-    // a guest from an earlier zone is paid at this zone's rate for its place in the line: no crush is a loss
-    const def = lessCrushed(older), slot = zoneItems(def.zone).indexOf(def);
-    return served(def, itemValue(zone[slot], p.cycle));
-  }
+  // only this zone's items come onto the plate (owner, 2026-11-30: no guests from earlier zones; a bakery serves bread)
   const seen = here.filter((o) => o.id !== prevId);
   const def = lessCrushed(seen.length ? seen : here);
   return served(def, itemValue(def, p.cycle));

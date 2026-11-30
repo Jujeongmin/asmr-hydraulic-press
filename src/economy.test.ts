@@ -183,20 +183,20 @@ describe("stars", () => {
     expect(countOf(deserialize(serialize(p)), def)).toBe(16);
     expect(countOf(deserialize('{"found":["0:pudding"]}'), def)).toBe(1); // old saves: found means crushed once
   });
-  it("guests from earlier zones drop by and are paid at the current zone's rate", () => {
+  it("only the current zone's items come onto the plate: no guests from earlier zones", () => {
     const p = noDaily(newProgress()); p.zone = 3; findAll(p, 3);
-    const s = nextSpawn(p, undefined, day, seq(0.1, 0.2, 0.3)); // 0.1 < guest share
-    expect(s.def.zone).toBeLessThan(3);
-    const slot = zoneItems(s.def.zone).indexOf(s.def);
-    expect(s.value).toBe(itemValue(zoneItems(3)[slot], 0));
-    expect(s.value).toBeGreaterThan(itemValue(s.def, 0));
+    let prev: string | undefined;
+    for (let i = 0; i < 300; i++) {
+      const s = nextSpawn(p, prev, day); prev = s.def.id;
+      if (s.kind === "world") expect(s.def.zone).toBe(3);
+    }
   });
 });
 
 describe("surprises", () => {
   it("a well-known item sometimes comes as a row of three and pays three times; new items and finales never do", () => {
     const p = noDaily(newProgress()); findAll(p, 0, true, 5);
-    const triple = nextSpawn(p, undefined, day, seq(0.3, 0.4, 0.01)); // two picks (no guests in the first zone), then under the triple share
+    const triple = nextSpawn(p, undefined, day, seq(0.3, 0.4, 0.01)); // two picks, then under the triple share
     expect(triple.count).toBe(3);
     expect(triple.value).toBe(itemValue(triple.def, 0) * 3);
     expect(triple.def.boss).toBeFalsy();

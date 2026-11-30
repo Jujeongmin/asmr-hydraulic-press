@@ -3,7 +3,7 @@
 // Open it with the D key (or ` ) or the small TEST button in the corner (for phones). Inside: pick any zone of round ★1
 // or 2, make all ten items arrive, add gold, max Speed, add Gold levels, fever, a chest, give this zone's items
 // all their stars, reset. Quick keys without the menu: N next zone, A all items, M gold.
-// Earlier zones are filled in as crushed once, so guests, the book and the prices look like a real save.
+// Earlier zones are filled in as crushed once, so the book and the prices look like a real save.
 // The page reloads after a change so the stage, HUD and items start clean.
 import { PER_ZONE, SPD_EVEN, STAR_AT, START_OPEN, ZONES, foundKey, newProgress, nextPrice, serialize, zoneItems, type Progress, FEVER_FILL, startsWorld, worldOf } from "./economy";
 import { getLang, zoneName } from "./i18n";
