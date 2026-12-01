@@ -156,19 +156,24 @@ export function createHud(h: HudHandlers) {
       [{ transform: "translateY(0px)" }, { transform: `translateY(${d}px)`, offset: 0.35, easing: "cubic-bezier(0.25, 1.3, 0.5, 1)" }, { transform: "translateY(0px)" }],
       { duration: 100, easing: "cubic-bezier(0.55, 0, 0.9, 0.5)" });
   };
+  // Outside fever the knob springs back up as soon as the press has started (owner, 2026-11-30: it stayed down for the
+  // whole crush, so a tap made then fired the next press with the knob never seen coming up). The lever stays dimmed
+  // while the press is busy; a tap that is kept for the next item pumps the knob, so every press that happens was seen.
+  let springBack = 0;
   const pull = (mul: number, fromTap: boolean, replay = false) => {
-    if (locked) { if (h.quick() || h.canQueue()) queued = true; if (fromTap && h.quick()) flick(); return; }
+    if (locked) { const keep = h.quick() || h.canQueue(); if (keep) queued = true; if (fromTap && keep) flick(); return; }
     if (!h.canPull()) { setKnob(0, "spring"); return; }
     locked = true; el.lever.classList.add("locked");
     if (tutStep === "lever") finishTutorial(1);
     if (h.quick()) { if (fromTap && !replay) flick(); else setKnob(0, "spring"); } // a replayed tap already flicked when it was made // a pull-down in fever springs straight back
-    else setKnob(travel(), "pull");
+    else if (replay) flick(); // the kept tap already pumped the knob when it was made; a short pump again as it fires
+    else { setKnob(travel(), "pull"); clearTimeout(springBack); springBack = window.setTimeout(() => { if (!drag && !h.quick()) setKnob(0, "spring"); }, PULL_MS + 90); }
     if (fromTap) setTimeout(() => h.onPull(mul), h.quick() ? 40 : PULL_MS); // the lever reaches its stop, then the press moves
     else h.onPull(mul);
   };
   el.lever.addEventListener("pointerdown", (e) => {
     h.onFirstGesture();
-    if (locked) { if (h.quick() || h.canQueue()) queued = true; if (h.quick()) flick(); return; } // tapping ahead is kept (fever, or the next item on its way)
+    if (locked) { const keep = h.quick() || h.canQueue(); if (keep) { queued = true; flick(); } return; } // tapping ahead is kept (fever, or the next item on its way), and the knob shows it
     drag = { y: e.clientY, t: performance.now(), id: e.pointerId, moved: 0 };
     try { el.lever.setPointerCapture(e.pointerId); } catch { /* optional */ }
   });
