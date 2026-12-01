@@ -66,11 +66,14 @@ type Live = {
   outer: number; cw: number; // centre of the outermost copy (0 for one item) and the width of one copy
   smug: number;     // seconds left of looking pleased with itself (after surviving a press)
   wob: number;      // seconds since it landed on the plate (-1: settled)
+  peeled?: boolean;
+  peel?: { hold: number; y: number; vy: number }; // trial (owner to judge): a flattened item sticks to the head, then drops off
 };
 
 /** Resolves once the shaders are compiled and the first frame is drawn (main.ts keeps the loading screen up until then). */
 export let gameReady: Promise<void> = Promise.resolve();
 let warmZoneShaders: (zone: number) => void = () => {};
+const PEEL = true; // trial switch for "the flattened item sticks to the head" (owner to judge, 2026-12-01)
 export function startGame(stage: HTMLElement) {
   let renderer: THREE.WebGLRenderer;
   try {
@@ -131,6 +134,7 @@ export function startGame(stage: HTMLElement) {
   let phase: "ready" | "broken" | "swap" = "ready";
   let phaseT = 0, contact = false, holding = false, slamMul = 1;
   let hitstop = 0, slowmo = 0, stampSide = 1;
+  let sweatT = 0; // seconds to the next drop of sweat while the press comes down
   let idle = 0, drainT = 0, rainT = 0; // fever: seconds since the lever was last used, drain and coin-rain clocks
   let rev = 0; // 1..0: the press revs (a quick pump of the head) after a Speed upgrade
   /** An upgrade was bought: the press flashes, sparks or coins pop out of the button, a comic word. Speed also revs the press. */
@@ -484,6 +488,7 @@ export function startGame(stage: HTMLElement) {
     const d = o.s.def, isBig = big(o.s), at = screenOf(0, Math.max(0.25, o.h * o.sy * 0.5));
     cam.kick(strength); cam.reveal(rimOf(o) * 2);
     fx.ring(Math.max(0.35, rimOf(o)));
+    backdrop.startle(isBig ? 1.4 : 1); // the items on the shelves jump with fright
     if (flashy || isBig) juice.flash(at.x, at.y, isBig ? 0.75 : 0.4);
     if (isBig) { juice.rays(at.x, at.y); juice.confetti(at.x, at.y, 26); }
     else if (d.confetti) juice.confetti(at.x, at.y, 40);
@@ -503,7 +508,7 @@ export function startGame(stage: HTMLElement) {
   // ---- the press touches the item ----
   function onContact(o: Live) {
     contact = true;
-    o.wob = -1; o.slot.scale.set(1, 1, 1); o.slot.position.set(0, 0, 0);
+    o.wob = -1; o.slot.scale.set(1, 1, 1); o.slot.position.set(0, 0, 0); o.slot.rotation.z = 0;
     const d = o.s.def;
     if (resists(d) || d.mat === "metal") { sound.contact(); cam.shake(0.03); }
     // soft things start giving way (and sounding) the moment they are touched
@@ -737,7 +742,17 @@ export function startGame(stage: HTMLElement) {
       if (holding) {
         if (!contact) {
           headY = Math.max(o.h, headY - pressSpeed * slamMul * dt);
-          if (!reduceMotion) o.slot.position.x = rand(-0.006, 0.006); // it sees the press coming and trembles
+          if (!reduceMotion) { // it sees the press coming: shakes harder the closer it gets, rocks, and sweats (owner: sillier)
+            const near = clamp(1 - (headY - o.h) / Math.max(0.3, REST - o.h), 0, 1), a = 0.01 + 0.035 * near;
+            o.slot.position.x = rand(-a, a);
+            o.slot.rotation.z = (Math.random() - 0.5) * 0.09 * near;
+            sweatT -= dt;
+            if (sweatT <= 0 && !inFever(P) && !o.row) {
+              sweatT = 0.14;
+              const side = Math.random() < 0.5 ? -1 : 1;
+              fx.sweat(side * o.w * rand(0.25, 0.4), o.h * rand(0.7, 0.95), o.w * 0.3, side);
+            }
+          }
           if (headY <= o.h + 1e-4) onContact(o);
         } else {
           const d = o.s.def;
@@ -757,7 +772,11 @@ export function startGame(stage: HTMLElement) {
       const top = o.g.visible ? o.h * o.sy : 0;
       // a short follow-through, then the head goes straight back up (owner: it used to linger after the close-up)
       if (phaseT < (o.g.visible ? 0.12 : 0.18)) headY = Math.max(top, headY - 9 * dt);
-      else headY = Math.min(liftTo, headY + 12 * pc * dt);
+      else {
+        // trial: something pressed flat sticks to the head for a moment as it lifts, then drops back with a wobble
+        if (!o.peel && !o.peeled && PEEL && o.g.visible && o.flat && !o.row && !inFever(P) && !reduceMotion) { o.peel = { hold: rand(0.22, 0.34), y: 0, vy: 0 }; o.peeled = true; }
+        headY = Math.min(liftTo, headY + 12 * pc * dt);
+      }
       if (phaseT > clearSeconds(pc, big(o.s))) startSwap();
     } else {
       phaseT += dt;
@@ -780,6 +799,21 @@ export function startGame(stage: HTMLElement) {
       }
     }
 
+    // a flattened item stuck to the head: rides up with it, peels off, falls, bounces once and wobbles (trial)
+    for (const it of old ? [cur, old] : [cur]) {
+      const pe = it.peel;
+      if (!pe) continue;
+      if (pe.hold > 0) { pe.hold -= dt; pe.y = Math.max(0, headY - it.h * it.sy); if (pe.hold <= 0) pe.vy = 0.6; }
+      else {
+        pe.vy -= 24 * dt; pe.y += pe.vy * dt;
+        if (pe.y <= 0) {
+          pe.y = 0;
+          if (pe.vy < -2) { pe.vy = -pe.vy * 0.28; it.wob = 0; sound.contact(); }
+          else { delete it.peel; it.slot.position.y = 0; continue; }
+        }
+      }
+      it.slot.position.y = pe.y;
+    }
     // settling wobble after the hop (jelly keeps wobbling, a cookie just taps down)
     if (o.wob >= 0 && !reduceMotion) {
       o.wob += rdt * (holding ? 3 : 1);
@@ -825,6 +859,7 @@ export function startGame(stage: HTMLElement) {
     press.place(headY);
     tickParts(rdt, headY, holding && contact && phase === "ready");
     fx.update(dt);
+    backdrop.tick(rdt);
     sound.machine(Math.abs(headY - prevHead) > 1e-4, holding && contact && phase === "ready");
 
     cam.update(rdt);

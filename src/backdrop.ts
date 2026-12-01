@@ -311,6 +311,30 @@ export function createBackdrop(scene: THREE.Scene) {
   const ac = atlas.getContext("2d")!;
   const atlasTex = new THREE.CanvasTexture(atlas); atlasTex.colorSpace = THREE.SRGBColorSpace; atlasTex.anisotropy = 4;
   const atlasMat = new THREE.MeshBasicMaterial({ map: atlasTex, alphaTest: 0.4, toneMapped: false, color: 0xf2f2f2 });
+  // fright: when something is crushed the items on the shelves jump (owner, 2026-12-01: sillier). They are one mesh, so
+  // the four corners of each cut-out are moved by hand, only while the jump lasts.
+  let baseY: Float32Array | null = null, fright = -1, frightPow = 1;
+  const delays = Array.from({ length: 20 }, () => Math.random() * 0.12), lean = Array.from({ length: 20 }, () => Math.random() - 0.5);
+  function tickFright(dt: number) {
+    if (fright < 0 || !icons3d || !baseY) return;
+    fright += dt;
+    const pos = icons3d.geometry.attributes.position as THREE.BufferAttribute, arr = pos.array as Float32Array;
+    let live = false;
+    for (let j = 0; j < 20; j++) {
+      const t = fright - delays[j], D = 0.34;
+      let up = 0, tilt = 0;
+      if (t <= 0) live = true;
+      else if (t < D) { const u = t / D; up = 4 * u * (1 - u) * 0.32 * frightPow; tilt = Math.sin(u * Math.PI) * lean[j] * 0.3; live = true; }
+      else if (t < D + 0.14) { const u = (t - D) / 0.14; up = 4 * u * (1 - u) * 0.05 * frightPow; live = true; } // a little second hop
+      for (let n = 0; n < 4; n++) { // PlaneGeometry corners: 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right
+        const k = (j * 4 + n) * 3, top = n < 2 ? 1 : 0;
+        arr[k] = baseY[k] + top * tilt * 0.47;           // the top swings sideways: a startled lean
+        arr[k + 1] = baseY[k + 1] + up;
+      }
+    }
+    pos.needsUpdate = true;
+    if (!live) { arr.set(baseY); pos.needsUpdate = true; fright = -1; }
+  }
   function dropSet() {
     if (!set) return;
     set.dispose(); set = null;
@@ -328,6 +352,8 @@ export function createBackdrop(scene: THREE.Scene) {
     });
     icons3d = new THREE.Mesh(mergeGeometries(quads, false)!, atlasMat);
     for (const q of quads) q.dispose();
+    baseY = Float32Array.from((icons3d.geometry.attributes.position as THREE.BufferAttribute).array as Float32Array);
+    fright = -1;
     scene.add(icons3d);
   }
   function drawCell(i: number, img: HTMLImageElement, found: boolean) {
@@ -404,6 +430,9 @@ export function createBackdrop(scene: THREE.Scene) {
       dropPrep();
       void prepareZone(zone, items, icon);
     },
+    /** Something was crushed: the items on the shelves jump with fright. */
+    startle(power = 1) { if (icons3d && !matchMedia("(prefers-reduced-motion: reduce)").matches) { fright = 0; frightPow = power; } },
+    tick(dt: number) { tickFright(dt); },
     /** An item of the zone was just crushed for the first time: it turns from silhouette to colour on the shelf. */
     found(zone: number, items: ItemDef[], d: ItemDef, icon: (d: ItemDef) => Promise<string>) {
       if (zone !== zoneNow) return;

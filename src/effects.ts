@@ -265,9 +265,32 @@ export function createEffects(scene: THREE.Scene) {
     coinsLive = any;
   }
 
+  // ---- sweat: an item that sees the press coming throws off a few cartoon drops (owner, 2026-12-01: sillier) ----
+  // A small pool of teardrops (one shared geometry and material, made once), flung up and out, then falling and gone.
+  const sweatGeo = new THREE.SphereGeometry(0.055, 10, 8); sweatGeo.scale(1, 1.45, 1); sweatGeo.translate(0, 0.03, 0);
+  const sweatMat = new THREE.MeshStandardMaterial({ color: 0x9fdcff, roughness: 0.1, metalness: 0, emissive: 0x2a6a9a, emissiveIntensity: 0.35, transparent: true, opacity: 0.9 });
+  const sweats: { m: THREE.Mesh; v: THREE.Vector3; life: number }[] = [];
+  for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(sweatGeo, sweatMat); m.visible = false; scene.add(m); sweats.push({ m, v: new THREE.Vector3(), life: 0 }); }
+  let sweatNext = 0;
+  function sweat(x: number, y: number, z: number, side: number) {
+    const d = sweats[sweatNext++ % sweats.length];
+    d.m.position.set(x, y, z); d.m.visible = true; d.life = 0.7; d.m.scale.setScalar(1);
+    d.v.set(side * rand(0.9, 1.5), rand(1.1, 1.7), rand(0.1, 0.4));
+  }
+  function updateSweat(dt: number) {
+    for (const d of sweats) {
+      if (d.life <= 0) continue;
+      d.life -= dt; d.v.y -= 7 * dt;
+      d.m.position.addScaledVector(d.v, dt);
+      d.m.rotation.z = Math.atan2(-d.v.x, d.v.y); // the drop points the way it flies
+      if (d.life < 0.2) d.m.scale.setScalar(Math.max(0.01, d.life / 0.2));
+      if (d.life <= 0) d.m.visible = false;
+    }
+  }
+
   return {
-    shatter, spray, jet, toss, ring, glow, glowAt, coinFountain,
-    update(dt: number) { updateShards(dt); updateDrops(dt); updateLoose(dt); updateRing(dt); updateGlow(dt); updateCoins(dt); },
+    shatter, spray, jet, toss, ring, glow, glowAt, coinFountain, sweat,
+    update(dt: number) { updateShards(dt); updateDrops(dt); updateLoose(dt); updateRing(dt); updateGlow(dt); updateCoins(dt); updateSweat(dt); },
   };
 }
 
