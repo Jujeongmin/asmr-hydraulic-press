@@ -66,14 +66,11 @@ type Live = {
   outer: number; cw: number; // centre of the outermost copy (0 for one item) and the width of one copy
   smug: number;     // seconds left of looking pleased with itself (after surviving a press)
   wob: number;      // seconds since it landed on the plate (-1: settled)
-  peeled?: boolean;
-  peel?: { hold: number; y: number; vy: number }; // trial (owner to judge): a flattened item sticks to the head, then drops off
 };
 
 /** Resolves once the shaders are compiled and the first frame is drawn (main.ts keeps the loading screen up until then). */
 export let gameReady: Promise<void> = Promise.resolve();
 let warmZoneShaders: (zone: number) => void = () => {};
-const PEEL = true; // trial switch for "the flattened item sticks to the head" (owner to judge, 2026-12-01)
 export function startGame(stage: HTMLElement) {
   let renderer: THREE.WebGLRenderer;
   try {
@@ -772,11 +769,7 @@ export function startGame(stage: HTMLElement) {
       const top = o.g.visible ? o.h * o.sy : 0;
       // a short follow-through, then the head goes straight back up (owner: it used to linger after the close-up)
       if (phaseT < (o.g.visible ? 0.12 : 0.18)) headY = Math.max(top, headY - 9 * dt);
-      else {
-        // trial: something pressed flat sticks to the head for a moment as it lifts, then drops back with a wobble
-        if (!o.peel && !o.peeled && PEEL && o.g.visible && o.flat && !o.row && !inFever(P) && !reduceMotion) { o.peel = { hold: rand(0.22, 0.34), y: 0, vy: 0 }; o.peeled = true; }
-        headY = Math.min(liftTo, headY + 12 * pc * dt);
-      }
+      else headY = Math.min(liftTo, headY + 12 * pc * dt);
       if (phaseT > clearSeconds(pc, big(o.s))) startSwap();
     } else {
       phaseT += dt;
@@ -799,21 +792,6 @@ export function startGame(stage: HTMLElement) {
       }
     }
 
-    // a flattened item stuck to the head: rides up with it, peels off, falls, bounces once and wobbles (trial)
-    for (const it of old ? [cur, old] : [cur]) {
-      const pe = it.peel;
-      if (!pe) continue;
-      if (pe.hold > 0) { pe.hold -= dt; pe.y = Math.max(0, headY - it.h * it.sy); if (pe.hold <= 0) pe.vy = 0.6; }
-      else {
-        pe.vy -= 24 * dt; pe.y += pe.vy * dt;
-        if (pe.y <= 0) {
-          pe.y = 0;
-          if (pe.vy < -2) { pe.vy = -pe.vy * 0.28; it.wob = 0; sound.contact(); }
-          else { delete it.peel; it.slot.position.y = 0; continue; }
-        }
-      }
-      it.slot.position.y = pe.y;
-    }
     // settling wobble after the hop (jelly keeps wobbling, a cookie just taps down)
     if (o.wob >= 0 && !reduceMotion) {
       o.wob += rdt * (holding ? 3 : 1);

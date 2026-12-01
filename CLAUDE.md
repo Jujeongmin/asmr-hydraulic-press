@@ -124,8 +124,8 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   Camera near 0.3 / far 100, sun shadow bias -0.0005 + normalBias 0.02, canvas textures at max anisotropy (up to 8).
 - Slapstick around the crush (owner, 2026-12-01: "it needs to be sillier"; none of it slows the crush): while the press
   comes down the item shakes harder the closer the head gets, rocks and throws off sweat drops (`fx.sweat`, a pool of 10);
-  when something gives way the items on the shelves jump with fright (`backdrop.startle`). Trial for the owner to judge:
-  a flattened item sticks to the head as it lifts, peels off, drops back and wobbles (`PEEL` in game.ts).
+  when something gives way the items on the shelves jump with fright (`backdrop.startle`). Turned down (owner, 2026-12-01):
+  a flattened item sticking to the head as it lifts and dropping back off.
 - Item details: a hinged item (`g.userData.hinge`, the stapler) closes before it crumples; a pump bottle
   (`g.userData.nozzle`, shampoo) squirts from its spout (`fx.jet`). Tough items flatten 8% while they hold out, so
   the head is seen pressing round ones.
