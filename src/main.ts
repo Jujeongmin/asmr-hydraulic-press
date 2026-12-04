@@ -32,6 +32,7 @@ async function boot() {
   }
   startGame(stage);
   await gameReady; // shaders compiled and the first frame drawn: no freeze right after the loading screen
-  document.getElementById("boot")?.remove();
+  const bootEl = document.getElementById("boot");
+  if (bootEl) { bootEl.classList.add("out"); setTimeout(() => bootEl.remove(), 400); } // fade the loading screen out
 }
 void boot();

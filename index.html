@@ -9,12 +9,65 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700&display=swap" />
     <style>
       body { margin: 0; padding: 0; background: #b4e0ff; }
+      /* Loading screen: plain HTML/CSS so it shows before any script runs. A little press keeps squashing a jelly. */
       .loading-container {
-        position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column;
-        align-items: center; justify-content: center; background-color: #2f8fff; color: #ffffff;
-        font-family: system-ui, sans-serif;
+        position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; gap: 26px;
+        align-items: center; justify-content: center; overflow: hidden; transition: opacity 0.35s;
+        background: radial-gradient(circle at 50% 42%, #fff8dc 0, #ffd6ea 42%, #9ed4ff 100%);
       }
-      .loading-title { font-size: 1.5rem; font-weight: bold; margin-bottom: 1rem; }
+      .loading-container.out { opacity: 0; pointer-events: none; }
+      .lp-title {
+        margin: 0; font: 400 clamp(28px, 8vw, 48px) / 1 "Black Han Sans", system-ui, sans-serif; letter-spacing: 0.02em;
+        color: #fff; -webkit-text-stroke: 7px #2a2a35; paint-order: stroke fill; text-shadow: 0 5px 0 #2a2a35;
+        transform: rotate(-3deg); white-space: nowrap;
+      }
+      .lp { position: relative; width: 150px; height: 168px; }
+      .lp-in { position: absolute; inset: 0 0 18px; overflow: hidden; } /* keeps the ram inside the frame */
+      .lp-frame {
+        position: absolute; inset: 0 0 18px; z-index: 2; border: 14px solid #e8382f; border-bottom: 0;
+        border-radius: 20px 20px 0 0; box-shadow: inset 0 0 0 3px #b8241d;
+      }
+      .lp-base { position: absolute; left: -14px; right: -14px; bottom: 0; height: 24px; z-index: 3; border-radius: 8px;
+        background: #e8382f; box-shadow: inset 0 -6px 0 #b8241d; }
+      .lp-head {
+        position: absolute; left: 30px; right: 30px; top: 14px; height: 26px; z-index: 1; border-radius: 5px;
+        background: repeating-linear-gradient(-45deg, #ffce1f 0 8px, #2a2a35 8px 16px); border: 3px solid #2a2a35;
+        box-sizing: border-box; animation: lp-press 1.25s infinite;
+      }
+      .lp-head::before { /* the ram, long enough to reach the top of the frame at the lowest point */
+        content: ""; position: absolute; left: 50%; bottom: 100%; width: 24px; height: 130px; margin-left: -12px;
+        background: linear-gradient(90deg, #4a4a58, #9a9aac 45%, #4a4a58);
+      }
+      .lp-blob {
+        position: absolute; left: 50%; bottom: 6px; width: 66px; height: 48px; margin-left: -33px; transform-origin: 50% 100%;
+        border-radius: 50% 50% 42% 42% / 64% 64% 36% 36%; animation: lp-squish 1.25s infinite;
+        background: radial-gradient(circle at 34% 28%, #ffd0ea 0 8%, #ff78bd 40%, #f0468f 100%);
+      }
+      .lp-eye { position: absolute; top: 9px; width: 18px; height: 18px; border-radius: 50%; background: #fff;
+        box-shadow: 0 0 0 2px #2a2a35; animation: lp-eye 1.25s infinite; }
+      .lp-eye::after { content: ""; position: absolute; left: 6px; top: 7px; width: 8px; height: 8px; border-radius: 50%;
+        background: #2a2a35; animation: lp-look 1.25s infinite; }
+      .lp-eye.l { left: 12px; } .lp-eye.r { right: 12px; }
+      .lp-bar { width: 176px; height: 14px; border-radius: 99px; border: 3px solid #2a2a35; box-sizing: content-box;
+        background: repeating-linear-gradient(-45deg, #ffce1f 0 10px, #2a2a35 10px 20px); background-size: 28.28px 28.28px;
+        animation: lp-bar 0.6s linear infinite; }
+      @keyframes lp-press {
+        0%, 12% { transform: translateY(0); animation-timing-function: ease-in; }
+        42% { transform: translateY(58px); animation-timing-function: linear; }
+        54%, 66% { transform: translateY(92px); animation-timing-function: ease-out; }
+        100% { transform: translateY(0); }
+      }
+      @keyframes lp-squish {
+        0%, 42% { transform: scale(1, 1); }
+        54%, 66% { transform: scale(1.75, 0.3); }
+        78% { transform: scale(0.88, 1.14); }
+        90% { transform: scale(1.04, 0.96); }
+        100% { transform: scale(1, 1); }
+      }
+      @keyframes lp-eye { 0%, 30% { transform: scale(1); } 40% { transform: scale(1.25); } 54%, 66% { transform: scale(1.25, 1.6); } 80%, 100% { transform: scale(1); } }
+      @keyframes lp-look { 0%, 12% { transform: translate(0, 0); } 30%, 66% { transform: translate(-1px, -5px); } 80%, 100% { transform: translate(0, 0); } }
+      @keyframes lp-bar { to { background-position: 28.28px 0; } }
+      @media (max-height: 420px) { .loading-container { gap: 14px; } .lp { transform: scale(0.75); margin: -20px 0; } }
     </style>
     <!-- Verse8: the host iframe asks for the game size. Do not remove. -->
     <script>
@@ -47,9 +100,17 @@
     </script>
   </head>
   <body>
-    <div id="boot" class="loading-container">
-      <h2 class="loading-title">Loading</h2>
-      <p>Preparing...</p>
+    <div id="boot" class="loading-container" role="status" aria-label="Loading">
+      <h1 class="lp-title">HYDRAULIC PRESS</h1>
+      <div class="lp" aria-hidden="true">
+        <div class="lp-in">
+          <div class="lp-head"></div>
+          <div class="lp-blob"><i class="lp-eye l"></i><i class="lp-eye r"></i></div>
+        </div>
+        <div class="lp-frame"></div>
+        <div class="lp-base"></div>
+      </div>
+      <div class="lp-bar" aria-hidden="true"></div>
     </div>
 
     <div id="stage"></div>
