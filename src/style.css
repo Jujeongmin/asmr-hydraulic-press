@@ -203,6 +203,7 @@ body {
   mask-image: radial-gradient(circle, transparent 9%, #000 18%, transparent 56%);
 }
 .coin { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; background: url("./coin.svg") center / contain no-repeat; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3)); }
+.lens-hold { position: absolute; inset: 0; pointer-events: none; }
 .lens { position: absolute; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.22)); }
 .lens i { position: absolute; border-radius: 50%; background: var(--c); }
 .lens i.hl { background: rgba(255, 255, 255, 0.5); }

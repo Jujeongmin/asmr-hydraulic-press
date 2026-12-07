@@ -37,6 +37,8 @@ const HINGE_SHARE = 0.35;
 const SPREAD = { soft: 0.75, liquid: 1.0, metal: 0.35, crumb: 0.45 };
 // How an item settles after hopping onto the plate: [squash on landing, wobble speed, how fast it dies away].
 const WOBBLE = { soft: [0.16, 20, 5], liquid: [0.2, 17, 3.6], hard: [0.05, 44, 15], metal: [0.03, 50, 18] };
+// How a poked item rocks away from the finger: [lean in radians, rock speed, how fast it dies away].
+const ROCK = { soft: [0.14, 16, 4.5], liquid: [0.16, 13, 3.6], hard: [0.05, 30, 9], metal: [0.035, 36, 11] };
 
 // The comic word and its colour when something gives way.
 const wordOf = (d: ItemDef): TextKey =>
@@ -66,6 +68,8 @@ type Live = {
   outer: number; cw: number; // centre of the outermost copy (0 for one item) and the width of one copy
   smug: number;     // seconds left of looking pleased with itself (after surviving a press)
   wob: number;      // seconds since it landed on the plate (-1: settled)
+  poke: number;     // seconds since a finger poked it (-1: not poked); it rocks away from the finger
+  pokeX: number; pokeZ: number; // which way it rocks (unit, in the plate's frame)
 };
 
 /** Resolves once the shaders are compiled and the first frame is drawn (main.ts keeps the loading screen up until then). */
@@ -354,7 +358,7 @@ export function startGame(stage: HTMLElement) {
     slot.position.x = x; // now out to where it hops in from
     return {
       s, slot, g, h: bb.max.y, w, t: 0, hit: 0, sy: 1, xz: 1, dents: 0, oozed: 0, squirted: 0,
-      puddle: null, puddleR: 0, eyes, smug: 0, wob: -1, row, outer, cw, flat,
+      puddle: null, puddleR: 0, eyes, smug: 0, wob: -1, poke: -1, pokeX: 0, pokeZ: 0, row, outer, cw, flat,
     };
   }
   /** Keep every vertex of the item (in the item's own space) so it can be pressed flat from the top (PressFlat). A
@@ -799,6 +803,13 @@ export function startGame(stage: HTMLElement) {
       o.slot.scale.set(1 + k * 0.5, 1 - k, 1 + k * 0.5);
       if (env < 0.02) { o.wob = -1; o.slot.scale.set(1, 1, 1); }
     }
+    // poked: it rocks away from the finger and springs back (the press coming down takes over at once)
+    if (o.poke >= 0) {
+      o.poke += rdt;
+      const [lean, freq, decay] = ROCK[o.s.def.mat], env = Math.exp(-decay * o.poke), a = lean * env * Math.sin(freq * o.poke);
+      if (holding || phase !== "ready" || env < 0.02) { o.poke = -1; o.slot.rotation.x = 0; if (!holding) o.slot.rotation.z = 0; }
+      else { o.slot.rotation.z = -o.pokeX * a; o.slot.rotation.x = o.pokeZ * a; }
+    }
     // eyes: calm while waiting, alarmed when the press starts down, bulging while squeezed
     if (o.smug > 0) o.smug -= rdt;
     const mood: Mood = phase !== "ready" ? "idle" : holding ? (contact ? "squeeze" : "alarm") : o.smug > 0 ? "smug" : "idle";
@@ -856,6 +867,39 @@ export function startGame(stage: HTMLElement) {
   }
   addEventListener("resize", resize);
   resize();
+
+  // ---- the toy between crushes: poke the waiting item, wipe juice off the lens with a finger ----
+  const pokeRay = new THREE.Raycaster(), pokeNdc = new THREE.Vector2();
+  let finger: { x: number; y: number } | null = null, wipeSoundAt = 0;
+  stage.addEventListener("pointerdown", (e) => {
+    finger = { x: e.clientX, y: e.clientY };
+    const o = cur;
+    if (phase !== "ready" || holding || paused || adui.resultOpen() || !o.g.visible) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    pokeNdc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    pokeRay.setFromCamera(pokeNdc, camera);
+    const hit = pokeRay.intersectObject(o.g, true)[0];
+    if (!hit) return;
+    // rock away from the finger: from where it was touched, out from the middle (a touch dead centre pushes it back)
+    const local = o.slot.worldToLocal(hit.point.clone());
+    let px = -local.x, pz = -local.z - 0.5;
+    const n = Math.hypot(px, pz) || 1; px /= n; pz /= n;
+    o.poke = 0; o.pokeX = px; o.pokeZ = pz;
+    if (!reduceMotion) o.wob = 0; // and a jiggle: jelly keeps going, a cookie just taps
+    for (const ey of o.eyes) ey.poke();
+    sound.poke(o.s.def.mat === "soft" || o.s.def.mat === "liquid");
+    vibrate(8);
+  });
+  stage.addEventListener("pointermove", (e) => {
+    if (!finger) return;
+    const from = finger; finger = { x: e.clientX, y: e.clientY };
+    if (!juice.hasSplats() || Math.hypot(e.clientX - from.x, e.clientY - from.y) < 2) return;
+    if (juice.wipe(from.x, from.y, e.clientX, e.clientY) > 0 && performance.now() - wipeSoundAt > 120) {
+      wipeSoundAt = performance.now(); sound.wipe();
+    }
+  });
+  const lift = () => { finger = null; };
+  addEventListener("pointerup", lift); addEventListener("pointercancel", lift);
   if (!reviewMode) hud.startTutorial(P);
   installDebugKeys(P, SAVE_KEY, !reviewMode); // N / G / A / M / R test shortcuts (also in the shipped build for now, see debugkeys.ts)
 

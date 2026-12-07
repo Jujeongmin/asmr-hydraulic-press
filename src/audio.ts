@@ -13,6 +13,8 @@ const MAX_ITEM_CLIPS = 24;
 // Surprise and fever clips. Until they are recorded the files are missing and these moments are silent
 // (the coin fountain falls back to the recorded coins-big clip).
 const FX = ["surprise-reveal", "coins-fountain", "fever-start", "fever-end"];
+// Toy sounds between crushes: poking the waiting item, wiping juice off the lens (short, pinned).
+const TOY = ["poke-soft", "poke-hard", "lens-wipe"];
 export type FxClip = (typeof FX)[number];
 // Background music: one long recorded track, streamed through an <audio> element (never decoded into memory:
 // a decoded 2-minute stereo track would be ~40 MB). A missing file just means no music.
@@ -31,7 +33,7 @@ class Sound {
   private decoder: BaseAudioContext | null = null;
   private buf = new Map<string, AudioBuffer>();
   private loading = new Map<string, Promise<void>>();
-  private pinned = new Set<string>([...CORE, MOTOR, ...STRAINS.map(strainFile), ...FX]);
+  private pinned = new Set<string>([...CORE, MOTOR, ...STRAINS.map(strainFile), ...FX, ...TOY]);
   private bgm: HTMLAudioElement | null = null;
   private bgmGain: GainNode | null = null;
   private vol = { music: 1, sfx: 1 }; // the player's sliders (Settings), 0..1 on top of BGM_GAIN / SFX_GAIN
@@ -210,6 +212,10 @@ class Sound {
   upgrade() { this.play("upgrade-ratchet", { gain: 0.8 }); }
   /** A surprise or fever moment (silent while its clip is not recorded yet). */
   fx(name: FxClip, gain = 0.7) { return this.play(name, { gain }); }
+  /** A finger pokes the waiting item: a squishy boing for soft things, a light knock for hard ones. */
+  poke(soft: boolean) { this.play(soft ? "poke-soft" : "poke-hard", { gain: soft ? 0.55 : 0.45, rate: 0.94 + Math.random() * 0.12 }); }
+  /** A finger smears juice off the lens. */
+  wipe() { this.play("lens-wipe", { gain: 0.4, rate: 0.92 + Math.random() * 0.16 }); }
   /** A coin fountain bursting out of a surprise. */
   fountain() { if (!this.play("coins-fountain", { gain: 0.6 })) this.play("coins-big", { gain: 0.6, rate: 1.06 }); }
   coins(big: boolean) { this.play(big ? "coins-big" : "coins-small", { gain: big ? 0.5 : 0.3, delay: big ? 0.4 : 0.15 }); }

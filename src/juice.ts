@@ -15,6 +15,7 @@ export function createJuice(calm: boolean) {
   const vig = node("vig", under);
   node("fever-edge", under); // glows round the screen while a fever runs (style.css: body.fever)
   let vigShown = 0;
+  const splats = new Set<HTMLElement>(); // juice on the lens that a finger can still wipe
   const play = (el: HTMLElement, frames: Keyframe[], opts: KeyframeAnimationOptions, done?: () => void) => {
     const a = el.animate(frames, { fill: "both", ...opts });
     const end = () => { el.remove(); done?.(); };
@@ -43,7 +44,9 @@ export function createJuice(calm: boolean) {
       if (calm) return;
       const unit = Math.min(innerWidth, innerHeight) / 400;
       for (let i = 0; i < n; i++) {
-        const s = node("lens", under), size = rand(44, 104) * unit;
+        // a holder per splat: a finger stroke smears the holder away (wipe) while the splat runs its own slide
+        const hold = node("lens-hold", under), s = node("lens", hold), size = rand(44, 104) * unit;
+        splats.add(hold);
         s.style.cssText = `left:${rand(6, 94)}%;top:${rand(16, 78)}%;width:${size}px;height:${size}px;--c:${hex(color)}`;
         const blob = (cls: string, x: number, y: number, w: number, h = w) => {
           node(cls, s, "i").style.cssText = `left:${x - w / 2}%;top:${y - h / 2}%;width:${w}%;height:${h}%`;
@@ -63,9 +66,34 @@ export function createJuice(calm: boolean) {
           { transform: "translate(-50%,-50%) scale(1)", opacity: 0.9, offset: 0.12 },
           { transform: `translate(-50%, calc(-50% + ${slide * 0.3}px)) scale(1,1.04)`, opacity: 0.85, offset: 0.6 },
           { transform: `translate(-50%, calc(-50% + ${slide}px)) scale(1,1.12)`, opacity: 0 },
-        ], { duration: rand(1500, 2300), delay: i * 45 });
+        ], { duration: rand(2200, 3000), delay: i * 45 }, () => { splats.delete(hold); hold.remove(); });
       }
     },
+    /** A finger stroke from (x0, y0) to (x1, y1) over the lens: every splat it crosses smears along the stroke and is
+     *  gone. Returns how many it wiped. */
+    wipe(x0: number, y0: number, x1: number, y1: number): number {
+      let wiped = 0;
+      const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1;
+      for (const hold of splats) {
+        const r = (hold.firstElementChild as HTMLElement | null)?.getBoundingClientRect();
+        if (!r || r.width < 2 || +getComputedStyle(hold.firstElementChild!).opacity < 0.15) continue; // already sliding off
+        // nearest point of the stroke to the splat's centre, within its radius
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const t = Math.max(0, Math.min(1, ((cx - x0) * dx + (cy - y0) * dy) / (len * len)));
+        if (Math.hypot(x0 + dx * t - cx, y0 + dy * t - cy) > r.width * 0.55) continue;
+        splats.delete(hold); wiped++;
+        const ux = dx / len, uy = dy / len, push = Math.min(140, 40 + len * 2), ang = Math.atan2(uy, ux);
+        hold.style.transformOrigin = `${cx}px ${cy}px`;
+        play(hold, [
+          { transform: "translate(0,0)", opacity: 1, filter: "blur(0px)" },
+          { transform: `translate(${ux * push * 0.4}px,${uy * push * 0.4}px) rotate(${ang}rad) scale(1.5,0.5) rotate(${-ang}rad)`, opacity: 0.55, filter: "blur(2px)", offset: 0.35 },
+          { transform: `translate(${ux * push}px,${uy * push}px) rotate(${ang}rad) scale(2.1,0.15) rotate(${-ang}rad)`, opacity: 0, filter: "blur(4px)" },
+        ], { duration: 260, easing: "ease-out" });
+      }
+      return wiped;
+    },
+    /** Any juice on the lens right now (a finger can wipe it). */
+    hasSplats: () => splats.size > 0,
     /** Bits of the broken thing fly out from (x, y), growing as they come at the lens, and off the screen. */
     debris(x: number, y: number, colors: number[], n: number) {
       if (calm || !colors.length) return;

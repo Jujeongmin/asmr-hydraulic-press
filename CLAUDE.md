@@ -126,6 +126,10 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   comes down the item shakes harder the closer the head gets, rocks and throws off sweat drops (`fx.sweat`, a pool of 10);
   when something gives way the items on the shelves jump with fright (`backdrop.startle`). Turned down (owner, 2026-12-01):
   a flattened item sticking to the head as it lifts and dropping back off.
+- Toy between crushes (owner, 2026-12-07): tapping the waiting item pokes it (game.ts `ROCK`): it rocks away from the
+  finger, jiggles by its material, the eyes squeeze shut then pop wide (`eyes.poke`), with `poke-soft` / `poke-hard`.
+  Dragging a finger over juice on the lens smears those splats off (`juice.wipe`, `lens-wipe` clip); unwiped splats
+  still slide off by themselves (2.2-3 s). No reward for either: they are toys, never required.
 - Item details: a hinged item (`g.userData.hinge`, the stapler) closes before it crumples; a pump bottle
   (`g.userData.nozzle`, shampoo) squirts from its spout (`fx.jet`). Tough items flatten 8% while they hold out, so
   the head is seen pressing round ones.
