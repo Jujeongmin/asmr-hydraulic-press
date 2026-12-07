@@ -170,8 +170,8 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   tags). Log in to the MCP as the verse owner (handle jjm, wallet 0x7b47...), not another account: the verse in `.env`
   belongs to it. Deploy with `installCommand: "npm install"` (this is an npm project; the default `bun update` would
   upgrade dependencies) and scope the checkpoint with `files` (`_ul` is a local debug dump, never commit it).
-- The server build runs through `npx` (`npm run build`): `bunx @agent8/gameserver-node` failed on this PC while
-  installing `isolated-vm` (2026-12-07).
+- The server build uses the local `@agent8/gameserver-node` dev dependency (`gameserver-node build` in `npm run build`):
+  `bunx` failed on this PC installing `isolated-vm`, and under `bun run` even `npx` went through bun (2026-12-07).
 - The access token lives only in `.git/config` (remote URL). Never write it in docs, commits or chat.
 - A YouTube Playables build will be a separate port folder with no Verse8 remote; only `src/platform.ts` should
   need swapping (plus bundling the web fonts).

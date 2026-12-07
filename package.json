@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5291",
-    "build": "npx -y @agent8/gameserver-node build && vite build",
-    "build:server": "npx -y @agent8/gameserver-node build",
+    "build": "gameserver-node build && vite build",
+    "build:server": "gameserver-node build",
     "preview": "vite preview --port 5291",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "test": "vitest run src && npm --prefix server test"
@@ -17,6 +17,7 @@
     "three": "^0.160.0"
   },
   "devDependencies": {
+    "@agent8/gameserver-node": "^2.0.1",
     "@types/three": "^0.160.0",
     "globals": "^16.0.0",
     "typescript": "^6.0.3",
