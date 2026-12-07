@@ -109,7 +109,7 @@ export function createJuice(calm: boolean) {
     /** A finger stroke from (x0, y0) to (x1, y1) over the lens: every splat it crosses smears along the stroke and is
      *  gone. Returns how many it wiped. */
     wipe(x0: number, y0: number, x1: number, y1: number): number {
-      let wiped = 0, smear: string | null = null;
+      let wiped = 0;
       const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1;
       for (const hold of splats) {
         const r = (hold.firstElementChild as HTMLElement | null)?.getBoundingClientRect();
@@ -126,13 +126,6 @@ export function createJuice(calm: boolean) {
           { transform: `translate(${ux * push * 0.4}px,${uy * push * 0.4}px) rotate(${ang}rad) scale(1.5,0.5) rotate(${-ang}rad)`, opacity: 0.55, filter: "blur(2px)", offset: 0.35 },
           { transform: `translate(${ux * push}px,${uy * push}px) rotate(${ang}rad) scale(2.1,0.15) rotate(${-ang}rad)`, opacity: 0, filter: "blur(4px)" },
         ], { duration: 260, easing: "ease-out" });
-        smear ??= getComputedStyle(hold.firstElementChild!).getPropertyValue("--c").trim() || "#ffffff";
-      }
-      if (smear && !calm) { // a soft wet smear where the finger went, fading out (owner, 2026-12-07: no glint)
-        const unit = Math.min(innerWidth, innerHeight) / 400, w = len + 34 * unit, h = rand(16, 24) * unit;
-        const st = node("wipe-streak", under);
-        st.style.cssText = `left:${(x0 + x1) / 2}px;top:${(y0 + y1) / 2}px;width:${w}px;height:${h}px;--c:${smear};transform:translate(-50%,-50%) rotate(${Math.atan2(dy, dx)}rad)`;
-        play(st, [{ opacity: 0.85 }, { opacity: 0.6, offset: 0.4 }, { opacity: 0 }], { duration: rand(900, 1200), easing: "ease-in" });
       }
       return wiped;
     },

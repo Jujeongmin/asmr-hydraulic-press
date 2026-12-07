@@ -139,7 +139,7 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   and bounce, plastic and taut fruit hop a little, glass and tin buzz, chips drop crumbs, powder puffs. Dents move the
   PressFlat vertices and are always handed back (`endDent`) before the press touches. Poked 4+ times in a row it glares,
   from 5 anger marks pop up (`juice.anger`), at 9 it turns its back and sulks until left alone ~3 s or the press comes
-  (then it spins round). A wipe leaves a soft blurred smear in the juice's colour that fades (no glint or white line: owner found it odd).
+  (then it spins round). A wipe leaves no streak or line behind (owner, 2026-12-07: tried a streak, the line looked odd); the splats just smear away.
 - Item details: a hinged item (`g.userData.hinge`, the stapler) closes before it crumples; a pump bottle
   (`g.userData.nozzle`, shampoo) squirts from its spout (`fx.jet`). Tough items flatten 8% while they hold out, so
   the head is seen pressing round ones.
