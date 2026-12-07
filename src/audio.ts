@@ -14,7 +14,8 @@ const MAX_ITEM_CLIPS = 24;
 // (the coin fountain falls back to the recorded coins-big clip).
 const FX = ["surprise-reveal", "coins-fountain", "fever-start", "fever-end"];
 // Toy sounds between crushes: poking the waiting item, wiping juice off the lens (short, pinned).
-const TOY = ["poke-soft", "poke-hard", "lens-wipe"];
+// One poke clip per kind of material (economy.ts pokeClip); each is a few KB.
+const TOY = ["lens-wipe", ...["jelly", "squish", "taut", "crisp", "powder", "rubber", "hard", "glass", "plastic", "metal"].map((k) => "poke-" + k)];
 export type FxClip = (typeof FX)[number];
 // Background music: one long recorded track, streamed through an <audio> element (never decoded into memory:
 // a decoded 2-minute stereo track would be ~40 MB). A missing file just means no music.
@@ -212,8 +213,8 @@ class Sound {
   upgrade() { this.play("upgrade-ratchet", { gain: 0.8 }); }
   /** A surprise or fever moment (silent while its clip is not recorded yet). */
   fx(name: FxClip, gain = 0.7) { return this.play(name, { gain }); }
-  /** A finger pokes the waiting item: a squishy boing for soft things, a light knock for hard ones. */
-  poke(soft: boolean) { this.play(soft ? "poke-soft" : "poke-hard", { gain: soft ? 0.55 : 0.45, rate: 0.94 + Math.random() * 0.12 }); }
+  /** A finger pokes the waiting item: the clip of what it is made of (economy.ts pokeClip). */
+  poke(clip: string) { this.play(clip, { gain: 0.5, rate: 0.94 + Math.random() * 0.12 }); }
   /** A finger smears juice off the lens. */
   wipe() { this.play("lens-wipe", { gain: 0.4, rate: 0.92 + Math.random() * 0.16 }); }
   /** A coin fountain bursting out of a surprise. */

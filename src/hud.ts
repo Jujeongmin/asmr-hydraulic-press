@@ -57,6 +57,23 @@ export function createHud(h: HudHandlers) {
     comingTimer = window.setTimeout(tryNow, 600);
   }
 
+  // ---- wipe hint: the first juice on the lens shows a hand wiping it, until the player has wiped once ----
+  const WIPE_KEY = "hydraulic-press-wiped";
+  let wipeLearned = storage.get(WIPE_KEY) === "1", wipeOn: HTMLElement | null = null;
+  const wipeBox = document.createElement("div"); wipeBox.className = "wipe-hint"; wipeBox.hidden = true;
+  wipeBox.innerHTML = `<div class="tut-text"></div><div class="tut-hand swipe">${el.tutHand.innerHTML}</div>`;
+  document.body.appendChild(wipeBox);
+  const followWipe = () => {
+    const sp = wipeOn;
+    if (!sp || !sp.isConnected || wipeLearned) { wipeOn = null; wipeBox.hidden = true; return; }
+    // kept clear of the name bar on top and the buttons at the bottom
+    const r = sp.getBoundingClientRect(), cx = clamp(r.left + r.width / 2, 70, innerWidth - 70), cy = clamp(r.top + r.height / 2, 150, innerHeight - 170);
+    (wipeBox.lastElementChild as HTMLElement).style.cssText = `left:${cx - 23}px;top:${cy - 5}px`;
+    const txt = wipeBox.firstElementChild as HTMLElement;
+    txt.textContent = t("tutWipe"); txt.style.left = clamp(cx - 50, 12, innerWidth - 130) + "px"; txt.style.top = cy - 74 + "px";
+    requestAnimationFrame(followWipe);
+  };
+
   // ---- first-run tutorial ----
   let tutDone = Number(storage.get(TUT_KEY) ?? "0") || 0;
   let tutStep: "lever" | "upgrade" | null = null;
@@ -390,6 +407,16 @@ export function createHud(h: HudHandlers) {
         const first = rows.find(([, key]) => p[key] < maxLevel[key] && p.money >= cost[key](p));
         if (first) { tutUp = first[0]; showTutorial("upgrade"); }
       }
+    },
+    /** Juice landed on the lens: point a wiping hand at this splat (only until the player has wiped once). */
+    wipeHint(splat: HTMLElement) {
+      if (wipeLearned || wipeOn || tutStep === "lever") return;
+      wipeOn = splat; wipeBox.hidden = false; requestAnimationFrame(followWipe);
+    },
+    /** The player wiped the lens: the hint is never shown again. */
+    wiped() {
+      if (wipeLearned) return;
+      wipeLearned = true; storage.set(WIPE_KEY, "1"); wipeOn = null; wipeBox.hidden = true;
     },
     startTutorial(p: Progress) {
       if (tutDone === 0 && p.found.size === 0) showTutorial("lever");

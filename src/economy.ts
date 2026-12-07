@@ -37,6 +37,11 @@ type Opt = Partial<Pick<ItemDef, "juice" | "boss" | "burst" | "strain" | "powder
 const I = (id: string, zone: number, mat: Material, time: number, en: string, ko: string, sfx: string, o: Opt = {}): ItemDef =>
   ({ id, zone, mat, time, names: { en, ko }, sfx, ...o });
 
+/** The recorded clip a finger poke makes on the waiting item (public/sfx/poke-*.mp3), by what it is made of. */
+export const pokeClip = (d: ItemDef): string =>
+  "poke-" + (d.air ? "rubber" : d.dust ? "powder" : d.crumble ? "crisp" : d.burst ? "taut" : d.mat === "liquid" ? "jelly"
+    : d.mat === "soft" ? "squish" : d.mat === "metal" ? "metal" : d.strain === "glass" ? "glass" : d.strain === "plastic" ? "plastic" : "hard");
+
 /** True when the item holds against the press for `time`, then breaks all at once. */
 export const resists = (d: ItemDef) => (d.mat === "hard" && !d.crumble) || !!d.burst || !!d.air;
 

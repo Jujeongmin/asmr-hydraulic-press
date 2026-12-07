@@ -71,7 +71,7 @@ export function installDebugKeys(P: Progress, saveKey: string, enabled: boolean)
     let armed = false;
     const reset = btn(L("Reset everything", "전체 초기화"), () => {
       if (!armed) { armed = true; reset.textContent = L("Tap again to reset", "한 번 더 누르면 초기화"); css(reset, { background: "#b3261e" }); return; }
-      Object.assign(P, newProgress()); storage.set("hydraulic-press-tutorial", "0"); commit(); // through P: the page saves P again as it unloads
+      Object.assign(P, newProgress()); storage.set("hydraulic-press-tutorial", "0"); storage.set("hydraulic-press-wiped", "0"); commit(); // through P: the page saves P again as it unloads
     });
     acts.appendChild(reset);
     box.appendChild(acts);

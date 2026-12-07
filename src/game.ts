@@ -14,7 +14,7 @@ import { colourOf, createEffects, crumple, surfaceShares } from "./effects";
 import {
   CHEST, DAILY, zoneCleared, FEVER_DRAIN_EVERY, FEVER_IDLE, tickFever, ITEMS, ZONES, buy, crushTime, endsWorld, roundScale, startsWorld, worldOf, drainFever, feverLevel, feverMachine, inFever, cost, dailyFor, dateKey, deserialize, grantLevel, isFound, itemStars, maxLevel, pressParts, starProgress, nextPrice, nextSpawn, openNext, recordBreak,
   clearSeconds, pace, resists, reward, serialize, speed, swapSeconds, zoneItems, type ItemDef, type Progress, type Spawn, type UpgradeKey,
-  progressRank,
+  progressRank, pokeClip,
 } from "./economy";
 import { createEyes, type Eyes, type Mood } from "./eyes";
 import { createHud, type Badge } from "./hud";
@@ -494,9 +494,15 @@ export function startGame(stage: HTMLElement) {
     if (isBig) { juice.rays(at.x, at.y); juice.confetti(at.x, at.y, 26); }
     else if (d.confetti) juice.confetti(at.x, at.y, 40);
     // everything that gives way reaches the screen: juice for the juicy, flying bits for the brittle
-    if (d.burst) juice.lens(d.juice ?? 0xffffff, isBig ? 7 : 5);
-    else if (d.mat === "liquid") juice.lens(d.juice ?? 0xffffff, isBig ? 4 : 2);
-    else if (flashy && d.juice !== undefined) juice.lens(d.juice, isBig ? 4 : 3);
+    // the lens gets properly dirty and stays so for ~10 s, so there is something to wipe (owner, 2026-12-07)
+    const splat = d.burst ? juice.lens(d.juice ?? 0xffffff, isBig ? 14 : 10)
+      : d.mat === "liquid" ? juice.lens(d.juice ?? 0xffffff, isBig ? 9 : 6)
+      : d.juice !== undefined ? juice.lens(d.juice, (flashy ? 5 : 3) + (isBig ? 3 : 0)) : null;
+    if (splat) hud.wipeHint(splat); // the first time: a hand shows how to wipe it
+    // crumbs and powder stick too (never glass: bits of glass on the lens would read as the screen cracking)
+    if (d.dust) juice.crumbs(tonesOf(o), isBig ? 8 : 5, true);
+    else if (d.crumble) juice.crumbs(tonesOf(o), isBig ? 18 : 12);
+    else if (flashy && d.strain === "crunch" && !d.juice) juice.crumbs(tonesOf(o), isBig ? 10 : 6);
     if ((flashy || d.crumble) && !d.dust) { // pressed powder slumps: no hard bits at the screen
       // glass and candy throw more of their own bits at the screen; the lens itself never cracks (owner: it reads as the screen breaking)
       juice.debris(at.x, at.y, tonesOf(o), d.crumble ? 10 : (isBig ? 24 : 15) + (d.strain === "glass" ? 10 : 0));
@@ -887,15 +893,16 @@ export function startGame(stage: HTMLElement) {
     o.poke = 0; o.pokeX = px; o.pokeZ = pz;
     if (!reduceMotion) o.wob = 0; // and a jiggle: jelly keeps going, a cookie just taps
     for (const ey of o.eyes) ey.poke();
-    sound.poke(o.s.def.mat === "soft" || o.s.def.mat === "liquid");
+    sound.poke(pokeClip(o.s.def));
     vibrate(8);
   });
   stage.addEventListener("pointermove", (e) => {
     if (!finger) return;
     const from = finger; finger = { x: e.clientX, y: e.clientY };
     if (!juice.hasSplats() || Math.hypot(e.clientX - from.x, e.clientY - from.y) < 2) return;
-    if (juice.wipe(from.x, from.y, e.clientX, e.clientY) > 0 && performance.now() - wipeSoundAt > 120) {
-      wipeSoundAt = performance.now(); sound.wipe();
+    if (juice.wipe(from.x, from.y, e.clientX, e.clientY) > 0) {
+      hud.wiped();
+      if (performance.now() - wipeSoundAt > 120) { wipeSoundAt = performance.now(); sound.wipe(); }
     }
   });
   const lift = () => { finger = null; };

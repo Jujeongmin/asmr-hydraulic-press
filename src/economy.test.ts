@@ -438,3 +438,13 @@ describe("account save", () => {
     expect(progressRank(deserialize(serialize(b)))).toBe(progressRank(b)); // survives the save string
   });
 });
+
+describe("poke sounds", () => {
+  it("every item pokes with a recorded clip that exists", async () => {
+    const files = Object.keys(import.meta.glob("../public/sfx/poke-*.mp3")).map((f) => f.split("/").pop());
+    const { pokeClip, ITEMS, DAILY, CHEST } = await import("./economy");
+    const clips = new Set([...ITEMS, ...DAILY, CHEST].map(pokeClip));
+    expect(clips.size).toBe(10);
+    for (const c of clips) expect(files, c).toContain(`${c}.mp3`);
+  });
+});

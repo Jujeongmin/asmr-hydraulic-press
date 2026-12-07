@@ -8,7 +8,7 @@ type Strings = {
   coins: string; dex: string; go: string; leverAria: string;
   speed: string; income: string; next: string; max: string; isNew: string;
   settings: string; language: string; close: string; noGL: string; music: string; sounds: string; pinBack: string;
-  tutLever: string; tutUpgrade: string;
+  tutLever: string; tutUpgrade: string; tutWipe: string;
   today: string; zoneOpen: string; cleared: string;
   ad: string; claim: string; goldenPress: string; free: string; adNone: string; adFull: string; bonus: string;
   splat: string; squish: string; crunch: string; crash: string; crack: string; clang: string; boom: string;
@@ -33,7 +33,7 @@ export const STR: Record<Lang, Strings> = {
     speed: "Speed", income: "Gold", next: "Next", max: "MAX", isNew: "NEW",
     settings: "Settings", language: "Language", close: "Close", music: "Music", sounds: "Sounds", pinBack: "Back to my zone",
     noGL: "This device cannot show 3D. Please open it in another browser.",
-    tutLever: "Tap!", tutUpgrade: "Upgrade!",
+    tutLever: "Tap!", tutUpgrade: "Upgrade!", tutWipe: "Wipe!",
     today: "TODAY", zoneOpen: "open!", cleared: "clear!",
     ad: "AD", claim: "Claim", goldenPress: "Golden Press", free: "FREE", adNone: "No ad right now", adFull: "Watch to the end to get it", bonus: "Bonus",
     splat: "SPLAT!", squish: "SQUISH!", crunch: "CRUNCH!", crash: "CRASH!", crack: "CRACK!", clang: "CLANG!", boom: "BOOM!",
@@ -47,7 +47,7 @@ export const STR: Record<Lang, Strings> = {
     speed: "속도", income: "골드", next: "다음", max: "최대", isNew: "새것",
     settings: "설정", language: "언어", close: "닫기", music: "배경음", sounds: "효과음", pinBack: "원래 구역으로",
     noGL: "이 기기에서는 3D 화면을 열 수 없습니다. 다른 브라우저로 열어 주세요.",
-    tutLever: "눌러요!", tutUpgrade: "업그레이드!",
+    tutLever: "눌러요!", tutUpgrade: "업그레이드!", tutWipe: "닦아요!",
     today: "오늘", zoneOpen: "열림!", cleared: "완료!",
     ad: "광고", claim: "받기", goldenPress: "황금 프레스", free: "무료", adNone: "지금은 광고가 없어요", adFull: "끝까지 봐야 받아요", bonus: "보너스",
     splat: "철퍽!", squish: "꾸욱!", crunch: "와작!", crash: "쨍그랑!", crack: "빠직!", clang: "콰직!", boom: "펑!",

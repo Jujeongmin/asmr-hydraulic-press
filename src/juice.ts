@@ -15,7 +15,29 @@ export function createJuice(calm: boolean) {
   const vig = node("vig", under);
   node("fever-edge", under); // glows round the screen while a fever runs (style.css: body.fever)
   let vigShown = 0;
-  const splats = new Set<HTMLElement>(); // juice on the lens that a finger can still wipe
+  const splats = new Set<HTMLElement>(); // juice and crumbs on the lens that a finger can still wipe
+  const MAX_SPLATS = 36; // past this the oldest go (fever crushes several a second)
+  /** Something stuck on the lens: a holder (which a finger stroke smears away, see wipe) round the thing itself. */
+  const stick = (cls: string, css: string) => {
+    if (splats.size >= MAX_SPLATS) {
+      const oldest = splats.values().next().value as HTMLElement; splats.delete(oldest);
+      play(oldest, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 });
+    }
+    const hold = node("lens-hold", under), el = node(cls, hold);
+    el.style.cssText = css; splats.add(hold);
+    return el;
+  };
+  /** It lands, clings for about ten seconds creeping down by `slide` px, then slides off and fades. */
+  const cling = (el: HTMLElement, slide: number, delay: number) => {
+    const hold = el.parentElement!;
+    play(el, [
+      { transform: "translate(-50%,-50%) scale(0.2)", opacity: 0 },
+      { transform: "translate(-50%,-50%) scale(1.08)", opacity: 0.95, offset: 0.012 },
+      { transform: "translate(-50%,-50%) scale(1)", opacity: 0.93, offset: 0.025 },
+      { transform: `translate(-50%, calc(-50% + ${slide * 0.35}px)) scale(1,1.05)`, opacity: 0.9, offset: 0.8 },
+      { transform: `translate(-50%, calc(-50% + ${slide * 2.2}px)) scale(1,1.15)`, opacity: 0 },
+    ], { duration: rand(9000, 12000), delay }, () => { splats.delete(hold); hold.remove(); });
+  };
   const play = (el: HTMLElement, frames: Keyframe[], opts: KeyframeAnimationOptions, done?: () => void) => {
     const a = el.animate(frames, { fill: "both", ...opts });
     const end = () => { el.remove(); done?.(); };
@@ -39,34 +61,49 @@ export function createJuice(calm: boolean) {
       play(r, [{ transform: "scale(0.45) rotate(0deg)", opacity: 0.95 }, { transform: "scale(1.5) rotate(14deg)", opacity: 0 }],
         { duration: 420, easing: "cubic-bezier(.2,.7,.3,1)" });
     },
-    /** Juice hits the lens: n splats that hold for a moment, then slide down and fade. */
-    lens(color: number, n: number) {
-      if (calm) return;
+    /** Juice hits the lens: n splats that stick there (the lens stays dirty for a good while, so a finger can wipe it),
+     *  creep down a little, and only then slide off and fade. */
+    lens(color: number, n: number): HTMLElement | null {
+      if (calm) return null;
+      let first: HTMLElement | null = null, bestD = 1e9; // the big splat nearest the middle (the wipe hint points at it)
       const unit = Math.min(innerWidth, innerHeight) / 400;
       for (let i = 0; i < n; i++) {
-        // a holder per splat: a finger stroke smears the holder away (wipe) while the splat runs its own slide
-        const hold = node("lens-hold", under), s = node("lens", hold), size = rand(44, 104) * unit;
-        splats.add(hold);
-        s.style.cssText = `left:${rand(6, 94)}%;top:${rand(16, 78)}%;width:${size}px;height:${size}px;--c:${hex(color)}`;
+        const big = i < Math.ceil(n / 3); // a few big ones, the rest smaller spots and specks
+        const size = (big ? rand(70, 130) : rand(26, 70)) * unit;
+        const lx = rand(4, 96), ly = rand(12, 82);
+        const s = stick("lens", `left:${lx}%;top:${ly}%;width:${size}px;height:${size}px;--c:${hex(color)}`);
+        const dm = Math.abs(lx - 50) + Math.abs(ly - 50);
+        if (big && dm < bestD) { bestD = dm; first = s; }
         const blob = (cls: string, x: number, y: number, w: number, h = w) => {
           node(cls, s, "i").style.cssText = `left:${x - w / 2}%;top:${y - h / 2}%;width:${w}%;height:${h}%`;
         };
         blob("", 50, 50, 100);
-        for (let k = 0, m = 4 + Math.floor(rand(0, 4)); k < m; k++) {
-          const a = rand(0, 6.28), d = rand(42, 62);
-          blob("", 50 + Math.cos(a) * d, 50 + Math.sin(a) * d, rand(22, 46));
+        for (let k = 0, m = 4 + Math.floor(rand(0, 5)); k < m; k++) {
+          const a = rand(0, 6.28), d = rand(42, 66);
+          blob("", 50 + Math.cos(a) * d, 50 + Math.sin(a) * d, rand(18, 46));
         }
-        const dh = rand(45, 100);
-        blob("drip", rand(35, 65), 82 + dh / 2, rand(12, 20), dh);
+        for (let k = 0, m = big ? 1 + Math.floor(rand(0, 2)) : 0; k < m; k++) { // droplets flung off the edge
+          const a = rand(0, 6.28), d = rand(85, 120);
+          blob("", 50 + Math.cos(a) * d, 50 + Math.sin(a) * d, rand(8, 14));
+        }
+        const dh = rand(45, 110);
+        if (big || Math.random() < 0.5) blob("drip", rand(35, 65), 82 + dh / 2, rand(12, 20), dh);
         blob("hl", 34, 30, 26, 16);
-        const slide = rand(30, 90) * unit;
-        play(s, [
-          { transform: "translate(-50%,-50%) scale(0.2)", opacity: 0 },
-          { transform: "translate(-50%,-50%) scale(1.08)", opacity: 0.92, offset: 0.06 },
-          { transform: "translate(-50%,-50%) scale(1)", opacity: 0.9, offset: 0.12 },
-          { transform: `translate(-50%, calc(-50% + ${slide * 0.3}px)) scale(1,1.04)`, opacity: 0.85, offset: 0.6 },
-          { transform: `translate(-50%, calc(-50% + ${slide}px)) scale(1,1.12)`, opacity: 0 },
-        ], { duration: rand(2200, 3000), delay: i * 45 }, () => { splats.delete(hold); hold.remove(); });
+        cling(s, rand(30, 90) * unit, i * 35);
+      }
+      return first;
+    },
+    /** Crumbs and powder stick to the lens (brittle and powdery things): small bits in the item's own colours. */
+    crumbs(colors: number[], n: number, powder = false) {
+      if (calm || !colors.length) return;
+      const unit = Math.min(innerWidth, innerHeight) / 400;
+      const p = () => rand(0, 100).toFixed(0) + "% " + rand(0, 100).toFixed(0) + "%";
+      for (let i = 0; i < n; i++) {
+        const size = (powder ? rand(40, 90) : rand(11, 28)) * unit, c = hex(colors[i % colors.length]);
+        const look = powder ? `border-radius:50%;background:radial-gradient(circle, ${c}cc 0%, ${c}66 45%, transparent 70%)`
+          : `background:${c};clip-path:polygon(${p()},${p()},${p()},${p()},${p()})`;
+        const s = stick("lens-bit", `left:${rand(6, 94)}%;top:${rand(14, 80)}%;width:${size}px;height:${size}px;${look}`);
+        cling(s, rand(6, 24) * unit, i * 20);
       }
     },
     /** A finger stroke from (x0, y0) to (x1, y1) over the lens: every splat it crosses smears along the stroke and is
@@ -80,7 +117,7 @@ export function createJuice(calm: boolean) {
         // nearest point of the stroke to the splat's centre, within its radius
         const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
         const t = Math.max(0, Math.min(1, ((cx - x0) * dx + (cy - y0) * dy) / (len * len)));
-        if (Math.hypot(x0 + dx * t - cx, y0 + dy * t - cy) > r.width * 0.55) continue;
+        if (Math.hypot(x0 + dx * t - cx, y0 + dy * t - cy) > Math.max(r.width * 0.55, 22)) continue; // a fingertip is never smaller than that
         splats.delete(hold); wiped++;
         const ux = dx / len, uy = dy / len, push = Math.min(140, 40 + len * 2), ang = Math.atan2(uy, ux);
         hold.style.transformOrigin = `${cx}px ${cy}px`;
