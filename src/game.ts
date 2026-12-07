@@ -70,7 +70,15 @@ type Live = {
   wob: number;      // seconds since it landed on the plate (-1: settled)
   poke: number;     // seconds since a finger poked it (-1: not poked); it rocks away from the finger
   pokeX: number; pokeZ: number; // which way it rocks (unit, in the plate's frame)
+  pokes: number; pokeIdle: number; // pokes in a row, and seconds since the last one (it gets cross, then sulks)
+  sulk: boolean; turn: number;     // sulking: turned its back on the player (turn = how far round, radians)
+  hopY: number; hopV: number;      // a poked ball or toy hops: height and speed
+  shiver: number; shiverAmp: number; shiverF: number; // glass and tin buzz for a moment when tapped
+  dent: Dent | null;               // a fingertip dent in something soft, filling back in
 };
+/** A finger dent in an item that is pressed flat from the top (it has its vertices kept, see PressFlat). */
+type Dent = { kind: "squish" | "jelly" | "powder"; t: number; depth: number; n: number;
+  parts: { geo: THREE.BufferGeometry; orig: Float32Array; idx: Uint32Array; w: Float32Array; dl: THREE.Vector3 }[] };
 
 /** Resolves once the shaders are compiled and the first frame is drawn (main.ts keeps the loading screen up until then). */
 export let gameReady: Promise<void> = Promise.resolve();
@@ -359,6 +367,7 @@ export function startGame(stage: HTMLElement) {
     return {
       s, slot, g, h: bb.max.y, w, t: 0, hit: 0, sy: 1, xz: 1, dents: 0, oozed: 0, squirted: 0,
       puddle: null, puddleR: 0, eyes, smug: 0, wob: -1, poke: -1, pokeX: 0, pokeZ: 0, row, outer, cw, flat,
+      pokes: 0, pokeIdle: 0, sulk: false, turn: 0, hopY: 0, hopV: 0, shiver: 0, shiverAmp: 0, shiverF: 0, dent: null,
     };
   }
   /** Keep every vertex of the item (in the item's own space) so it can be pressed flat from the top (PressFlat). A
@@ -515,7 +524,8 @@ export function startGame(stage: HTMLElement) {
   // ---- the press touches the item ----
   function onContact(o: Live) {
     contact = true;
-    o.wob = -1; o.slot.scale.set(1, 1, 1); o.slot.position.set(0, 0, 0); o.slot.rotation.z = 0;
+    o.wob = -1; o.slot.scale.set(1, 1, 1); o.slot.position.set(0, 0, 0); o.slot.rotation.set(0, 0, 0);
+    endDent(o); o.turn = 0; o.sulk = false; o.pokes = 0; o.hopY = o.hopV = o.shiver = 0;
     const d = o.s.def;
     if (resists(d) || d.mat === "metal") { sound.contact(); cam.shake(0.03); }
     // soft things start giving way (and sounding) the moment they are touched
@@ -809,6 +819,7 @@ export function startGame(stage: HTMLElement) {
       o.slot.scale.set(1 + k * 0.5, 1 - k, 1 + k * 0.5);
       if (env < 0.02) { o.wob = -1; o.slot.scale.set(1, 1, 1); }
     }
+    tickToy(o, rdt);
     // poked: it rocks away from the finger and springs back (the press coming down takes over at once)
     if (o.poke >= 0) {
       o.poke += rdt;
@@ -875,6 +886,130 @@ export function startGame(stage: HTMLElement) {
   resize();
 
   // ---- the toy between crushes: poke the waiting item, wipe juice off the lens with a finger ----
+  // Poked, every item answers the way its material would (owner, 2026-12-07): a marshmallow keeps the fingertip dent
+  // and fills back in slowly, jelly dents and bounces back, a bath bomb keeps a fingerprint, a ball hops, glass and tin
+  // buzz, chips drop a few crumbs. Poked again and again it glares, gets cross (anger marks) and at last turns its back
+  // and sulks until it is left alone, or the press comes (then it spins round in alarm).
+  const ANGRY_AT = 4, MARK_AT = 5, SULK_AT = 9;
+  function poke(o: Live, point: THREE.Vector3, dir: THREE.Vector3) {
+    const d = o.s.def, clip = pokeClip(d), kind = clip.slice(5);
+    o.pokes++; o.pokeIdle = 0;
+    sound.poke(clip); vibrate(8);
+    const mark = () => { const at = screenOf(o.w * 0.42, o.h * 1.02); juice.anger(at.x, at.y - 20); };
+    if (o.sulk) { // its back is turned: it only shudders, and is crosser still
+      if (!reduceMotion) { o.shiver = 0.25; o.shiverAmp = 0.02; o.shiverF = 40; }
+      if (o.pokes % 2) mark();
+      return;
+    }
+    // rock away from the finger: from where it was touched, out from the middle (a touch dead centre pushes it back)
+    const local = o.slot.worldToLocal(point.clone());
+    let px = -local.x, pz = -local.z - 0.5;
+    const n = Math.hypot(px, pz) || 1; px /= n; pz /= n;
+    o.poke = 0; o.pokeX = px; o.pokeZ = pz;
+    if (!reduceMotion) o.wob = 0; // and a jiggle: jelly keeps going, a cookie just taps
+    if (o.pokes < ANGRY_AT) for (const ey of o.eyes) ey.poke();
+    else for (const ey of o.eyes) ey.glare(Math.min(1, (o.pokes - ANGRY_AT + 1) / 3));
+    if (o.pokes >= MARK_AT) mark();
+    if (o.pokes >= SULK_AT) { o.sulk = true; o.hopV = Math.max(o.hopV, 1.3); return; } // a huff, and it turns its back
+    // the material's own answer
+    const tipY = Math.max(0.05, local.y);
+    if (kind === "squish" || kind === "jelly" || kind === "powder") startDent(o, point, dir, kind);
+    if (reduceMotion) return;
+    if (kind === "rubber") o.hopV = 2.8;
+    else if (kind === "plastic") o.hopV = 1.1;
+    else if (kind === "taut") o.hopV = 0.6;
+    else if (kind === "glass") { o.shiver = 0.4; o.shiverAmp = 0.012; o.shiverF = 75; }
+    else if (kind === "metal") { o.shiver = 0.5; o.shiverAmp = 0.009; o.shiverF = 48; }
+    else if (kind === "crisp") { o.shiver = 0.15; o.shiverAmp = 0.006; o.shiverF = 60; fx.spray(tonesOf(o), 8, 0.22, tipY, { radius: o.w * 0.3, up: 0.7, size: 0.35 }); }
+    if (kind === "powder") fx.spray(tonesOf(o), 12, 0.18, tipY, { radius: o.w * 0.3, up: 0.5, size: 0.45 });
+  }
+  const dentM3 = new THREE.Matrix3(), dentV = new THREE.Vector3(), dentInv = new THREE.Matrix4();
+  /** Push the vertices round the fingertip in along the finger (a soft fall-off), to be filled back in by tickToy. */
+  function startDent(o: Live, point: THREE.Vector3, dir: THREE.Vector3, kind: Dent["kind"]) {
+    if (!o.flat) return;
+    endDent(o);
+    o.g.updateMatrixWorld(true);
+    dentInv.copy(o.g.matrixWorld).invert();
+    const p = point.clone().applyMatrix4(dentInv);
+    const into = dir.clone().transformDirection(dentInv); into.y -= 0.35; into.normalize(); // in, and a little down
+    const sig = clamp(o.w * 0.13, 0.05, 0.15), k = -1 / (2 * sig * sig);
+    const parts: Dent["parts"] = [];
+    for (const q of o.flat.parts) {
+      const idx: number[] = [], w: number[] = [];
+      for (let i = 0; i < q.orig.length; i += 3) {
+        const d2 = dentV.set(q.orig[i], q.orig[i + 1], q.orig[i + 2]).applyMatrix4(q.m).distanceToSquared(p);
+        const f = Math.exp(d2 * k);
+        if (f > 0.02) { idx.push(i); w.push(f); }
+      }
+      if (idx.length) parts.push({ geo: q.geo, orig: q.orig, idx: Uint32Array.from(idx), w: Float32Array.from(w),
+        dl: into.clone().applyMatrix3(dentM3.setFromMatrix4(q.inv)) });
+    }
+    if (parts.length) o.dent = { kind, t: 0, n: 0, parts, depth: sig * (kind === "squish" ? 0.85 : kind === "jelly" ? 0.55 : 0.4) };
+  }
+  /** How deep the dent is t seconds after the poke (0..1); a bath bomb keeps its fingerprint. */
+  function dentShape(kind: Dent["kind"], t: number) {
+    const inn = Math.min(1, t / 0.07);
+    if (kind === "squish") return t < 0.35 ? inn : Math.exp(-(t - 0.35) / 0.45); // memory foam: holds, then fills slowly
+    if (kind === "jelly") return inn * Math.exp(-t * 6) * Math.cos(t * 24);   // springs back past flat and settles
+    return inn;
+  }
+  function writeDent(o: Live, f: number, normals: boolean) {
+    const d = o.dent!;
+    for (const q of d.parts) {
+      const pos = q.geo.attributes.position as THREE.BufferAttribute, a = pos.array as Float32Array, s = d.depth * f;
+      for (let j = 0; j < q.idx.length; j++) {
+        const i = q.idx[j], m = s * q.w[j];
+        a[i] = q.orig[i] + q.dl.x * m; a[i + 1] = q.orig[i + 1] + q.dl.y * m; a[i + 2] = q.orig[i + 2] + q.dl.z * m;
+      }
+      pos.needsUpdate = true;
+      if (normals) q.geo.computeVertexNormals();
+    }
+  }
+  /** Fill the dent back in at once (the press is coming, or another poke): the item is back to its kept shape. */
+  function endDent(o: Live) {
+    if (!o.dent) return;
+    if (o.dent.kind === "powder") { // the fingerprint stays: baked into the kept shape
+      writeDent(o, 1, true);
+      for (const q of o.dent.parts) q.orig.set(q.geo.attributes.position.array as Float32Array);
+    } else writeDent(o, 0, true);
+    o.dent = null;
+    if (o.flat) o.flat.lastH = Infinity; // the press redraws from the kept shape
+  }
+  /** Hops, shivers, dents and sulking, every frame. Anything the press needs is handed back as soon as it starts. */
+  function tickToy(o: Live, rdt: number) {
+    if (phase !== "ready" || holding) {
+      if (o.turn) { o.turn += (0 - o.turn) * (1 - Math.exp(-rdt * 25)); if (Math.abs(o.turn) < 0.01) o.turn = 0; o.slot.rotation.y = o.turn; }
+      o.sulk = false; o.pokes = 0; o.hopY = o.hopV = o.shiver = 0;
+      endDent(o);
+      return;
+    }
+    o.pokeIdle += rdt;
+    if (o.sulk ? o.pokeIdle > 3.2 : o.pokes > 0 && o.pokeIdle > 2.2) { // left alone: it gets over it
+      o.sulk = false; o.pokes = 0;
+      for (const ey of o.eyes) ey.glare(0);
+    }
+    const goal = o.sulk ? Math.PI : 0;
+    if (o.turn !== goal) {
+      o.turn += (goal - o.turn) * (1 - Math.exp(-rdt * 6));
+      if (Math.abs(goal - o.turn) < 0.005) o.turn = goal;
+      o.slot.rotation.y = o.turn;
+    }
+    if (o.hopV || o.hopY) { // up, and down with a bounce or two
+      o.hopV -= 14 * rdt; o.hopY += o.hopV * rdt;
+      if (o.hopY <= 0) { o.hopY = 0; if (o.hopV < -0.9) { o.hopV = -o.hopV * 0.42; if (!reduceMotion) o.wob = 0; } else o.hopV = 0; }
+      o.slot.position.y = o.hopY;
+    }
+    if (o.shiver > 0) {
+      o.shiver = Math.max(0, o.shiver - rdt);
+      o.slot.position.x = o.shiver ? o.shiverAmp * Math.min(1, o.shiver * 4) * Math.sin(o.shiver * o.shiverF * 6.28) : 0;
+    }
+    if (o.dent) {
+      const d = o.dent; d.t += rdt; d.n++;
+      const f = dentShape(d.kind, d.t), over = d.kind === "powder" ? d.t > 0.12 : d.kind === "squish" ? d.t > 0.4 && f < 0.02 : d.t > 0.8;
+      if (over) endDent(o); else writeDent(o, f, d.n % 2 === 1 || d.t < 0.1);
+    }
+  }
+
   const pokeRay = new THREE.Raycaster(), pokeNdc = new THREE.Vector2();
   let finger: { x: number; y: number } | null = null, wipeSoundAt = 0;
   stage.addEventListener("pointerdown", (e) => {
@@ -886,15 +1021,7 @@ export function startGame(stage: HTMLElement) {
     pokeRay.setFromCamera(pokeNdc, camera);
     const hit = pokeRay.intersectObject(o.g, true)[0];
     if (!hit) return;
-    // rock away from the finger: from where it was touched, out from the middle (a touch dead centre pushes it back)
-    const local = o.slot.worldToLocal(hit.point.clone());
-    let px = -local.x, pz = -local.z - 0.5;
-    const n = Math.hypot(px, pz) || 1; px /= n; pz /= n;
-    o.poke = 0; o.pokeX = px; o.pokeZ = pz;
-    if (!reduceMotion) o.wob = 0; // and a jiggle: jelly keeps going, a cookie just taps
-    for (const ey of o.eyes) ey.poke();
-    sound.poke(pokeClip(o.s.def));
-    vibrate(8);
+    poke(o, hit.point, pokeRay.ray.direction);
   });
   stage.addEventListener("pointermove", (e) => {
     if (!finger) return;

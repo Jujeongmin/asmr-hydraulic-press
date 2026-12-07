@@ -134,6 +134,12 @@ would, with a recorded sound for that item. Gold opens new zones of items. Targe
   crunchy ones stick crumbs, powder sticks smudges (never glass bits: they would read as a cracked screen); everything
   clings ~10 s, then slides off by itself (at most 36 at once). The first juice shows a hand wiping it with "Wipe!"
   until the player has wiped once (`hydraulic-press-wiped`). No reward for either: they are toys, never required.
+  Each material answers a poke its own way (game.ts `poke`/`tickToy`): soft keeps a fingertip dent that fills back in
+  slowly (memory foam), jelly dents and springs back, powder keeps the fingerprint (baked into the kept shape), balls hop
+  and bounce, plastic and taut fruit hop a little, glass and tin buzz, chips drop crumbs, powder puffs. Dents move the
+  PressFlat vertices and are always handed back (`endDent`) before the press touches. Poked 4+ times in a row it glares,
+  from 5 anger marks pop up (`juice.anger`), at 9 it turns its back and sulks until left alone ~3 s or the press comes
+  (then it spins round). A wipe leaves a thin streak in the juice's colour that glints once and fades.
 - Item details: a hinged item (`g.userData.hinge`, the stapler) closes before it crumples; a pump bottle
   (`g.userData.nozzle`, shampoo) squirts from its spout (`fx.jet`). Tough items flatten 8% while they hold out, so
   the head is seen pressing round ones.

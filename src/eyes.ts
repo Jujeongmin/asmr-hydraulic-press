@@ -85,6 +85,7 @@ export function createEyes(parent: THREE.Object3D, g: THREE.Object3D, box: THREE
   });
   let grow = 1, blink = 0, nextBlink = 0.8 + Math.random() * 3, lookT = 0, lx = 0, ly = 0;
   let poked = 0; // seconds left of the reaction to a finger poke: squeezed shut, then wide open
+  let glare = 0, glareGoal = 0; // poked again and again: narrowed, cross eyes (0..1)
   const POKE = 0.7, SHUT = 0.14;
 
   return {
@@ -93,7 +94,9 @@ export function createEyes(parent: THREE.Object3D, g: THREE.Object3D, box: THREE
      *  eyes ride a plain squash by xz / sy about the pivot. */
     tick(rdt: number, mood: Mood, k: number, xz: number, sy: number, map?: (p: THREE.Vector3) => THREE.Vector3) {
       poked = mood === "idle" || mood === "smug" ? Math.max(0, poked - rdt) : 0;
-      const shut = poked > POKE - SHUT, wide = poked > 0 && !shut;
+      if (mood !== "idle" && mood !== "smug") glareGoal = 0; // the press is coming: no time to be cross
+      glare += (glareGoal - glare) * (1 - Math.exp(-rdt * 10));
+      const shut = poked > POKE - SHUT, wide = poked > 0 && !shut && glare < 0.3;
       const goalGrow = mood === "squeeze" ? 1.2 + 0.8 * k : mood === "alarm" ? 1.2 : wide ? 1.4 : 1;
       grow += (goalGrow - grow) * (1 - Math.exp(-rdt * 14));
       if (mood === "idle" || mood === "smug") {
@@ -103,7 +106,7 @@ export function createEyes(parent: THREE.Object3D, g: THREE.Object3D, box: THREE
         if (lookT <= 0) { lookT = 0.6 + Math.random() * 1.6; const a = Math.random() * 6.28, d = Math.random() * 0.3; lx = Math.cos(a) * d; ly = Math.sin(a) * d * 0.7; }
       }
       blink = Math.max(0, blink - rdt);
-      const lid = shut ? 0.1 : wide ? 1 : blink > 0 ? 0.12 : mood === "smug" ? 0.5 : 1;
+      const lid = shut ? 0.1 : wide ? 1 : blink > 0 ? 0.12 : mood === "smug" ? 0.5 : 1 - 0.55 * glare;
       const pupilSize = mood === "squeeze" ? 0.8 - 0.4 * k : mood === "alarm" ? 0.78 : wide ? 0.62 : 1;
       const rate = 1 - Math.exp(-rdt * (mood === "idle" ? 7 : 20));
       for (const e of eyes) {
@@ -117,7 +120,8 @@ export function createEyes(parent: THREE.Object3D, g: THREE.Object3D, box: THREE
         let tx = lx, ty = ly;
         if (mood === "alarm") { tx = jit(0.03); ty = 0.42 + jit(0.03); }                                   // staring up at the press
         else if (mood === "squeeze") { tx = e.side * 0.3 * k + jit(0.05); ty = 0.42 * (1 - k) * (1 - k) + e.side * 0.14 * k + jit(0.05); } // drifting apart
-        else if (wide) { tx = jit(0.06); ty = 0.08 + jit(0.06); }                                       // poked: wide-eyed, a little wobbly
+        else if (wide) { tx = jit(0.06); ty = 0.08 + jit(0.06); }
+        else if (glare > 0.1 && (mood === "idle" || mood === "smug")) { tx = -e.side * 0.12 * glare; ty = -0.05; } // cross: a glare straight at the finger                                       // poked: wide-eyed, a little wobbly
         else if (mood === "smug") { tx = 0; ty = -0.12; }
         e.px += (tx - e.px) * rate; e.py += (ty - e.py) * rate;
         const d2 = Math.min(0.9, e.px * e.px + e.py * e.py);
@@ -129,6 +133,8 @@ export function createEyes(parent: THREE.Object3D, g: THREE.Object3D, box: THREE
     },
     /** A finger poked the item: the eyes squeeze shut, then pop wide open. */
     poke() { poked = POKE; nextBlink = Math.max(nextBlink, POKE + 0.5); },
+    /** Poked too often: 0 = calm, 1 = glaring. */
+    glare(k: number) { glareGoal = k; },
     /** Let go of both eyes so they can be thrown: they keep their place in the world under `scene`. */
     release(scene: THREE.Object3D) {
       for (const e of eyes) scene.attach(e.root);

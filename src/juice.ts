@@ -109,7 +109,7 @@ export function createJuice(calm: boolean) {
     /** A finger stroke from (x0, y0) to (x1, y1) over the lens: every splat it crosses smears along the stroke and is
      *  gone. Returns how many it wiped. */
     wipe(x0: number, y0: number, x1: number, y1: number): number {
-      let wiped = 0;
+      let wiped = 0, smear: string | null = null;
       const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1;
       for (const hold of splats) {
         const r = (hold.firstElementChild as HTMLElement | null)?.getBoundingClientRect();
@@ -126,8 +126,28 @@ export function createJuice(calm: boolean) {
           { transform: `translate(${ux * push * 0.4}px,${uy * push * 0.4}px) rotate(${ang}rad) scale(1.5,0.5) rotate(${-ang}rad)`, opacity: 0.55, filter: "blur(2px)", offset: 0.35 },
           { transform: `translate(${ux * push}px,${uy * push}px) rotate(${ang}rad) scale(2.1,0.15) rotate(${-ang}rad)`, opacity: 0, filter: "blur(4px)" },
         ], { duration: 260, easing: "ease-out" });
+        smear ??= getComputedStyle(hold.firstElementChild!).getPropertyValue("--c").trim() || "#ffffff";
+      }
+      if (smear && !calm) { // a wet streak where the finger went: it thins, glints once, and is gone
+        const unit = Math.min(innerWidth, innerHeight) / 400, w = len + 34 * unit, h = rand(16, 24) * unit;
+        const st = node("wipe-streak", under);
+        st.style.cssText = `left:${(x0 + x1) / 2}px;top:${(y0 + y1) / 2}px;width:${w}px;height:${h}px;--c:${smear};transform:translate(-50%,-50%) rotate(${Math.atan2(dy, dx)}rad)`;
+        node("", st, "i");
+        play(st, [{ opacity: 0.85 }, { opacity: 0.6, offset: 0.4 }, { opacity: 0 }], { duration: rand(900, 1200), easing: "ease-in" });
       }
       return wiped;
+    },
+    /** A comic anger mark (the cross-shaped vein) pops up at (x, y): an item poked once too often. */
+    anger(x: number, y: number) {
+      if (calm) return;
+      const m = node("anger", over); m.style.left = x + "px"; m.style.top = y + "px";
+      m.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${[0, 90, 180, 270].map((r) =>
+        `<path transform="rotate(${r} 20 20)" d="M14 6 Q16 14 7 15" />`).join("")}</svg>`;
+      const tilt = rand(-15, 15), at = (sc: number) => `translate(-50%,-50%) rotate(${tilt}deg) scale(${sc})`;
+      play(m, [
+        { transform: at(0.2), opacity: 0 }, { transform: at(1.3), opacity: 1, offset: 0.15 }, { transform: at(0.95), offset: 0.3 },
+        { transform: at(1.15), offset: 0.45 }, { transform: at(1), opacity: 1, offset: 0.75 }, { transform: at(1.05), opacity: 0 },
+      ], { duration: 1000 });
     },
     /** Any juice on the lens right now (a finger can wipe it). */
     hasSplats: () => splats.size > 0,
