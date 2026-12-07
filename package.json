@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5291",
-    "build": "bunx @agent8/gameserver-node build && vite build",
-    "build:server": "bunx @agent8/gameserver-node build",
+    "build": "npx -y @agent8/gameserver-node build && vite build",
+    "build:server": "npx -y @agent8/gameserver-node build",
     "preview": "vite preview --port 5291",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "test": "vitest run src && npm --prefix server test"
