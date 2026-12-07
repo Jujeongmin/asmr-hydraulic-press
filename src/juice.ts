@@ -128,11 +128,10 @@ export function createJuice(calm: boolean) {
         ], { duration: 260, easing: "ease-out" });
         smear ??= getComputedStyle(hold.firstElementChild!).getPropertyValue("--c").trim() || "#ffffff";
       }
-      if (smear && !calm) { // a wet streak where the finger went: it thins, glints once, and is gone
+      if (smear && !calm) { // a soft wet smear where the finger went, fading out (owner, 2026-12-07: no glint)
         const unit = Math.min(innerWidth, innerHeight) / 400, w = len + 34 * unit, h = rand(16, 24) * unit;
         const st = node("wipe-streak", under);
         st.style.cssText = `left:${(x0 + x1) / 2}px;top:${(y0 + y1) / 2}px;width:${w}px;height:${h}px;--c:${smear};transform:translate(-50%,-50%) rotate(${Math.atan2(dy, dx)}rad)`;
-        node("", st, "i");
         play(st, [{ opacity: 0.85 }, { opacity: 0.6, offset: 0.4 }, { opacity: 0 }], { duration: rand(900, 1200), easing: "ease-in" });
       }
       return wiped;
